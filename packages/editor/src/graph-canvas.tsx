@@ -197,22 +197,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   const isApplyingRemoteViewport = useRef(false);
 
-  // ============================================================
-  // 统一画布渲染管线
-  // ============================================================
 
-  useEffect(() => {
-    // flowchart 类型需要映射 subgraph 节点类型
-    if (diagramType === 'flowchart') {
-      setNodes(syncNodes.map(mapNodeTypeForFlowchart));
-    } else {
-      setNodes(syncNodes);
-    }
-  }, [syncNodes, setNodes, diagramType]);
-
-  useEffect(() => {
-    setEdges(syncEdges);
-  }, [syncEdges, setEdges]);
 
   // architecture: 同步 metadata（groups 等）
   useEffect(() => {
@@ -262,6 +247,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         edges: [],
         direction: directionRef.current,
         ...(rawCode !== undefined ? { rawCode } : {}),
+        needsLayout: false,
       };
     }
     // architecture 需要传递 metadata（groups 等）
@@ -272,6 +258,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         direction: directionRef.current,
         ...(metadataRef.current ? { metadata: metadataRef.current } : {}),
         ...(rawCode !== undefined ? { rawCode } : {}),
+        needsLayout: false,
       };
     }
     return {
@@ -279,6 +266,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       edges: edgesRef.current,
       direction: directionRef.current,
       ...(rawCode !== undefined ? { rawCode } : {}),
+      needsLayout: false,
     };
   }, [diagramType]);
 
@@ -323,6 +311,31 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     if (newEdges !== undefined) setEdges(newEdges);
     setTimeout(() => onCanvasEdit(getCanvasSnapshot()), 0);
   }, [diagramType, layoutFn, setNodes, setEdges, onCanvasEdit, getCanvasSnapshot]);
+
+  // ============================================================
+  // 统一画布渲染管线
+  // ============================================================
+
+  // 修复 6：服务端同步节点后，若 syncCanvas.needsLayout 为 true，说明尚未布局，
+  // 自动触发 structural 布局，避免 MCP create_view 后节点重叠。
+  useEffect(() => {
+    // flowchart 类型需要映射 subgraph 节点类型
+    const mappedNodes = diagramType === 'flowchart'
+      ? syncNodes.map(mapNodeTypeForFlowchart)
+      : syncNodes;
+    setNodes(mappedNodes);
+
+    // 仅在 syncCanvas 显式需要布局时触发，防止覆盖用户手动调整的布局
+    if (isGraphCanvasState(syncCanvas) && syncCanvas.needsLayout === true) {
+      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, changeType: 'structural' });
+    }
+  }, [syncNodes, setNodes, diagramType, syncEdges, applyCanvasChange, syncCanvas]);
+
+  useEffect(() => {
+    // 需要布局时由 applyCanvasChange 统一设置 edges，避免覆盖布局结果
+    if (isGraphCanvasState(syncCanvas) && syncCanvas.needsLayout === true) return;
+    setEdges(syncEdges);
+  }, [syncEdges, setEdges, syncCanvas]);
 
   // 当从其他图类型切换回 flowchart 时，触发一次自动布局
   // 否则节点可能仍沿用其他类型的坐标，导致全部挤在一起

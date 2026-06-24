@@ -2,63 +2,19 @@
   "version": 1,
   "views": [
     {
-      "id": "73b6524f-33c5-4e3e-bf42-c995d88fb33f",
+      "id": "d74fd441-3016-4e36-95d6-073fed25c4da",
       "title": null,
-      "createdAt": 1782284534470,
-      "updatedAt": 1782307349837,
+      "createdAt": 1782321107182,
+      "updatedAt": 1782321931074,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
       "canvas": {
         "diagramType": "flowchart",
-        "nodes": [
-          {
-            "id": "subgraph_1782306896445",
-            "type": "subgraph",
-            "position": {
-              "x": 15,
-              "y": 20
-            },
-            "data": {
-              "label": "新子图",
-              "shape": "rect",
-              "isSubgraph": true,
-              "subgraphNodes": [
-                "node_1782306894700_0"
-              ],
-              "_sourceLine": 3
-            },
-            "width": 200,
-            "height": 196,
-            "measured": {
-              "width": 200,
-              "height": 196
-            }
-          },
-          {
-            "id": "node_1782306894700_0",
-            "type": "default",
-            "position": {
-              "x": 45,
-              "y": 88
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "rect",
-              "_sourceLine": 4
-            },
-            "parentId": "subgraph_1782306896445",
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            },
-            "selected": false
-          }
-        ],
+        "nodes": [],
         "edges": [],
-        "direction": "TD"
+        "direction": "TD",
+        "rawCode": "flowchart TD\n"
       },
       "consumed": {
         "consumed": false,
@@ -66,11 +22,367 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 167.5,
-        "y": 356,
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "id": "5039913b-a273-4244-b9b2-4962cb165356",
+      "title": "浏览器测试视图",
+      "createdAt": 1782321357415,
+      "updatedAt": 1782321454694,
+      "sessionId": "76a417e4-7fb9-4c19-ae1f-f22c6bc954fa",
+      "source": "ai",
+      "diagramType": "flowchart",
+      "canvas": {
+        "diagramType": "flowchart",
+        "nodes": [
+          {
+            "id": "A",
+            "type": "default",
+            "position": {
+              "x": 20,
+              "y": 74
+            },
+            "data": {
+              "label": "开始",
+              "shape": "rect",
+              "_sourceLine": 1
+            },
+            "measured": {
+              "width": 150,
+              "height": 52
+            },
+            "width": 108,
+            "height": 48
+          },
+          {
+            "id": "B",
+            "type": "default",
+            "position": {
+              "x": 248,
+              "y": 66
+            },
+            "data": {
+              "label": "判断条件",
+              "shape": "diamond"
+            },
+            "measured": {
+              "width": 150,
+              "height": 68
+            },
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "C",
+            "type": "default",
+            "position": {
+              "x": 492,
+              "y": 20
+            },
+            "data": {
+              "label": "执行操作",
+              "shape": "rect"
+            },
+            "measured": {
+              "width": 150,
+              "height": 52
+            },
+            "width": 108,
+            "height": 48
+          },
+          {
+            "id": "D",
+            "type": "default",
+            "position": {
+              "x": 492,
+              "y": 128
+            },
+            "data": {
+              "label": "结束",
+              "shape": "rect"
+            },
+            "measured": {
+              "width": 150,
+              "height": 52
+            },
+            "width": 108,
+            "height": 48
+          }
+        ],
+        "edges": [
+          {
+            "id": "LAB0",
+            "source": "A",
+            "target": "B",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 1
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LBC0",
+            "source": "B",
+            "target": "C",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "满足",
+              "length": 1,
+              "_sourceLine": 2
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LBD0",
+            "source": "B",
+            "target": "D",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "不满足",
+              "length": 1,
+              "_sourceLine": 3
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          }
+        ],
+        "direction": "LR",
+        "rawCode": "flowchart TD\n  A[开始] --> B{判断条件}\n  B -->|满足| C[执行操作]\n  B -->|不满足| D[结束]"
+      },
+      "consumed": {
+        "consumed": true,
+        "canvasSource": "user",
+        "lastConsumedAt": 1782321487182
+      },
+      "viewport": {
+        "x": 220.5,
+        "y": 322.5,
+        "zoom": 2
+      }
+    },
+    {
+      "id": "c73af7a9-928c-4253-b282-4018b4809b6d",
+      "title": "第二个测试视图",
+      "createdAt": 1782321532000,
+      "updatedAt": 1782322043929,
+      "sessionId": "76a417e4-7fb9-4c19-ae1f-f22c6bc954fa",
+      "source": "ai",
+      "diagramType": "flowchart",
+      "canvas": {
+        "diagramType": "flowchart",
+        "nodes": [
+          {
+            "id": "X",
+            "type": "default",
+            "position": {
+              "x": 20,
+              "y": 20
+            },
+            "data": {
+              "label": "输入",
+              "shape": "rect",
+              "_sourceLine": 1
+            },
+            "measured": {
+              "width": 108,
+              "height": 48
+            },
+            "width": 108,
+            "height": 48
+          },
+          {
+            "id": "Y",
+            "type": "rounded",
+            "position": {
+              "x": 248,
+              "y": 20
+            },
+            "data": {
+              "label": "处理",
+              "shape": "rounded"
+            },
+            "measured": {
+              "width": 108,
+              "height": 48
+            },
+            "width": 108,
+            "height": 48,
+            "selected": false
+          },
+          {
+            "id": "Z",
+            "type": "rounded",
+            "position": {
+              "x": 476,
+              "y": 20
+            },
+            "data": {
+              "label": "输出",
+              "shape": "rounded"
+            },
+            "measured": {
+              "width": 108,
+              "height": 48
+            },
+            "selected": true,
+            "width": 108,
+            "height": 48
+          },
+          {
+            "id": "node_1782321881782_0",
+            "type": "default",
+            "position": {
+              "x": 20,
+              "y": 128
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "rounded"
+            },
+            "width": 108,
+            "height": 48,
+            "measured": {
+              "width": 108,
+              "height": 48
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "LXY0",
+            "source": "X",
+            "target": "Y",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 1
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LYZ0",
+            "source": "Y",
+            "target": "Z",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 2
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          }
+        ],
+        "direction": "LR",
+        "rawCode": "flowchart LR\n\nX[输入]\nY(处理)\nZ(输出)\nnode_1782321881782_0(新节点)\nX --> Y\nY --> Z\n"
+      },
+      "consumed": {
+        "consumed": false,
+        "canvasSource": "user",
+        "lastConsumedAt": 1782321532000
+      },
+      "viewport": {
+        "x": 80.833247558055,
+        "y": 209.43785835358295,
+        "zoom": 1.416281259842163
+      }
+    },
+    {
+      "id": "0f2685a5-70f9-467a-9f18-f0c530845485",
+      "title": "中文工作区测试视图",
+      "createdAt": 1782322278516,
+      "updatedAt": 1782324120692,
+      "sessionId": "d97e55d6-1399-4f54-8b35-7cb2e56e7904",
+      "source": "ai",
+      "diagramType": "flowchart",
+      "canvas": {
+        "diagramType": "flowchart",
+        "nodes": [
+          {
+            "id": "A",
+            "type": "default",
+            "position": {
+              "x": 20,
+              "y": 20
+            },
+            "data": {
+              "label": "中文节点",
+              "shape": "rect",
+              "_sourceLine": 1
+            },
+            "width": 108,
+            "height": 48,
+            "measured": {
+              "width": 108,
+              "height": 48
+            },
+            "selected": true
+          },
+          {
+            "id": "B",
+            "type": "default",
+            "position": {
+              "x": 20,
+              "y": 188
+            },
+            "data": {
+              "label": "测试",
+              "shape": "rect"
+            },
+            "width": 108,
+            "height": 48,
+            "measured": {
+              "width": 108,
+              "height": 48
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "LAB0",
+            "source": "A",
+            "target": "B",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 1
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          }
+        ],
+        "direction": "TB",
+        "rawCode": "flowchart TD\n  A[中文节点] --> B[测试]"
+      },
+      "consumed": {
+        "consumed": false,
+        "canvasSource": "user",
+        "lastConsumedAt": 1782322278516
+      },
+      "viewport": {
+        "x": 222.5,
+        "y": 136,
         "zoom": 2
       }
     }
   ],
-  "activeViewId": "73b6524f-33c5-4e3e-bf42-c995d88fb33f"
+  "activeViewId": "c73af7a9-928c-4253-b282-4018b4809b6d"
 }

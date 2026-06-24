@@ -99,6 +99,17 @@ export type {
   ViewContent,
   View,
   ActiveViewPayload,
+  // 画布快照
+  CanvasSnapshot,
+  // WebSocket 通信协议
+  ConsumedPayload,
+  ViewportPayload,
+  ViewsUpdatePayload,
+  ViewsStateUpdatePayload,
+  ReconnectSyncPayload,
+  WorkspaceRootArgs,
+  WsServerMessage,
+  WsClientMessage,
 } from './types.js';
 
 // 函数导出（types.ts）

@@ -18,6 +18,7 @@ import { serializeMermaid, isGraphCanvasState } from '@mermaid2aichat/serializer
 import { consumedReducer } from '../consumed-state-machine.js';
 import type { WsServer } from '../ws-server.js';
 import type { WorkspaceRegistry } from '../workspace-registry.js';
+import { resolveWorkspaceRoot, type RequestInfoLike } from './workspace-root.js';
 
 export function registerGetInputTool(
   server: McpServer,
@@ -29,14 +30,16 @@ export function registerGetInputTool(
     '获取用户在可视化编辑器中绘制的流程图，返回mermaid代码。调用后画布标记为已消费。可选传入 viewId 读取历史视图（不标记已消费）。',
     {
       viewId: z.string().optional().describe('视图ID，不传则读取活动视图'),
+      workspaceRoot: z.string().optional().describe(
+        '工作区根目录。支持 Unicode；若省略，则从 x-workspace-root header 读取'
+      ),
     },
-    async ({ viewId }, extra) => {
+    async ({ viewId, workspaceRoot: workspaceRootArg }, extra) => {
       try {
-        // 严格校验 workspaceRoot（无 fallback）
-        const workspaceRoot = extra.requestInfo?.headers?.['x-workspace-root'] as string | undefined;
-        if (!workspaceRoot) {
-          throw new Error('Missing x-workspace-root header');
-        }
+        const workspaceRoot = resolveWorkspaceRoot(
+          { workspaceRoot: workspaceRootArg },
+          extra.requestInfo as RequestInfoLike | undefined
+        );
 
         const { store, persistence } = await registry.getOrCreate(workspaceRoot);
         const storeState = store.getState();
@@ -88,20 +91,19 @@ export function registerGetInputTool(
               }],
             };
           }
-          const { nodes, edges, direction } = activeCanvas;
           const consumedState = storeState.getActiveConsumed();
 
           console.log('[get_input] 活动视图画布状态:', {
             viewId: targetViewId,
-            nodeCount: nodes.length,
-            edgeCount: edges.length,
-            direction,
+            nodeCount: activeCanvas.nodes.length,
+            edgeCount: activeCanvas.edges.length,
+            direction: activeCanvas.direction,
             consumed: consumedState.consumed,
             canvasSource: consumedState.canvasSource,
           });
 
           // 1. 空画布
-          if (nodes.length === 0) {
+          if (activeCanvas.nodes.length === 0) {
             return {
               content: [{
                 type: 'text' as const,
@@ -150,7 +152,7 @@ export function registerGetInputTool(
 
           // 4. 成功读取（consumed=false, canvasSource='user'）
           console.log('[get_input] 开始序列化...');
-          const serializeResult = serializeMermaid({ diagramType: 'flowchart', nodes, edges, direction });
+          const serializeResult = serializeMermaid(activeCanvas);
           console.log('[get_input] 序列化成功:', serializeResult.mermaid.substring(0, 100));
 
           // 触发 CONSUME 事件：标记为已消费
@@ -168,9 +170,9 @@ export function registerGetInputTool(
                 mermaid: serializeResult.mermaid,
                 viewId: targetViewId,
                 title: viewSummary.title,
-                nodeCount: nodes.length,
-                edgeCount: edges.length,
-                direction,
+                nodeCount: activeCanvas.nodes.length,
+                edgeCount: activeCanvas.edges.length,
+                direction: activeCanvas.direction,
                 canvasSource: 'user',
               }),
             }],

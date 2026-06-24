@@ -17,56 +17,24 @@ import { WebSocketServer, WebSocket } from 'ws';
 import type { Server } from 'http';
 import type {
   CanvasState,
+  ConsumedPayload,
+  ConsumedState,
   Viewport,
+  ViewportPayload,
   ViewSummary,
   ActiveViewPayload,
-  ConsumedState,
+  ViewsUpdatePayload,
+  ViewsStateUpdatePayload,
+  ReconnectSyncPayload,
+  WsServerMessage,
+  WsClientMessage,
 } from '@mermaid2aichat/serializer';
 import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializer';
 import type { WorkspaceRegistry } from './workspace-registry.js';
 import type { EditorStoreInstance, ViewContentLoader } from './store.js';
 import { consumedReducer } from './consumed-state-machine.js';
 
-// === 消息类型（联合类型，类型安全） ===
-
-export interface ConsumedPayload {
-  consumed: boolean;
-  lastConsumedAt: number | null;
-  canvasSource: 'user' | 'ai' | null;
-}
-
-export interface ViewportPayload {
-  viewport: Viewport;
-}
-
-export interface ViewsUpdatePayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-}
-
-export interface ReconnectSyncPayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-  activeView: ActiveViewPayload | null;
-}
-
-export type WsServerMessage =
-  | { type: 'canvas_update'; payload: CanvasState; timestamp: number }
-  | { type: 'consumed_update'; payload: ConsumedPayload; timestamp: number }
-  | { type: 'viewport_update'; payload: ViewportPayload; timestamp: number }
-  | { type: 'views_update'; payload: ViewsUpdatePayload; timestamp: number }
-  | { type: 'active_view_update'; payload: ActiveViewPayload; timestamp: number }
-  | { type: 'reconnect_sync'; payload: ReconnectSyncPayload; timestamp: number };
-
-export type WsClientMessage =
-  | { type: 'canvas_edit'; payload: CanvasState }
-  | { type: 'reset_consumed' }
-  | { type: 'viewport_edit'; payload: ViewportPayload }
-  | { type: 'switch_view'; viewId: string }
-  | { type: 'create_view'; payload?: { title?: string | null } }
-  | { type: 'close_view'; viewId: string }
-  | { type: 'rename_view'; viewId: string; title: string }
-  | { type: 'reorder_views'; orderedIds: string[] };
+// === 消息类型（从 serializer 统一导入，编译期类型保障） ===
 
 /** 单个 WebSocket 连接，绑定特定工作区 */
 class WsClientConnection {
@@ -122,6 +90,7 @@ class WsClientConnection {
             direction: payload.direction,
             metadata: payload.metadata,
             rawCode: payload.rawCode,
+            needsLayout: payload.needsLayout,
           });
         } else {
           // 数据图表类型 或 图表类型变更：全量替换 canvas
@@ -166,11 +135,10 @@ class WsClientConnection {
       }
 
       case 'switch_view': {
-        // 用户切换标签页 → 异步加载 + 广播
+        // 用户切换标签页 → 异步加载 + 原子广播
         this.store.getState().switchView(msg.viewId, this.loader).then((switched) => {
           if (!switched) return; // 未切换（已是活动视图），不广播
-          this.wsServer.broadcastViewsUpdate(this.workspaceRoot);
-          this.wsServer.broadcastActiveViewUpdate(this.workspaceRoot);
+          this.wsServer.broadcastViewsStateUpdate(this.workspaceRoot);
         }).catch((err) => {
           console.error('[WS] switch_view 失败:', err);
         });
@@ -208,9 +176,8 @@ class WsClientConnection {
           viewport: { x: 0, y: 0, zoom: 1 },
         });
 
-        // 4. 广播
-        this.wsServer.broadcastViewsUpdate(this.workspaceRoot);
-        this.wsServer.broadcastActiveViewUpdate(this.workspaceRoot);
+        // 4. 原子广播视图列表 + 活动视图内容
+        this.wsServer.broadcastViewsStateUpdate(this.workspaceRoot);
         break;
       }
 
@@ -219,10 +186,11 @@ class WsClientConnection {
         const prevActiveViewId = this.store.getState().getActiveViewId();
         this.store.getState().closeView(msg.viewId, this.loader).then(() => {
           const currActiveViewId = this.store.getState().getActiveViewId();
-          this.wsServer.broadcastViewsUpdate(this.workspaceRoot);
-          // 若活动视图切换（关闭的是活动视图），广播 active_view_update
+          // 若活动视图切换（关闭的是活动视图），使用原子广播同步完整状态
           if (prevActiveViewId !== currActiveViewId) {
-            this.wsServer.broadcastActiveViewUpdate(this.workspaceRoot);
+            this.wsServer.broadcastViewsStateUpdate(this.workspaceRoot);
+          } else {
+            this.wsServer.broadcastViewsUpdate(this.workspaceRoot);
           }
         }).catch((err) => {
           console.error('[WS] close_view 失败:', err);
@@ -232,8 +200,16 @@ class WsClientConnection {
 
       case 'rename_view': {
         // 用户重命名视图
-        this.store.getState().renameView(msg.viewId, msg.title);
-        this.wsServer.broadcastViewsUpdate(this.workspaceRoot);
+        const state = this.store.getState();
+        const prevActiveViewId = state.getActiveViewId();
+        state.renameView(msg.viewId, msg.title);
+
+        // 若重命名的是活动视图，需要广播完整活动视图内容以同步 title
+        if (msg.viewId === prevActiveViewId) {
+          this.wsServer.broadcastViewsStateUpdate(this.workspaceRoot);
+        } else {
+          this.wsServer.broadcastViewsUpdate(this.workspaceRoot);
+        }
         break;
       }
 
@@ -391,6 +367,39 @@ export class WsServer {
 
     const message: WsServerMessage = {
       type: 'active_view_update',
+      payload,
+      timestamp: Date.now(),
+    };
+    this.broadcastToWorkspace(workspaceRoot, message);
+  }
+
+  /** 原子广播视图列表 + 活动视图完整内容（views_state_update） */
+  broadcastViewsStateUpdate(workspaceRoot: string): void {
+    const ctx = this.registry.get(workspaceRoot);
+    if (!ctx) return;
+
+    const state = ctx.store.getState();
+    const activeViewId = state.activeViewId;
+
+    let activeView: ActiveViewPayload | null = null;
+    if (activeViewId) {
+      activeView = {
+        viewId: activeViewId,
+        canvas: state.activeCanvas,
+        consumed: state.activeConsumed,
+        viewport: state.activeViewport,
+        title: state.activeTitle,
+      };
+    }
+
+    const payload: ViewsStateUpdatePayload = {
+      views: state.views,
+      activeViewId,
+      activeView,
+    };
+
+    const message: WsServerMessage = {
+      type: 'views_state_update',
       payload,
       timestamp: Date.now(),
     };

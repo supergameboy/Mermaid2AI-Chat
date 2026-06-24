@@ -6,6 +6,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WorkspaceRegistry } from '../workspace-registry.js';
+import { resolveWorkspaceRoot, type RequestInfoLike } from './workspace-root.js';
 
 export function registerListViewsTool(
   server: McpServer,
@@ -14,13 +15,16 @@ export function registerListViewsTool(
   server.tool(
     'list_views',
     '列出当前所有视图（标签页），包括AI输出历史和用户手动创建的视图。',
-    {},
-    async (_, extra) => {
-      // 严格校验 workspaceRoot（无 fallback）
-      const workspaceRoot = extra.requestInfo?.headers?.['x-workspace-root'] as string | undefined;
-      if (!workspaceRoot) {
-        throw new Error('Missing x-workspace-root header');
-      }
+    {
+      workspaceRoot: z.string().optional().describe(
+        '工作区根目录。支持 Unicode；若省略，则从 x-workspace-root header 读取'
+      ),
+    },
+    async ({ workspaceRoot: workspaceRootArg }, extra) => {
+      const workspaceRoot = resolveWorkspaceRoot(
+        { workspaceRoot: workspaceRootArg },
+        extra.requestInfo as RequestInfoLike | undefined
+      );
 
       const { store } = await registry.getOrCreate(workspaceRoot);
       const storeState = store.getState();

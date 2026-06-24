@@ -17,6 +17,7 @@ import type {
   ParseResult,
 } from './types.js';
 import { detectDiagramType } from './detector/index.js';
+import { isGraphCanvasState } from './types.js';
 import { parseFlowchartCode } from './parser/flowchart/flowchart-parser.js';
 import { parseSequence } from './parser/sequence/sequence-parser.js';
 import { parseClass } from './parser/class/class-parser.js';
@@ -136,5 +137,13 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
   }
 
   // 为成功的解析结果填充 rawCode（保留原始代码用于增量序列化）
-  return withRawCode(result, code);
+  const withCode = withRawCode(result, code);
+
+  // 图结构类型刚从 Mermaid 源码解析，节点位置尚未由布局算法计算，
+  // 显式标记需要自动布局。
+  if (withCode.success && isGraphCanvasState(withCode.canvas)) {
+    return { ...withCode, canvas: { ...withCode.canvas, needsLayout: true } };
+  }
+
+  return withCode;
 }

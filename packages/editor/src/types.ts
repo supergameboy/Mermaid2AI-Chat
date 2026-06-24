@@ -3,6 +3,7 @@
  */
 import type {
   CanvasSource,
+  CanvasSnapshot,
   CanvasState,
   DiagramType,
   FlowchartDirection,
@@ -12,19 +13,11 @@ import type {
   Viewport,
 } from '@mermaid2aichat/serializer';
 
+// 重导出 CanvasSnapshot 供消费者使用
+export type { CanvasSnapshot };
+
 /** 连接状态 */
 export type ConnectionStatusType = 'connected' | 'reconnecting' | 'disconnected';
-
-/** 画布快照（用于发送到服务端） */
-export interface CanvasSnapshot {
-  nodes: MermaidNode[];
-  edges: MermaidEdge[];
-  direction: FlowchartDirection;
-  /** architecture 等类型的元数据（如 groups） */
-  metadata?: GraphMetadata;
-  /** 原始 Mermaid 代码（用于增量序列化保留格式） */
-  rawCode?: string;
-}
 
 /**
  * Canvas 组件 Props

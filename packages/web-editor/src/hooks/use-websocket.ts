@@ -13,59 +13,17 @@
  */
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useEditorStore } from '../store.js';
-import type { ActiveViewPayload } from '../store.js';
-import type { CanvasState, GraphCanvasState, MermaidNode, MermaidEdge, FlowchartDirection, Viewport, ViewSummary } from '@mermaid2aichat/serializer';
+import type {
+  CanvasSnapshot,
+  CanvasState,
+  GraphCanvasState,
+  Viewport,
+  WsClientMessage,
+  WsServerMessage,
+} from '@mermaid2aichat/serializer';
+import { isGraphCanvasState } from '@mermaid2aichat/serializer';
 
 type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected';
-
-/** 图结构类型画布快照（用于 canvas_edit 消息） */
-interface CanvasSnapshot {
-  nodes: MermaidNode[];
-  edges: MermaidEdge[];
-  direction: FlowchartDirection;
-  /** 原始 Mermaid 代码（用于增量序列化保留格式） */
-  rawCode?: string;
-}
-
-interface ConsumedPayload {
-  consumed: boolean;
-  lastConsumedAt: number | null;
-  canvasSource: 'user' | 'ai' | null;
-}
-
-interface ViewportPayload {
-  viewport: Viewport;
-}
-
-interface ViewsUpdatePayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-}
-
-interface ReconnectSyncPayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-  activeView: ActiveViewPayload | null;
-}
-
-type WsServerMessage =
-  | { type: 'canvas_update'; payload: CanvasState; timestamp: number }
-  | { type: 'consumed_update'; payload: ConsumedPayload; timestamp: number }
-  | { type: 'viewport_update'; payload: ViewportPayload; timestamp: number }
-  | { type: 'views_update'; payload: ViewsUpdatePayload; timestamp: number }
-  | { type: 'active_view_update'; payload: ActiveViewPayload; timestamp: number }
-  | { type: 'reconnect_sync'; payload: ReconnectSyncPayload; timestamp: number };
-
-/** 客户端→服务端消息类型 */
-type WsClientMessage =
-  | { type: 'canvas_edit'; payload: CanvasState }
-  | { type: 'reset_consumed' }
-  | { type: 'viewport_edit'; payload: ViewportPayload }
-  | { type: 'switch_view'; viewId: string }
-  | { type: 'create_view'; payload?: { title?: string | null } }
-  | { type: 'close_view'; viewId: string }
-  | { type: 'rename_view'; viewId: string; title: string }
-  | { type: 'reorder_views'; orderedIds: string[] };
 
 const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
 
@@ -136,6 +94,13 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
             break;
           }
 
+          case 'views_state_update': {
+            // 视图列表 + 活动视图内容原子同步
+            const payload = msg.payload;
+            s.setViewsStateSync(payload);
+            break;
+          }
+
           case 'reconnect_sync': {
             // 重连全量同步：视图列表 + 活动视图内容
             const payload = msg.payload;
@@ -191,7 +156,7 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
     // 从 activeCanvas 构造完整 CanvasState 发送到服务端
     const activeCanvas = s.getActiveCanvas();
     // 图结构类型才发送 canvas_edit
-    if (!isGraphCanvasStateLocal(activeCanvas)) return;
+    if (!isGraphCanvasState(activeCanvas)) return;
     const snapshot = canvas ?? s.getCanvas();
     // 类型已收窄为 GraphCanvasState，构造完整 CanvasState
     const fullCanvas: GraphCanvasState = {
@@ -199,12 +164,16 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
       nodes: snapshot.nodes,
       edges: snapshot.edges,
       direction: snapshot.direction,
+      // metadata 优先来自 canvas 参数（GraphCanvas 的 getCanvasSnapshot），否则回退到 activeCanvas
+      ...(snapshot.metadata !== undefined ? { metadata: snapshot.metadata } : {}),
       // rawCode 优先来自 canvas 参数（GraphCanvas 的 getCanvasSnapshot），否则回退到 activeCanvas
       ...(snapshot.rawCode !== undefined
         ? { rawCode: snapshot.rawCode }
         : activeCanvas.rawCode !== undefined
           ? { rawCode: activeCanvas.rawCode }
           : {}),
+      // needsLayout 优先来自 canvas 参数；本地编辑后的快照应为 false，避免覆盖用户布局
+      needsLayout: snapshot.needsLayout ?? false,
     };
     const msg: WsClientMessage = { type: 'canvas_edit', payload: fullCanvas };
     wsRef.current.send(JSON.stringify(msg));
@@ -228,9 +197,11 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
   // 发送视口变化到服务端（用户平移/缩放触发）
   const sendViewportEdit = useCallback((viewport: Viewport) => {
     if (wsRef.current?.readyState !== WebSocket.OPEN) return;
+    // 乐观更新本地视口（服务端会排除发送方广播，因此本地需先更新）
+    store.getState().setViewportSync(viewport);
     const msg: WsClientMessage = { type: 'viewport_edit', payload: { viewport } };
     wsRef.current.send(JSON.stringify(msg));
-  }, []);
+  }, [store]);
 
   // === 视图操作（客户端→服务端） ===
 
@@ -292,17 +263,4 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
     sendRenameView,
     sendReorderViews,
   };
-}
-
-/** 本地图结构类型守卫（避免循环依赖） */
-function isGraphCanvasStateLocal(canvas: CanvasState): canvas is GraphCanvasState {
-  return (
-    canvas.diagramType === 'flowchart' ||
-    canvas.diagramType === 'sequenceDiagram' ||
-    canvas.diagramType === 'classDiagram' ||
-    canvas.diagramType === 'erDiagram' ||
-    canvas.diagramType === 'mindmap' ||
-    canvas.diagramType === 'stateDiagram' ||
-    canvas.diagramType === 'architecture'
-  );
 }

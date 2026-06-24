@@ -21,6 +21,16 @@ html, body, #root {
   background: #fff;
 }
 
+/*
+ * 宿主（web-editor / vscode webview）在 app-container 内再套一层 Canvas 的 app-container。
+ * 此时内层容器必须填满剩余空间，而不是再次占据整个视口高度，否则 TabBar 高度会导致页面滚动条。
+ */
+.app-container > .app-container {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
 /* 工具栏 */
 .toolbar {
   display: flex;

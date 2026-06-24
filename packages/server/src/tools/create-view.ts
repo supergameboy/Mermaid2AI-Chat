@@ -11,6 +11,7 @@ import { parseMermaid, isGraphCanvasState, detectDiagramType } from '@mermaid2ai
 import type { DiagramType } from '@mermaid2aichat/serializer';
 import type { WsServer } from '../ws-server.js';
 import type { WorkspaceRegistry } from '../workspace-registry.js';
+import { resolveWorkspaceRoot, type RequestInfoLike } from './workspace-root.js';
 
 /** 获取或创建 sessionId 的函数类型 */
 type GetSessionIdFn = (server: McpServer) => string;
@@ -37,14 +38,16 @@ export function registerCreateViewTool(
       diagramType: z.enum(DIAGRAM_TYPES as [DiagramType, ...DiagramType[]]).optional().describe(
         '图表类型。如不指定，将根据 mermaid 代码自动检测'
       ),
+      workspaceRoot: z.string().optional().describe(
+        '工作区根目录。支持 Unicode；若省略，则从 x-workspace-root header 读取'
+      ),
     },
-    async ({ mermaid, title, diagramType }, extra) => {
+    async ({ mermaid, title, diagramType, workspaceRoot: workspaceRootArg }, extra) => {
       try {
-        // 严格校验 workspaceRoot（无 fallback）
-        const workspaceRoot = extra.requestInfo?.headers?.['x-workspace-root'] as string | undefined;
-        if (!workspaceRoot) {
-          throw new Error('Missing x-workspace-root header');
-        }
+        const workspaceRoot = resolveWorkspaceRoot(
+          { workspaceRoot: workspaceRootArg },
+          extra.requestInfo as RequestInfoLike | undefined
+        );
 
         const { store, persistence } = await registry.getOrCreate(workspaceRoot);
 
@@ -134,9 +137,8 @@ export function registerCreateViewTool(
           viewport: { x: 0, y: 0, zoom: 1 },
         });
 
-        // 显式广播（views_update + active_view_update）
-        wsServer.broadcastViewsUpdate(workspaceRoot);
-        wsServer.broadcastActiveViewUpdate(workspaceRoot);
+        // 原子广播视图列表 + 活动视图完整内容
+        wsServer.broadcastViewsStateUpdate(workspaceRoot);
 
         console.log('[create_view] 完成, viewId:', viewId, 'diagramType:', parseResult.canvas.diagramType, '已广播到客户端');
 

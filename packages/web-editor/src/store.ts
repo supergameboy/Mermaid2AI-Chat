@@ -14,6 +14,7 @@
  */
 import { create } from 'zustand';
 import type {
+  CanvasSnapshot,
   CanvasSource,
   CanvasState,
   FlowchartDirection,
@@ -21,17 +22,13 @@ import type {
   MermaidNode,
   Viewport,
   ViewSummary,
+  ActiveViewPayload,
+  ViewsStateUpdatePayload,
 } from '@mermaid2aichat/serializer';
 import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializer';
 
-/** 活动视图内容同步载荷 */
-export interface ActiveViewPayload {
-  viewId: string;
-  canvas: CanvasState;
-  consumed: { consumed: boolean; lastConsumedAt: number | null; canvasSource: CanvasSource };
-  viewport: Viewport;
-  title: string | null;
-}
+// 重导出 ActiveViewPayload 供 use-websocket.ts 使用
+export type { ActiveViewPayload };
 
 /** 从 CanvasState 派生图结构字段（非图结构类型返回空数组） */
 function deriveGraphFields(canvas: CanvasState): {
@@ -96,11 +93,13 @@ interface ClientEditorStore {
   setViewsSync: (views: ViewSummary[], activeViewId: string | null) => void;
   /** 同步活动视图完整内容（active_view_update / reconnect_sync 消息） */
   setActiveViewContentSync: (payload: ActiveViewPayload) => void;
+  /** 原子同步视图列表 + 活动视图完整内容（views_state_update 消息） */
+  setViewsStateSync: (payload: ViewsStateUpdatePayload) => void;
 
   // === 读取 ===
   getActiveCanvas: () => CanvasState;
   /** 读取图结构类型快照（仅图结构类型有效） */
-  getCanvas: () => { nodes: MermaidNode[]; edges: MermaidEdge[]; direction: FlowchartDirection; rawCode?: string };
+  getCanvas: () => CanvasSnapshot;
 
   // === 重置消费状态（触发 WebSocket） ===
   resetConsumed: () => void;
@@ -241,13 +240,44 @@ export const useEditorStore = create<ClientEditorStore>((set, get) => ({
     });
   },
 
+  setViewsStateSync: (payload) => {
+    const { views, activeViewId, activeView } = payload;
+    if (!activeView) {
+      set({ views, activeViewId });
+      return;
+    }
+    const migrated = migrateCanvasState(activeView.canvas);
+    const derived = deriveGraphFields(migrated);
+    set({
+      views,
+      activeViewId,
+      activeCanvas: migrated,
+      ...derived,
+      consumed: activeView.consumed.consumed,
+      lastConsumedAt: activeView.consumed.lastConsumedAt,
+      canvasSource: activeView.consumed.canvasSource,
+      viewport: activeView.viewport,
+      title: activeView.title,
+    });
+  },
+
   // 读取
   getActiveCanvas: () => get().activeCanvas,
 
   getCanvas: () => {
     const s = get();
-    const rawCode = isGraphCanvasState(s.activeCanvas) ? s.activeCanvas.rawCode : undefined;
-    return { nodes: s.nodes, edges: s.edges, direction: s.direction, ...(rawCode !== undefined ? { rawCode } : {}) };
+    const graphCanvas = isGraphCanvasState(s.activeCanvas) ? s.activeCanvas : null;
+    const rawCode = graphCanvas?.rawCode;
+    const metadata = graphCanvas?.metadata;
+    return {
+      nodes: s.nodes,
+      edges: s.edges,
+      direction: s.direction,
+      ...(metadata !== undefined ? { metadata } : {}),
+      ...(rawCode !== undefined ? { rawCode } : {}),
+      // 本地编辑产生的快照已包含当前位置，不再需要自动布局
+      needsLayout: false,
+    };
   },
 
   // 重置消费状态

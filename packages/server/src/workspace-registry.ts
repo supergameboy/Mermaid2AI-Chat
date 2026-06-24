@@ -42,8 +42,9 @@ export class WorkspaceRegistry {
       throw new Error('workspaceRoot 不能为空');
     }
 
-    // 规范化路径（避免不同写法导致重复创建）
-    const normalizedRoot = workspaceRoot.replace(/[\\/]+$/, '');
+    // 先创建解析器以获取规范化后的工作区根路径
+    const resolver = createWorkspaceResolver(workspaceRoot);
+    const normalizedRoot = resolver.getWorkspaceRoot();
 
     const existing = this.workspaces.get(normalizedRoot);
     if (existing) {
@@ -51,7 +52,6 @@ export class WorkspaceRegistry {
     }
 
     // 创建新的工作区上下文
-    const resolver = createWorkspaceResolver(normalizedRoot);
     resolver.ensureViewsDir();
 
     const persistence = createPersistenceService(resolver.getViewsDir());
@@ -88,7 +88,7 @@ export class WorkspaceRegistry {
    * 获取已存在的工作区上下文（不创建）
    */
   get(workspaceRoot: string): WorkspaceContext | null {
-    const normalizedRoot = workspaceRoot.replace(/[\\/]+$/, '');
+    const normalizedRoot = createWorkspaceResolver(workspaceRoot).getWorkspaceRoot();
     return this.workspaces.get(normalizedRoot) ?? null;
   }
 

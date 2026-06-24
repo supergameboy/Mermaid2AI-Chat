@@ -750,6 +750,16 @@ export interface GraphCanvasState {
   metadata?: GraphMetadata;
   /** M0 新增：原始 Mermaid 代码（用于增量序列化保持格式） */
   rawCode?: string;
+  /**
+   * 是否需要自动布局。
+   * - true：节点位置尚未由布局算法计算（如刚从 Mermaid 代码解析而来），
+   *   GraphCanvas 应在同步后执行 structural 布局。
+   * - false/undefined：位置已确定，禁止覆盖。
+   *
+   * 注意：sequenceDiagram 虽为 GraphDiagramType，但由 SequenceCanvas 专用渲染器处理，
+   * 不消费此标志；设置后无实际副作用。
+   */
+  needsLayout?: boolean;
 }
 
 /**
@@ -961,6 +971,11 @@ export interface GraphCanvasUpdate {
   metadata?: GraphMetadata;
   /** 原始 Mermaid 代码（用于增量序列化保留格式） */
   rawCode?: string;
+  /**
+   * 是否需要自动布局。仅在 payload 显式携带时更新 Store；
+   * 否则保留原值，避免误清空已有标志。
+   */
+  needsLayout?: boolean;
 }
 
 // ============================================================
@@ -1042,33 +1057,41 @@ export function migrateCanvasState(state: unknown): CanvasState {
 
   const raw = state as Record<string, unknown>;
   const diagramType = raw.diagramType;
+  // M0: 原始 Mermaid 代码必须在迁移过程中保留，否则服务端持久化/视图切换/重连同步会丢失用户格式
+  const rawCode = typeof raw.rawCode === 'string' ? raw.rawCode : undefined;
 
   // 旧版无 diagramType 数据迁移为 flowchart
   if (typeof diagramType !== 'string') {
-    return migrateLegacyFlowchart(raw);
+    return withRawCode(migrateLegacyFlowchart(raw), rawCode);
   }
 
   // 类型断言: 经过 string 检查后，断言为 DiagramType
   const typedDiagramType = diagramType as DiagramType;
 
   if (isGraphDiagramType(typedDiagramType)) {
-    return migrateGraphCanvasState(raw, typedDiagramType);
+    return withRawCode(migrateGraphCanvasState(raw, typedDiagramType), rawCode);
   }
 
   switch (typedDiagramType) {
     case 'gantt':
-      return migrateGanttCanvasState(raw);
+      return withRawCode(migrateGanttCanvasState(raw), rawCode);
     case 'pie':
-      return migratePieCanvasState(raw);
+      return withRawCode(migratePieCanvasState(raw), rawCode);
     case 'timeline':
-      return migrateTimelineCanvasState(raw);
+      return withRawCode(migrateTimelineCanvasState(raw), rawCode);
     case 'quadrantChart':
-      return migrateQuadrantCanvasState(raw);
+      return withRawCode(migrateQuadrantCanvasState(raw), rawCode);
     case 'xychart':
-      return migrateXYChartCanvasState(raw);
+      return withRawCode(migrateXYChartCanvasState(raw), rawCode);
     default:
       return createEmptyCanvasState('flowchart');
   }
+}
+
+/** 在迁移后的画布上保留原始 Mermaid 代码 */
+function withRawCode<T extends CanvasState>(canvas: T, rawCode: string | undefined): T {
+  if (rawCode === undefined) return canvas;
+  return { ...canvas, rawCode };
 }
 
 /**
@@ -1142,6 +1165,7 @@ function migrateGraphCanvasState(
   const metadata = raw.metadata && typeof raw.metadata === 'object'
     ? (raw.metadata as GraphMetadata)
     : undefined;
+  const needsLayout = typeof raw.needsLayout === 'boolean' ? raw.needsLayout : undefined;
 
   return {
     diagramType,
@@ -1149,6 +1173,7 @@ function migrateGraphCanvasState(
     edges,
     direction,
     metadata,
+    ...(needsLayout !== undefined ? { needsLayout } : {}),
   };
 }
 
@@ -1355,3 +1380,86 @@ export interface ActiveViewPayload {
   viewport: Viewport;
   title: string | null;
 }
+
+// ============================================================
+// 20. 画布快照（Editor → WebEditor 通信）
+// ============================================================
+
+/** 画布快照（图结构类型，用于 onCanvasEdit 回调传递） */
+export interface CanvasSnapshot {
+  nodes: MermaidNode[];
+  edges: MermaidEdge[];
+  direction: FlowchartDirection;
+  /** architecture 等类型的元数据（如 groups） */
+  metadata?: GraphMetadata;
+  /** 原始 Mermaid 代码（用于增量序列化保留格式） */
+  rawCode?: string;
+  /**
+   * 是否需要自动布局。可选字段，默认 false/undefined 表示位置已确定。
+   * GraphCanvas 布局完成后应回传 needsLayout: false，防止服务端/其他客户端再次布局。
+   */
+  needsLayout?: boolean;
+}
+
+// ============================================================
+// 21. WebSocket 通信协议类型
+// ============================================================
+
+/** 消费状态 WebSocket 载荷 */
+export interface ConsumedPayload {
+  consumed: boolean;
+  lastConsumedAt: number | null;
+  canvasSource: CanvasSource;
+}
+
+/** 视口 WebSocket 载荷 */
+export interface ViewportPayload {
+  viewport: Viewport;
+}
+
+/** 视图列表更新 WebSocket 载荷 */
+export interface ViewsUpdatePayload {
+  views: ViewSummary[];
+  activeViewId: string | null;
+}
+
+/** 重连全量同步 WebSocket 载荷 */
+export interface ReconnectSyncPayload {
+  views: ViewSummary[];
+  activeViewId: string | null;
+  activeView: ActiveViewPayload | null;
+}
+
+/** 视图状态原子更新载荷（列表 + 活动视图内容一并同步） */
+export interface ViewsStateUpdatePayload {
+  views: ViewSummary[];
+  activeViewId: string | null;
+  activeView: ActiveViewPayload | null;
+}
+
+/** MCP 工具共享的 workspaceRoot 参数 */
+export interface WorkspaceRootArgs {
+  /** 工作区根目录。支持 Unicode；若省略，则从 x-workspace-root header 读取 */
+  workspaceRoot?: string;
+}
+
+/** 服务端 → 客户端 WebSocket 消息 */
+export type WsServerMessage =
+  | { type: 'canvas_update'; payload: CanvasState; timestamp: number }
+  | { type: 'consumed_update'; payload: ConsumedPayload; timestamp: number }
+  | { type: 'viewport_update'; payload: ViewportPayload; timestamp: number }
+  | { type: 'views_update'; payload: ViewsUpdatePayload; timestamp: number }
+  | { type: 'active_view_update'; payload: ActiveViewPayload; timestamp: number }
+  | { type: 'views_state_update'; payload: ViewsStateUpdatePayload; timestamp: number }
+  | { type: 'reconnect_sync'; payload: ReconnectSyncPayload; timestamp: number };
+
+/** 客户端 → 服务端 WebSocket 消息 */
+export type WsClientMessage =
+  | { type: 'canvas_edit'; payload: CanvasState }
+  | { type: 'reset_consumed' }
+  | { type: 'viewport_edit'; payload: ViewportPayload }
+  | { type: 'switch_view'; viewId: string }
+  | { type: 'create_view'; payload?: { title?: string | null } }
+  | { type: 'close_view'; viewId: string }
+  | { type: 'rename_view'; viewId: string; title: string }
+  | { type: 'reorder_views'; orderedIds: string[] };

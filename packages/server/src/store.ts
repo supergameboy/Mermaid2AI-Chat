@@ -14,7 +14,6 @@
 import { create } from 'zustand';
 import type {
   CanvasState,
-  CanvasSource,
   ConsumedState,
   DiagramType,
   FlowchartDirection,
@@ -25,7 +24,7 @@ import type {
   ViewSource,
   ViewSummary,
 } from '@mermaid2aichat/serializer';
-import { migrateCanvasState } from '@mermaid2aichat/serializer';
+import { migrateCanvasState, isGraphCanvasState } from '@mermaid2aichat/serializer';
 import { randomUUID } from 'crypto';
 
 /** 最大视图数限制 */
@@ -33,18 +32,6 @@ export const MAX_VIEWS = 100;
 
 /** Store 实例类型（UseBoundStore，含 getState/setState/subscribe） */
 export type EditorStoreInstance = ReturnType<typeof createEditorStore>;
-
-/** 消费状态快照（用于 WebSocket 传输） */
-export interface ConsumedPayload {
-  consumed: boolean;
-  lastConsumedAt: number | null;
-  canvasSource: CanvasSource;
-}
-
-/** 视口快照（用于 WebSocket 传输） */
-export interface ViewportPayload {
-  viewport: Viewport;
-}
 
 /** createView 参数 */
 export interface CreateViewParams {
@@ -381,6 +368,8 @@ export function createEditorStore() {
         metadata: canvas.metadata ?? currentCanvas.metadata,
         // 仅当 payload 显式携带 rawCode 时更新，避免误清空已有原始代码
         ...(canvas.rawCode !== undefined ? { rawCode: canvas.rawCode } : {}),
+        // 显式透传 needsLayout：payload 携带则更新，否则保留原值
+        ...(canvas.needsLayout !== undefined ? { needsLayout: canvas.needsLayout } : {}),
       };
 
       // 更新活动视图的 updatedAt
@@ -421,6 +410,13 @@ export function createEditorStore() {
         // 全量替换时若 payload 未提供 rawCode，保留当前值以避免误清空
         ...(canvas.rawCode === undefined && currentCanvas.rawCode !== undefined
           ? { rawCode: currentCanvas.rawCode }
+          : {}),
+        // 全量替换时若 payload 未提供 needsLayout，保留当前值以避免误清空
+        ...(isGraphCanvasState(canvas) &&
+          canvas.needsLayout === undefined &&
+          isGraphCanvasState(currentCanvas) &&
+          currentCanvas.needsLayout !== undefined
+          ? { needsLayout: currentCanvas.needsLayout }
           : {}),
       };
 

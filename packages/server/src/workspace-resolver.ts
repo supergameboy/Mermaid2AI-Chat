@@ -30,10 +30,13 @@ export function createWorkspaceResolver(workspaceRoot: string): WorkspaceResolve
     throw new Error('workspaceRoot 不能为空');
   }
 
-  const viewsDir = path.join(workspaceRoot, VIEWS_DIRNAME);
+  // 规范化路径：解析相对路径、统一分隔符、消除尾部斜杠
+  // 保证 c:/Users/project 与 C:\\Users\\project 指向同一工作区
+  const normalizedRoot = path.resolve(workspaceRoot);
+  const viewsDir = path.join(normalizedRoot, VIEWS_DIRNAME);
 
   return {
-    getWorkspaceRoot: () => workspaceRoot,
+    getWorkspaceRoot: () => normalizedRoot,
     getViewsDir: () => viewsDir,
     getViewsFile: () => path.join(viewsDir, 'views.json'),
     ensureViewsDir: () => {

@@ -140,23 +140,39 @@ sequenceDiagram
 
 ## Error Handling
 
+### MCP connection errors (before tool execution)
+
+When `run_mcp` fails before reaching the tool (e.g., "list tools failed"), distinguish by error type:
+
+| Error type | Cause | Action |
+|------------|-------|--------|
+| **Cold start timeout** | MCP server not yet initialized when first call arrives | **Retry once** after a short wait; the server may finish initializing |
+| **Server not running** | `pnpm dev` not started or server crashed | Tell the user to start the service with `pnpm dev` |
+| **workspaceRoot not found** | Path does not exist or is inaccessible | Tell the user the workspace path is invalid, ask them to verify |
+| **Session expired** | MCP session was terminated | Retry once (creates a new session automatically) |
+
+**Cold start retry rule**: the first MCP call in a session may fail because the server is still initializing. Retry once if the error suggests a transient failure (e.g., "list tools failed", connection timeout). **Do not retry** on `already_consumed` or other application-level errors.
+
 ### get_input errors
 
-- Service unavailable: tell the user to start the Mermaid editor service with `pnpm dev`.
 - `status: 'empty'`: tell the user to draw a flowchart first.
-- `status: 'already_consumed'`: tell the user to click "重新启用" or edit the canvas.
+- `status: 'already_consumed'`: tell the user to click "重新启用" or edit the canvas. **Do not retry**.
 - `status: 'ai_content'`: tell the user the canvas is AI-generated; edit before analysis.
-- Unsupported diagram type: tell the user `get_input` currently only supports flowchart canvas reading.
+- `status: 'error'` with "不支持的图表类型": tell the user `get_input` currently only supports flowchart canvas reading.
+- `status: 'error'` with "workspaceRoot 路径不存在": tell the user the workspace path is invalid.
+- Service unavailable (connection failure/timeout): tell the user to start the service with `pnpm dev`.
 
 ### create_view errors
 
-- Parse error: fix the Mermaid code and retry once. If it still fails, show the exact error.
-- Service unavailable: tell the user to start the service with `pnpm dev`.
+- Parse error (`success: false` with `errors`): fix the Mermaid code and retry once. If it still fails, show the exact error.
+- `success: false` with "workspaceRoot 路径不存在": tell the user the workspace path is invalid.
+- Service unavailable (connection failure/timeout): tell the user to start the service with `pnpm dev`.
 
 ### Avoid infinite loops
 
 - Do not retry `get_input` after `already_consumed`.
-- Retry `create_view` at most once.
+- Retry `create_view` at most once (on parse error only).
+- Retry MCP connection at most once (on cold start timeout only).
 
 ## Additional Resources
 

@@ -18,6 +18,11 @@ export default defineConfig({
         find: /^@mermaid2aichat\/editor$/,
         replacement: path.resolve(__dirname, '../editor/src/index.ts'),
       },
+      // 开发模式使用 serializer 源码，避免 dist 中 external dayjs 无法解析
+      {
+        find: /^@mermaid2aichat\/serializer$/,
+        replacement: path.resolve(__dirname, '../serializer/src/browser.ts'),
+      },
     ],
   },
   server: {

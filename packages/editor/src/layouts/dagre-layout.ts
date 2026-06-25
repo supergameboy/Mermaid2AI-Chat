@@ -16,7 +16,7 @@
  *   - ranksep=120, nodesep=60（增大间距减少交叉）
  */
 
-import dagre from 'dagre';
+import dagre from 'dagre-cluster-fix';
 console.log('DAGRE_LAYOUT_LOADED_v20260624');
 import type {
   FlowchartDirection,
@@ -79,11 +79,14 @@ export function layoutWithDagre(
   g.setDefaultEdgeLabel(() => ({}));
 
   // 添加节点（含 subgraph 容器节点）
+  // 边界校验：先收集所有节点 ID，setParent 时校验父节点存在性
+  // 防止孤儿 parentId（父节点已删除但子节点 parentId 未清理）导致 dagre dfs 崩溃
+  const nodeIds = new Set(nodes.map((n) => n.id));
   for (const node of nodes) {
     const { width, height } = getNodeSize(node);
     g.setNode(node.id, { width, height });
-    // subgraph 父子关系（compound graph）
-    if (node.parentId) {
+    // compound graph 父子关系：仅当父节点存在于图中时才设置
+    if (node.parentId && nodeIds.has(node.parentId)) {
       g.setParent(node.id, node.parentId);
     }
   }

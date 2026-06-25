@@ -1,0 +1,2109 @@
+{
+  "canvas": {
+    "diagramType": "flowchart",
+    "nodes": [
+      {
+        "id": "PORTS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "shared/ports/ 接口契约层",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "_sourceLine": 107
+        }
+      },
+      {
+        "id": "GAMESYS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "game-systems/ 游戏系统层",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "GSTOOLS",
+            "GSSVC",
+            "SHARED"
+          ],
+          "_sourceLine": 89
+        }
+      },
+      {
+        "id": "SHARED",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "共享内核",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "TRP",
+            "EBS"
+          ],
+          "_sourceLine": 101
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "GSSVC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Service类 x9",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "GSC"
+          ],
+          "_sourceLine": 97
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "GSTOOLS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ServiceTool x16",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "GST_T",
+            "GST_EG",
+            "GST_TP",
+            "GST_BA"
+          ],
+          "_sourceLine": 90
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "SERVICES",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "services/ 业务服务层",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "LEAF",
+            "HUB",
+            "ADAPT"
+          ],
+          "_sourceLine": 62
+        }
+      },
+      {
+        "id": "ADAPT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "adapters/ 适配器层",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "ADP"
+          ],
+          "_sourceLine": 84
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "HUB",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "枢纽服务 x4",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "STG",
+            "EGU",
+            "LLM2",
+            "SAV2"
+          ],
+          "_sourceLine": 77
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "LEAF",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "叶子服务 x11",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "LLM",
+            "CTX",
+            "SAV",
+            "SHD",
+            "DWQ",
+            "DTC",
+            "WSS",
+            "TRC",
+            "TRC2",
+            "CIN",
+            "HLP"
+          ],
+          "_sourceLine": 63
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "AGENTS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "agents/ Agent核心层",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "COMPROOT",
+            "CORE",
+            "COORD",
+            "STORY",
+            "TOOLS",
+            "MEM",
+            "RUNTIME",
+            "PORTONLY"
+          ],
+          "_sourceLine": 10
+        }
+      },
+      {
+        "id": "PORTONLY",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "port-only 纯净文件 x14",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "AF",
+            "CL",
+            "IV",
+            "RI",
+            "SPR"
+          ],
+          "_sourceLine": 53
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "RUNTIME",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "runtime/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "DAH",
+            "TEB"
+          ],
+          "_sourceLine": 48
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "MEM",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "memory/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "PBG",
+            "SCC"
+          ],
+          "_sourceLine": 43
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "TOOLS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "tools/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "CS",
+            "HS",
+            "SS",
+            "RS"
+          ],
+          "_sourceLine": 36
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "STORY",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "story/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "SK",
+            "SD",
+            "CA"
+          ],
+          "_sourceLine": 30
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "COORD",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "coordinator/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "DRH",
+            "RB",
+            "CT"
+          ],
+          "_sourceLine": 24
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "CORE",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "核心引擎 runtime-dep",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "RA",
+            "RE",
+            "BA",
+            "BT",
+            "TR"
+          ],
+          "_sourceLine": 16
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "COMPROOT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "组合根 composition-root",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "INIT",
+            "YAF"
+          ],
+          "_sourceLine": 11
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "ROUTES",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "routes/ 路由层",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6"
+          ],
+          "_sourceLine": 1
+        }
+      },
+      {
+        "id": "R1",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "agent.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 2
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "config.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 3
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R3",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "dev.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 4
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R4",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "game.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 5
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R5",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "save.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 6
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R6",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "template.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 7
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "INIT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "init.ts<br/>39条services导入",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 12
+        },
+        "parentId": "COMPROOT"
+      },
+      {
+        "id": "YAF",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "YamlAgentFactory.ts<br/>20条services导入",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 13
+        },
+        "parentId": "COMPROOT"
+      },
+      {
+        "id": "RA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ReActAgent.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 17
+        },
+        "parentId": "CORE"
+      },
+      {
+        "id": "RE",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ReActEngine.ts<br/>8个type alias",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 18
+        },
+        "parentId": "CORE"
+      },
+      {
+        "id": "BA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "BaseAgent.ts<br/>6个type alias",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 19
+        },
+        "parentId": "CORE"
+      },
+      {
+        "id": "BT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "BaseTool.ts<br/>require lazy-load",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 20
+        },
+        "parentId": "CORE"
+      },
+      {
+        "id": "TR",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ToolRegistry.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 21
+        },
+        "parentId": "CORE"
+      },
+      {
+        "id": "DRH",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "DataRefreshHandler",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 25
+        },
+        "parentId": "COORD"
+      },
+      {
+        "id": "RB",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ResponseBuilder",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 26
+        },
+        "parentId": "COORD"
+      },
+      {
+        "id": "CT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "types.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 27
+        },
+        "parentId": "COORD"
+      },
+      {
+        "id": "SK",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StoryKernel<br/>emitEvent回调",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 31
+        },
+        "parentId": "STORY"
+      },
+      {
+        "id": "SD",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StoryDomain",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 32
+        },
+        "parentId": "STORY"
+      },
+      {
+        "id": "CA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ContinuityAuditor",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 33
+        },
+        "parentId": "STORY"
+      },
+      {
+        "id": "CS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "coordinator-service",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 37
+        },
+        "parentId": "TOOLS"
+      },
+      {
+        "id": "HS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "help-service",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 38
+        },
+        "parentId": "TOOLS"
+      },
+      {
+        "id": "SS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "skill-service",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 39
+        },
+        "parentId": "TOOLS"
+      },
+      {
+        "id": "RS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "rule-service",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 40
+        },
+        "parentId": "TOOLS"
+      },
+      {
+        "id": "PBG",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "prompt-budget-guard",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 44
+        },
+        "parentId": "MEM"
+      },
+      {
+        "id": "SCC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "semantic-context-compressor",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 45
+        },
+        "parentId": "MEM"
+      },
+      {
+        "id": "DAH",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "default-agent-hooks",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 49
+        },
+        "parentId": "RUNTIME"
+      },
+      {
+        "id": "TEB",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "tool-exposure-budget",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 50
+        },
+        "parentId": "RUNTIME"
+      },
+      {
+        "id": "AF",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "AgentFactory",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 54
+        },
+        "parentId": "PORTONLY"
+      },
+      {
+        "id": "CL",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ConfigLoader",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 55
+        },
+        "parentId": "PORTONLY"
+      },
+      {
+        "id": "IV",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "InputValidator",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 56
+        },
+        "parentId": "PORTONLY"
+      },
+      {
+        "id": "RI",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ResultIntegrator",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 57
+        },
+        "parentId": "PORTONLY"
+      },
+      {
+        "id": "SPR",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StoryPostReactPipeline",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 58
+        },
+        "parentId": "PORTONLY"
+      },
+      {
+        "id": "LLM",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "LLMServiceNew",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 64
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "CTX",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ContextService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 65
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "SAV",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "SaveService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 66
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "SHD",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ShadowStateLayer",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 67
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "DWQ",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "DatabaseWriteQueue",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 68
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "DTC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "DevTraceCollector",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 69
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "WSS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "WebSocketService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 70
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "TRC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "TraceCollector",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 71
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "TRC2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "tool-result-cache",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 72
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "CIN",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ContextInjector",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 73
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "HLP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "HelpRegistry",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 74
+        },
+        "parentId": "LEAF"
+      },
+      {
+        "id": "STG",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StagingPool",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 78
+        },
+        "parentId": "HUB"
+      },
+      {
+        "id": "EGU",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "EntityGraphUpdater",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 79
+        },
+        "parentId": "HUB"
+      },
+      {
+        "id": "LLM2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "llm-new",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 80
+        },
+        "parentId": "HUB"
+      },
+      {
+        "id": "SAV2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "save",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 81
+        },
+        "parentId": "HUB"
+      },
+      {
+        "id": "ADP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "全部Port适配器",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 85
+        },
+        "parentId": "ADAPT"
+      },
+      {
+        "id": "GST_T",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "time/numerical/character<br/>inventory/skill/map<br/>npc/dialogue/quest<br/>combat/event/story/init",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 91
+        },
+        "parentId": "GSTOOLS"
+      },
+      {
+        "id": "GST_EG",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "entity-graph<br/>违规: 导入services",
+          "shape": "rect",
+          "style": {
+            "fill": "#FFCDD2",
+            "stroke": "#C62828"
+          },
+          "styles": [
+            "fill:#FFCDD2",
+            "stroke:#C62828"
+          ],
+          "labelType": "string",
+          "_sourceLine": 92
+        },
+        "parentId": "GSTOOLS"
+      },
+      {
+        "id": "GST_TP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "template<br/>违规: 导入services",
+          "shape": "rect",
+          "style": {
+            "fill": "#FFCDD2",
+            "stroke": "#C62828"
+          },
+          "styles": [
+            "fill:#FFCDD2",
+            "stroke:#C62828"
+          ],
+          "labelType": "string",
+          "_sourceLine": 93
+        },
+        "parentId": "GSTOOLS"
+      },
+      {
+        "id": "GST_BA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "batch<br/>违规: 导入agents",
+          "shape": "rect",
+          "style": {
+            "fill": "#FFCDD2",
+            "stroke": "#C62828"
+          },
+          "styles": [
+            "fill:#FFCDD2",
+            "stroke:#C62828"
+          ],
+          "labelType": "string",
+          "_sourceLine": 94
+        },
+        "parentId": "GSTOOLS"
+      },
+      {
+        "id": "GSC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "CharacterService<br/>InventoryService<br/>SkillService<br/>NPCService<br/>MapService<br/>QuestService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 98
+        },
+        "parentId": "GSSVC"
+      },
+      {
+        "id": "TRP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "TemplateRuleParser<br/>被6个系统引用",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 102
+        },
+        "parentId": "SHARED"
+      },
+      {
+        "id": "EBS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "EventBus",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 103
+        },
+        "parentId": "SHARED"
+      },
+      {
+        "id": "P1",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ReActAgentConfig",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 108
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "P2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ToolPort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 109
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "P3",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StagingPoolPort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 110
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "P4",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "TemplatePort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 111
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "P5",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ConfigPort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 112
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "P6",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "agent-execution-port",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 113
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "P7",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "tool-registry-port",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 114
+        },
+        "parentId": "PORTS"
+      }
+    ],
+    "edges": [
+      {
+        "id": "LROUTESSERVICES0",
+        "source": "ROUTES",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "正常",
+          "length": 1,
+          "_sourceLine": 117
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LROUTESAGENTS0",
+        "source": "ROUTES",
+        "target": "AGENTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "正常",
+          "length": 1,
+          "_sourceLine": 118
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LROUTESPORTS0",
+        "source": "ROUTES",
+        "target": "PORTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "正常",
+          "length": 1,
+          "_sourceLine": 119
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOMPROOTSERVICES0",
+        "source": "COMPROOT",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "组合根装配",
+          "length": 1,
+          "_sourceLine": 121
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOMPROOTGAMESYS0",
+        "source": "COMPROOT",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "组合根装配",
+          "length": 1,
+          "_sourceLine": 122
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOMPROOTPORTS0",
+        "source": "COMPROOT",
+        "target": "PORTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "组合根装配",
+          "length": 1,
+          "_sourceLine": 123
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCORESERVICES0",
+        "source": "CORE",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 125
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCORESERVICES2",
+        "source": "CORE",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "require lazy",
+          "length": 1,
+          "_sourceLine": 126
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOREPORTS0",
+        "source": "CORE",
+        "target": "PORTS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 127
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOORDSERVICES0",
+        "source": "COORD",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 129
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOORDSERVICES2",
+        "source": "COORD",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "require/await",
+          "length": 1,
+          "_sourceLine": 130
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOORDGAMESYS0",
+        "source": "COORD",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "await import",
+          "length": 1,
+          "_sourceLine": 131
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSTORYSERVICES0",
+        "source": "STORY",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 133
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSTORYGAMESYS0",
+        "source": "STORY",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 134
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSTORYCOMPROOT0",
+        "source": "STORY",
+        "target": "COMPROOT",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "emitEvent回调",
+          "length": 1,
+          "_sourceLine": 135
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSSERVICES0",
+        "source": "TOOLS",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 137
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSSERVICES2",
+        "source": "TOOLS",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "require lazy",
+          "length": 1,
+          "_sourceLine": 138
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LMEMSERVICES0",
+        "source": "MEM",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only",
+          "length": 1,
+          "_sourceLine": 140
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRUNTIMESERVICES0",
+        "source": "RUNTIME",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "require lazy",
+          "length": 1,
+          "_sourceLine": 141
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSERVICESPORTS0",
+        "source": "SERVICES",
+        "target": "PORTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "正常",
+          "length": 1,
+          "_sourceLine": 143
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LGAMESYSPORTS0",
+        "source": "GAMESYS",
+        "target": "PORTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "正常",
+          "length": 1,
+          "_sourceLine": 144
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LGAMESYSGAMESYS0",
+        "source": "GAMESYS",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "跨系统协作",
+          "length": 1,
+          "_sourceLine": 145
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR3GAMESYS0",
+        "source": "R3",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "违规跳层",
+          "length": 1,
+          "_sourceLine": 147
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR5GAMESYS0",
+        "source": "R5",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "违规跳层",
+          "length": 1,
+          "_sourceLine": 148
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR6GAMESYS0",
+        "source": "R6",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "违规跳层",
+          "length": 1,
+          "_sourceLine": 149
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LGST_EGSERVICES0",
+        "source": "GST_EG",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "违规",
+          "length": 1,
+          "_sourceLine": 151
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LGST_TPSERVICES0",
+        "source": "GST_TP",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "违规",
+          "length": 1,
+          "_sourceLine": 152
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LGST_BAAGENTS0",
+        "source": "GST_BA",
+        "target": "AGENTS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "违规",
+          "length": 1,
+          "_sourceLine": 153
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSTGEGU0",
+        "source": "STG",
+        "target": "EGU",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "type-only循环",
+          "length": 1,
+          "_sourceLine": 155
+        },
+        "markerStart": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOMPROOTCORE0",
+        "source": "COMPROOT",
+        "target": "CORE",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "devTraceBroadcast",
+          "length": 1,
+          "_sourceLine": 157
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LCOMPROOTSTORY0",
+        "source": "COMPROOT",
+        "target": "STORY",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "emitEvent",
+          "length": 1,
+          "_sourceLine": 158
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      }
+    ],
+    "direction": "TB",
+    "metadata": {
+      "flowSubgraphs": [
+        {
+          "id": "ROUTES",
+          "nodes": [
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6"
+          ],
+          "title": "routes/ 路由层",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "COMPROOT",
+          "nodes": [
+            "INIT",
+            "YAF"
+          ],
+          "title": "组合根 composition-root",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "CORE",
+          "nodes": [
+            "RA",
+            "RE",
+            "BA",
+            "BT",
+            "TR"
+          ],
+          "title": "核心引擎 runtime-dep",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "COORD",
+          "nodes": [
+            "DRH",
+            "RB",
+            "CT"
+          ],
+          "title": "coordinator/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "STORY",
+          "nodes": [
+            "SK",
+            "SD",
+            "CA"
+          ],
+          "title": "story/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "TOOLS",
+          "nodes": [
+            "CS",
+            "HS",
+            "SS",
+            "RS"
+          ],
+          "title": "tools/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "MEM",
+          "nodes": [
+            "PBG",
+            "SCC"
+          ],
+          "title": "memory/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "RUNTIME",
+          "nodes": [
+            "DAH",
+            "TEB"
+          ],
+          "title": "runtime/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "PORTONLY",
+          "nodes": [
+            "AF",
+            "CL",
+            "IV",
+            "RI",
+            "SPR"
+          ],
+          "title": "port-only 纯净文件 x14",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "AGENTS",
+          "nodes": [
+            "COMPROOT",
+            "CORE",
+            "COORD",
+            "STORY",
+            "TOOLS",
+            "MEM",
+            "RUNTIME",
+            "PORTONLY"
+          ],
+          "title": "agents/ Agent核心层",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "LEAF",
+          "nodes": [
+            "LLM",
+            "CTX",
+            "SAV",
+            "SHD",
+            "DWQ",
+            "DTC",
+            "WSS",
+            "TRC",
+            "TRC2",
+            "CIN",
+            "HLP"
+          ],
+          "title": "叶子服务 x11",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "HUB",
+          "nodes": [
+            "STG",
+            "EGU",
+            "LLM2",
+            "SAV2"
+          ],
+          "title": "枢纽服务 x4",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "ADAPT",
+          "nodes": [
+            "ADP"
+          ],
+          "title": "adapters/ 适配器层",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "SERVICES",
+          "nodes": [
+            "LEAF",
+            "HUB",
+            "ADAPT"
+          ],
+          "title": "services/ 业务服务层",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "GSTOOLS",
+          "nodes": [
+            "GST_T",
+            "GST_EG",
+            "GST_TP",
+            "GST_BA"
+          ],
+          "title": "ServiceTool x16",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "GSSVC",
+          "nodes": [
+            "GSC"
+          ],
+          "title": "Service类 x9",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "SHARED",
+          "nodes": [
+            "TRP",
+            "EBS"
+          ],
+          "title": "共享内核",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "GAMESYS",
+          "nodes": [
+            "GSTOOLS",
+            "GSSVC",
+            "SHARED"
+          ],
+          "title": "game-systems/ 游戏系统层",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "PORTS",
+          "nodes": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "title": "shared/ports/ 接口契约层",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        }
+      ]
+    },
+    "rawCode": "flowchart TD\n    subgraph ROUTES[\"routes/ 路由层\"]\n        R1[\"agent.ts\"]\n        R2[\"config.ts\"]\n        R3[\"dev.ts\"]\n        R4[\"game.ts\"]\n        R5[\"save.ts\"]\n        R6[\"template.ts\"]\n    end\n\n    subgraph AGENTS[\"agents/ Agent核心层\"]\n        subgraph COMPROOT[\"组合根 composition-root\"]\n            INIT[\"init.ts<br/>39条services导入\"]\n            YAF[\"YamlAgentFactory.ts<br/>20条services导入\"]\n        end\n\n        subgraph CORE[\"核心引擎 runtime-dep\"]\n            RA[\"ReActAgent.ts\"]\n            RE[\"ReActEngine.ts<br/>8个type alias\"]\n            BA[\"BaseAgent.ts<br/>6个type alias\"]\n            BT[\"BaseTool.ts<br/>require lazy-load\"]\n            TR[\"ToolRegistry.ts\"]\n        end\n\n        subgraph COORD[\"coordinator/\"]\n            DRH[\"DataRefreshHandler\"]\n            RB[\"ResponseBuilder\"]\n            CT[\"types.ts\"]\n        end\n\n        subgraph STORY[\"story/\"]\n            SK[\"StoryKernel<br/>emitEvent回调\"]\n            SD[\"StoryDomain\"]\n            CA[\"ContinuityAuditor\"]\n        end\n\n        subgraph TOOLS[\"tools/\"]\n            CS[\"coordinator-service\"]\n            HS[\"help-service\"]\n            SS[\"skill-service\"]\n            RS[\"rule-service\"]\n        end\n\n        subgraph MEM[\"memory/\"]\n            PBG[\"prompt-budget-guard\"]\n            SCC[\"semantic-context-compressor\"]\n        end\n\n        subgraph RUNTIME[\"runtime/\"]\n            DAH[\"default-agent-hooks\"]\n            TEB[\"tool-exposure-budget\"]\n        end\n\n        subgraph PORTONLY[\"port-only 纯净文件 x14\"]\n            AF[\"AgentFactory\"]\n            CL[\"ConfigLoader\"]\n            IV[\"InputValidator\"]\n            RI[\"ResultIntegrator\"]\n            SPR[\"StoryPostReactPipeline\"]\n        end\n    end\n\n    subgraph SERVICES[\"services/ 业务服务层\"]\n        subgraph LEAF[\"叶子服务 x11\"]\n            LLM[\"LLMServiceNew\"]\n            CTX[\"ContextService\"]\n            SAV[\"SaveService\"]\n            SHD[\"ShadowStateLayer\"]\n            DWQ[\"DatabaseWriteQueue\"]\n            DTC[\"DevTraceCollector\"]\n            WSS[\"WebSocketService\"]\n            TRC[\"TraceCollector\"]\n            TRC2[\"tool-result-cache\"]\n            CIN[\"ContextInjector\"]\n            HLP[\"HelpRegistry\"]\n        end\n\n        subgraph HUB[\"枢纽服务 x4\"]\n            STG[\"StagingPool\"]\n            EGU[\"EntityGraphUpdater\"]\n            LLM2[\"llm-new\"]\n            SAV2[\"save\"]\n        end\n\n        subgraph ADAPT[\"adapters/ 适配器层\"]\n            ADP[\"全部Port适配器\"]\n        end\n    end\n\n    subgraph GAMESYS[\"game-systems/ 游戏系统层\"]\n        subgraph GSTOOLS[\"ServiceTool x16\"]\n            GST_T[\"time/numerical/character<br/>inventory/skill/map<br/>npc/dialogue/quest<br/>combat/event/story/init\"]\n            GST_EG[\"entity-graph<br/>违规: 导入services\"]\n            GST_TP[\"template<br/>违规: 导入services\"]\n            GST_BA[\"batch<br/>违规: 导入agents\"]\n        end\n\n        subgraph GSSVC[\"Service类 x9\"]\n            GSC[\"CharacterService<br/>InventoryService<br/>SkillService<br/>NPCService<br/>MapService<br/>QuestService\"]\n        end\n\n        subgraph SHARED[\"共享内核\"]\n            TRP[\"TemplateRuleParser<br/>被6个系统引用\"]\n            EBS[\"EventBus\"]\n        end\n    end\n\n    subgraph PORTS[\"shared/ports/ 接口契约层\"]\n        P1[\"ReActAgentConfig\"]\n        P2[\"ToolPort\"]\n        P3[\"StagingPoolPort\"]\n        P4[\"TemplatePort\"]\n        P5[\"ConfigPort\"]\n        P6[\"agent-execution-port\"]\n        P7[\"tool-registry-port\"]\n    end\n\n    ROUTES -->|正常| SERVICES\n    ROUTES -->|正常| AGENTS\n    ROUTES -->|正常| PORTS\n\n    COMPROOT -->|组合根装配| SERVICES\n    COMPROOT -->|组合根装配| GAMESYS\n    COMPROOT -->|组合根装配| PORTS\n\n    CORE -.->|type-only| SERVICES\n    CORE -->|require lazy| SERVICES\n    CORE -.->|type-only| PORTS\n\n    COORD -.->|type-only| SERVICES\n    COORD -->|require/await| SERVICES\n    COORD -->|await import| GAMESYS\n\n    STORY -.->|type-only| SERVICES\n    STORY -.->|type-only| GAMESYS\n    STORY -->|emitEvent回调| COMPROOT\n\n    TOOLS -.->|type-only| SERVICES\n    TOOLS -->|require lazy| SERVICES\n\n    MEM -.->|type-only| SERVICES\n    RUNTIME -->|require lazy| SERVICES\n\n    SERVICES -->|正常| PORTS\n    GAMESYS -->|正常| PORTS\n    GAMESYS -->|跨系统协作| GAMESYS\n\n    R3 -.->|违规跳层| GAMESYS\n    R5 -.->|违规跳层| GAMESYS\n    R6 -.->|违规跳层| GAMESYS\n\n    GST_EG -.->|违规| SERVICES\n    GST_TP -.->|违规| SERVICES\n    GST_BA -.->|违规| AGENTS\n\n    STG <-.->|type-only循环| EGU\n\n    COMPROOT -->|devTraceBroadcast| CORE\n    COMPROOT -->|emitEvent| STORY\n\n    style COMPROOT fill:#FFE0B2,stroke:#E65100\n    style CORE fill:#C8E6C9,stroke:#2E7D32\n    style PORTONLY fill:#E8F5E9,stroke:#388E3C\n    style LEAF fill:#BBDEFB,stroke:#1565C0\n    style HUB fill:#90CAF9,stroke:#1565C0\n    style ADAPT fill:#B3E5FC,stroke:#0277BD\n    style PORTS fill:#E1BEE7,stroke:#6A1B9A\n    style SHARED fill:#FFF9C4,stroke:#F9A825\n    style GST_EG fill:#FFCDD2,stroke:#C62828\n    style GST_TP fill:#FFCDD2,stroke:#C62828\n    style GST_BA fill:#FFCDD2,stroke:#C62828",
+    "needsLayout": true
+  },
+  "consumed": {
+    "consumed": true,
+    "canvasSource": "ai",
+    "lastConsumedAt": 1782361181837
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

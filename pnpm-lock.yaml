@@ -59,9 +59,9 @@ importers:
       d3-time-format:
         specifier: ^4.1.0
         version: 4.1.0
-      dagre:
-        specifier: ^0.8.5
-        version: 0.8.5
+      dagre-cluster-fix:
+        specifier: ^0.9.3
+        version: 0.9.3
       react:
         specifier: ^18.3.0
         version: 18.3.1
@@ -1091,6 +1091,9 @@ packages:
   d3-zoom@3.0.0:
     resolution: {integrity: sha512-b8AmV3kfQaqWAuacbPuNbL6vahnOJflOhexLzMMNLga62+/nh0JzvJ0aO/5a5MVgUFGS7Hu1P9P03o3fJkDCyw==}
     engines: {node: '>=12'}
+
+  dagre-cluster-fix@0.9.3:
+    resolution: {integrity: sha512-p+84bAxSglL4hiuNmUNtYdEeFZsOuDUIyCx+X3I0BH+c2H6BSFMnF6eluyakSt8cth7TdgO44h4woo0uzYqfNw==}
 
   dagre@0.8.5:
     resolution: {integrity: sha512-/aTqmnRta7x7MCCpExk7HQL2O4owCT2h8NT//9I1OQ9vt29Pa0BzSAkR5lwFUcQ7491yVi/3CXU9jQ5o0Mn2Sw==}
@@ -2731,6 +2734,11 @@ snapshots:
       d3-interpolate: 3.0.1
       d3-selection: 3.0.0
       d3-transition: 3.0.1(d3-selection@3.0.0)
+
+  dagre-cluster-fix@0.9.3:
+    dependencies:
+      graphlib: 2.1.8
+      lodash: 4.18.1
 
   dagre@0.8.5:
     dependencies:

@@ -58,6 +58,8 @@ import {
   mapNodeTypeForFlowchart,
   centerNodeAt,
   getViewportCenterFlowPosition,
+  isSubgraphNode,
+  getSubgraphAbsolutePosition,
 } from './graph-canvas-helpers.js';
 import { Toolbar } from './components/toolbar.js';
 import { NodeLibrary } from './components/node-library.js';
@@ -1214,6 +1216,13 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             return;
           }
           // 其他情况使用 reactFlow.deleteElements
+          // 删除前捕获被删 subgraph 的绝对位置，用于子节点坐标转换
+          const deletedSubgraphAbsPos = new Map<string, { x: number; y: number }>();
+          for (const node of selectedNodes) {
+            if (isSubgraphNode(node)) {
+              deletedSubgraphAbsPos.set(node.id, getSubgraphAbsolutePosition(node, nodesRef.current));
+            }
+          }
           const deletedNodeIds = new Set(selectedNodes.map((n) => n.id));
           reactFlow.deleteElements({
             nodes: selectedNodes.map((n) => ({ id: n.id })),
@@ -1224,7 +1233,24 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             const nextEdges = edgesRef.current.filter(
               (e) => !deletedNodeIds.has(e.source) && !deletedNodeIds.has(e.target),
             );
-            applyCanvasChange({ nodes: nodesRef.current, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
+            // 清理孤儿 parentId：将被删 subgraph 的子节点提升为顶层，并做坐标转换
+            const nextNodes = nodesRef.current.map((n) => {
+              if (!n.parentId || !deletedNodeIds.has(n.parentId)) return n;
+              const subgraphAbsPos = deletedSubgraphAbsPos.get(n.parentId);
+              const { parentId: _p, extent: _e, ...rest } = n;
+              void _p;
+              void _e;
+              return {
+                ...rest,
+                position: subgraphAbsPos
+                  ? {
+                    x: n.position.x + subgraphAbsPos.x,
+                    y: n.position.y + subgraphAbsPos.y - SUBGRAPH_TITLE_HEIGHT,
+                  }
+                  : n.position,
+              };
+            });
+            applyCanvasChange({ nodes: nextNodes, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
           }, 0);
         }
       }
@@ -1395,7 +1421,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       }
       // 移入子图：绝对坐标 → 相对坐标
       const subgraph = nodesRef.current.find((p) => p.id === subgraphId);
-      if (!subgraph) return { ...n, parentId: subgraphId };
+      if (!subgraph) return n;  // 目标 subgraph 不存在，保持原状态
       const nodeAbsPos = getAbsolutePosition(n);
       const subgraphAbsPos = getAbsolutePosition(subgraph);
       return {

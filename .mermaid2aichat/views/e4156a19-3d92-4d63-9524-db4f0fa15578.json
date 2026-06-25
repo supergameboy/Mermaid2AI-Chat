@@ -1,0 +1,18 @@
+{
+  "canvas": {
+    "diagramType": "flowchart",
+    "nodes": [],
+    "edges": [],
+    "direction": "TD"
+  },
+  "consumed": {
+    "consumed": false,
+    "lastConsumedAt": null,
+    "canvasSource": null
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

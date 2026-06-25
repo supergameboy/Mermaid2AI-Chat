@@ -2,110 +2,23 @@
   "version": 1,
   "views": [
     {
-      "id": "c37b2db8-0dd6-40a9-ab2e-79934eac1bbe",
+      "id": "e4156a19-3d92-4d63-9524-db4f0fa15578",
       "title": null,
-      "createdAt": 1782350375038,
-      "updatedAt": 1782350376349,
+      "createdAt": 1782357638992,
+      "updatedAt": 1782357638992,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
       "canvas": {
         "diagramType": "flowchart",
-        "nodes": [
-          {
-            "id": "A",
-            "type": "default",
-            "position": {
-              "x": 20,
-              "y": 20
-            },
-            "data": {
-              "label": "开始",
-              "shape": "rect",
-              "_sourceLine": 1
-            },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
-          },
-          {
-            "id": "B",
-            "type": "default",
-            "position": {
-              "x": 20,
-              "y": 188
-            },
-            "data": {
-              "label": "处理",
-              "shape": "rect"
-            },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
-          },
-          {
-            "id": "C",
-            "type": "default",
-            "position": {
-              "x": 20,
-              "y": 356
-            },
-            "data": {
-              "label": "结束",
-              "shape": "rect"
-            },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
-          }
-        ],
-        "edges": [
-          {
-            "id": "LAB0",
-            "source": "A",
-            "target": "B",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "_sourceLine": 1
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          },
-          {
-            "id": "LBC0",
-            "source": "B",
-            "target": "C",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "_sourceLine": 2
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          }
-        ],
-        "direction": "TD",
-        "needsLayout": false,
-        "rawCode": "flowchart TD\n  A[开始] --> B[处理]\n  B --> C[结束]\n"
+        "nodes": [],
+        "edges": [],
+        "direction": "TD"
       },
       "consumed": {
-        "consumed": true,
-        "lastConsumedAt": 1782350433741,
-        "canvasSource": "user"
+        "consumed": false,
+        "lastConsumedAt": null,
+        "canvasSource": null
       },
       "viewport": {
         "x": 0,
@@ -114,268 +27,1731 @@
       }
     },
     {
-      "id": "fc9d9e36-47d7-43f6-9baf-335a4d69259b",
-      "title": "循环流程",
-      "createdAt": 1782350442327,
-      "updatedAt": 1782350506193,
-      "sessionId": "df54d339-8d1d-4518-9d74-06a74e8a4c99",
+      "id": "7727c60a-a2a7-4999-b2e2-2f4c57a13faa",
+      "title": "后端MCP服务器运行流程",
+      "createdAt": 1782357957828,
+      "updatedAt": 1782357957992,
+      "sessionId": "e6ac4817-2754-40e7-9f36-98cd060bd4c1",
       "source": "ai",
       "diagramType": "flowchart",
       "canvas": {
         "diagramType": "flowchart",
         "nodes": [
           {
-            "id": "X",
-            "type": "default",
+            "id": "Persistence",
+            "type": "subgraph",
             "position": {
-              "x": 20,
-              "y": 96
+              "x": 1392,
+              "y": 11540
             },
             "data": {
-              "label": "输入",
+              "label": "持久化层",
               "shape": "rect",
-              "_sourceLine": 1
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "P2",
+                "P1",
+                "P3",
+                "P4",
+                "P5",
+                "P6",
+                "P7",
+                "P8",
+                "P9"
+              ],
+              "_sourceLine": 108
             },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
+            "width": 1668,
+            "height": 1208
           },
           {
-            "id": "Y",
-            "type": "default",
+            "id": "WS",
+            "type": "subgraph",
             "position": {
-              "x": 248,
+              "x": 86,
+              "y": 8740
+            },
+            "data": {
+              "label": "WebSocket 同步层",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "WS2",
+                "WS1",
+                "WS3",
+                "WS4",
+                "WS5",
+                "WS6",
+                "WS7",
+                "WS8",
+                "WS9",
+                "WS10",
+                "WS11",
+                "WS12",
+                "WS13",
+                "WS14",
+                "WS15",
+                "WS16",
+                "WS17",
+                "WS18",
+                "WS19"
+              ],
+              "_sourceLine": 87
+            },
+            "width": 2206,
+            "height": 2608
+          },
+          {
+            "id": "ListViews",
+            "type": "subgraph",
+            "position": {
+              "x": 20,
+              "y": 5960
+            },
+            "data": {
+              "label": "list_views 工具流程",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "LV1",
+                "LV2",
+                "LV3",
+                "LV4",
+                "LV5"
+              ],
+              "_sourceLine": 79
+            },
+            "width": 426,
+            "height": 1160
+          },
+          {
+            "id": "GetInput",
+            "type": "subgraph",
+            "position": {
+              "x": 578,
+              "y": 5960
+            },
+            "data": {
+              "label": "get_input 工具流程",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "GI1",
+                "GI2",
+                "GI3",
+                "GI4",
+                "GI5",
+                "GI6",
+                "GI7",
+                "GI8",
+                "GI9",
+                "GI10",
+                "GI11",
+                "GI12",
+                "GI13",
+                "GI14",
+                "GI15",
+                "GI16",
+                "GI17",
+                "GI18",
+                "GI19",
+                "GI20",
+                "GI21",
+                "GI22",
+                "GI23"
+              ],
+              "_sourceLine": 53
+            },
+            "width": 2074,
+            "height": 2528
+          },
+          {
+            "id": "CreateView",
+            "type": "subgraph",
+            "position": {
+              "x": 2672,
+              "y": 6288
+            },
+            "data": {
+              "label": "create_view 工具流程",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "CV1",
+                "CV2",
+                "CV3",
+                "CV4",
+                "CV5",
+                "CV6",
+                "CV7",
+                "CV8",
+                "CV9",
+                "CV10",
+                "CV11",
+                "CV12"
+              ],
+              "_sourceLine": 38
+            },
+            "width": 720,
+            "height": 2200
+          },
+          {
+            "id": "Tools",
+            "type": "subgraph",
+            "position": {
+              "x": 718,
+              "y": 4940
+            },
+            "data": {
+              "label": "MCP工具调用流程",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "Z",
+                "AA",
+                "BB",
+                "CC",
+                "DD"
+              ],
+              "_sourceLine": 30
+            },
+            "width": 2436,
+            "height": 768
+          },
+          {
+            "id": "Session",
+            "type": "subgraph",
+            "position": {
+              "x": 540,
+              "y": 1912
+            },
+            "data": {
+              "label": "MCP会话管理",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "K",
+                "J",
+                "L",
+                "M",
+                "N",
+                "O",
+                "P",
+                "Q",
+                "R",
+                "S",
+                "T",
+                "U",
+                "V",
+                "W",
+                "X",
+                "Y"
+              ],
+              "_sourceLine": 12
+            },
+            "width": 1416,
+            "height": 2836
+          },
+          {
+            "id": "Start",
+            "type": "subgraph",
+            "position": {
+              "x": 1370,
               "y": 20
             },
             "data": {
-              "label": "判断",
-              "shape": "rect"
-            },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
-          },
-          {
-            "id": "Z",
-            "type": "default",
-            "position": {
-              "x": 476,
-              "y": 52
-            },
-            "data": {
-              "label": "输出",
-              "shape": "rect"
-            },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
-          },
-          {
-            "id": "W",
-            "type": "default",
-            "position": {
-              "x": 476,
-              "y": 160
-            },
-            "data": {
-              "label": "异常",
-              "shape": "rect"
-            },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
-          }
-        ],
-        "edges": [
-          {
-            "id": "LXY0",
-            "source": "X",
-            "target": "Y",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
+              "label": "启动阶段",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "B",
+                "A",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I"
+              ],
               "_sourceLine": 1
             },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
+            "width": 370,
+            "height": 1640
           },
-          {
-            "id": "LYZ0",
-            "source": "Y",
-            "target": "Z",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "_sourceLine": 2
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          },
-          {
-            "id": "LYW0",
-            "source": "Y",
-            "target": "W",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "_sourceLine": 3
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          },
-          {
-            "id": "LZX0",
-            "source": "Z",
-            "target": "X",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "_sourceLine": 4,
-              "isBackEdge": true,
-              "sourcePosition": "bottom",
-              "targetPosition": "bottom"
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          },
-          {
-            "id": "LWX0",
-            "source": "W",
-            "target": "X",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "_sourceLine": 5,
-              "isBackEdge": true,
-              "sourcePosition": "bottom",
-              "targetPosition": "bottom"
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          }
-        ],
-        "direction": "LR",
-        "needsLayout": false,
-        "rawCode": "flowchart LR\n  X[输入] --> Y[判断]\n  Y --> Z[输出]\n  Y --> W[异常]\n  Z --> X\n  W --> X"
-      },
-      "consumed": {
-        "consumed": true,
-        "canvasSource": "user",
-        "lastConsumedAt": 1782351520843
-      },
-      "viewport": {
-        "x": 8.290780141843982,
-        "y": 272.45744680851067,
-        "zoom": 1.0354609929078014
-      }
-    },
-    {
-      "id": "af364fbf-f838-4af1-8b37-688cf4cc4898",
-      "title": "测试创建视图",
-      "createdAt": 1782351526321,
-      "updatedAt": 1782352191613,
-      "sessionId": "dcd23626-1926-41de-9cfd-547e8cc98ba7",
-      "source": "ai",
-      "diagramType": "flowchart",
-      "canvas": {
-        "diagramType": "flowchart",
-        "nodes": [
           {
             "id": "A",
             "type": "default",
             "position": {
-              "x": 28,
-              "y": 20
+              "x": 64,
+              "y": 138
             },
             "data": {
-              "label": "开始",
+              "label": "startServer 入口 index.ts",
               "shape": "rect",
-              "_sourceLine": 1
+              "_sourceLine": 2
             },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
+            "parentId": "Start",
+            "width": 232,
+            "height": 48
           },
           {
             "id": "B",
             "type": "default",
             "position": {
-              "x": 20,
-              "y": 188
+              "x": 60,
+              "y": 306
             },
             "data": {
-              "label": "判断",
-              "shape": "diamond"
+              "label": "创建 Express + HTTP Server",
+              "shape": "rect"
             },
-            "width": 124,
-            "height": 64,
-            "measured": {
-              "width": 124,
-              "height": 64
-            }
+            "parentId": "Start",
+            "width": 240,
+            "height": 48
           },
           {
             "id": "C",
             "type": "default",
             "position": {
-              "x": 75,
-              "y": 372
+              "x": 44,
+              "y": 474
             },
             "data": {
-              "label": "处理",
+              "label": "创建 WorkspaceRegistry 多工作区注册表",
               "shape": "rect"
             },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
-            }
+            "parentId": "Start",
+            "width": 272,
+            "height": 48
           },
           {
             "id": "D",
             "type": "default",
             "position": {
-              "x": 102.73684210526316,
-              "y": 510.1052631578948
+              "x": 40,
+              "y": 642
             },
             "data": {
-              "label": "结束",
+              "label": "创建 WsServer 共享HTTP端口 path=/ws",
               "shape": "rect"
             },
-            "width": 108,
-            "height": 48,
-            "measured": {
-              "width": 108,
-              "height": 48
+            "parentId": "Start",
+            "width": 280,
+            "height": 48
+          },
+          {
+            "id": "E",
+            "type": "default",
+            "position": {
+              "x": 96,
+              "y": 810
             },
-            "selected": false,
-            "dragging": false
+            "data": {
+              "label": "注册 POST /mcp 路由",
+              "shape": "rect"
+            },
+            "parentId": "Start",
+            "width": 168,
+            "height": 48
+          },
+          {
+            "id": "F",
+            "type": "default",
+            "position": {
+              "x": 92,
+              "y": 978
+            },
+            "data": {
+              "label": "注册 GET /mcp SSE流",
+              "shape": "rect"
+            },
+            "parentId": "Start",
+            "width": 176,
+            "height": 48
+          },
+          {
+            "id": "G",
+            "type": "default",
+            "position": {
+              "x": 80,
+              "y": 1146
+            },
+            "data": {
+              "label": "注册 DELETE /mcp 终止会话",
+              "shape": "rect"
+            },
+            "parentId": "Start",
+            "width": 200,
+            "height": 48
+          },
+          {
+            "id": "H",
+            "type": "default",
+            "position": {
+              "x": 80,
+              "y": 1314
+            },
+            "data": {
+              "label": "注册 GET /health 健康检查",
+              "shape": "rect"
+            },
+            "parentId": "Start",
+            "width": 200,
+            "height": 48
+          },
+          {
+            "id": "I",
+            "type": "default",
+            "position": {
+              "x": 56,
+              "y": 1482
+            },
+            "data": {
+              "label": "httpServer.listen 端口14514",
+              "shape": "rect"
+            },
+            "parentId": "Start",
+            "width": 248,
+            "height": 48
+          },
+          {
+            "id": "J",
+            "type": "default",
+            "position": {
+              "x": 500,
+              "y": 138
+            },
+            "data": {
+              "label": "POST /mcp 无session-id",
+              "shape": "rect",
+              "_sourceLine": 13
+            },
+            "parentId": "Session",
+            "width": 216,
+            "height": 48
+          },
+          {
+            "id": "K",
+            "type": "default",
+            "position": {
+              "x": 480,
+              "y": 366
+            },
+            "data": {
+              "label": "检查 mcp-session-id header",
+              "shape": "diamond"
+            },
+            "parentId": "Session",
+            "width": 256,
+            "height": 64
+          },
+          {
+            "id": "L",
+            "type": "default",
+            "position": {
+              "x": 220,
+              "y": 610
+            },
+            "data": {
+              "label": "createSession 新建会话",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 192,
+            "height": 48
+          },
+          {
+            "id": "M",
+            "type": "default",
+            "position": {
+              "x": 160,
+              "y": 838
+            },
+            "data": {
+              "label": "new McpServer name=mermaid2aichat",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 312,
+            "height": 48
+          },
+          {
+            "id": "N",
+            "type": "default",
+            "position": {
+              "x": 204,
+              "y": 1066
+            },
+            "data": {
+              "label": "registerCreateViewTool",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "O",
+            "type": "default",
+            "position": {
+              "x": 212,
+              "y": 1294
+            },
+            "data": {
+              "label": "registerGetInputTool",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 208,
+            "height": 48
+          },
+          {
+            "id": "P",
+            "type": "default",
+            "position": {
+              "x": 208,
+              "y": 1522
+            },
+            "data": {
+              "label": "registerListViewsTool",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 216,
+            "height": 48
+          },
+          {
+            "id": "Q",
+            "type": "default",
+            "position": {
+              "x": 40,
+              "y": 1750
+            },
+            "data": {
+              "label": "new StreamableHTTPServerTransport sessionIdGenerator=randomUUID",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 552,
+            "height": 48
+          },
+          {
+            "id": "R",
+            "type": "default",
+            "position": {
+              "x": 196,
+              "y": 1978
+            },
+            "data": {
+              "label": "server.connect transport",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 240,
+            "height": 48
+          },
+          {
+            "id": "S",
+            "type": "default",
+            "position": {
+              "x": 152,
+              "y": 2206
+            },
+            "data": {
+              "label": "onsessioninitialized 存入sessions Map",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 328,
+            "height": 48
+          },
+          {
+            "id": "T",
+            "type": "default",
+            "position": {
+              "x": 148,
+              "y": 2442
+            },
+            "data": {
+              "label": "transport.handleRequest 处理initialize",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 336,
+            "height": 48
+          },
+          {
+            "id": "U",
+            "type": "default",
+            "position": {
+              "x": 204,
+              "y": 2678
+            },
+            "data": {
+              "label": "返回 mcp-session-id 给客户端",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "V",
+            "type": "default",
+            "position": {
+              "x": 664,
+              "y": 2206
+            },
+            "data": {
+              "label": "sessions.get sessionId",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "W",
+            "type": "default",
+            "position": {
+              "x": 714,
+              "y": 2434
+            },
+            "data": {
+              "label": "会话是否存在",
+              "shape": "diamond"
+            },
+            "parentId": "Session",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "X",
+            "type": "default",
+            "position": {
+              "x": 516,
+              "y": 2678
+            },
+            "data": {
+              "label": "404 Session not found",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 216,
+            "height": 48
+          },
+          {
+            "id": "Y",
+            "type": "default",
+            "position": {
+              "x": 792,
+              "y": 2678
+            },
+            "data": {
+              "label": "transport.handleRequest 复用会话",
+              "shape": "rect"
+            },
+            "parentId": "Session",
+            "width": 272,
+            "height": 48
+          },
+          {
+            "id": "Z",
+            "type": "default",
+            "position": {
+              "x": 638,
+              "y": 138
+            },
+            "data": {
+              "label": "JSON-RPC tools/call 请求",
+              "shape": "rect"
+            },
+            "parentId": "Tools",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "AA",
+            "type": "default",
+            "position": {
+              "x": 688,
+              "y": 366
+            },
+            "data": {
+              "label": "工具分发",
+              "shape": "diamond"
+            },
+            "parentId": "Tools",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "BB",
+            "type": "default",
+            "position": {
+              "x": 2190,
+              "y": 610
+            },
+            "data": {
+              "label": "create_view AI推送给用户",
+              "shape": "rect"
+            },
+            "parentId": "Tools",
+            "width": 200,
+            "height": 48
+          },
+          {
+            "id": "CC",
+            "type": "default",
+            "position": {
+              "x": 866,
+              "y": 610
+            },
+            "data": {
+              "label": "get_input 读取用户绘制",
+              "shape": "rect"
+            },
+            "parentId": "Tools",
+            "width": 176,
+            "height": 48
+          },
+          {
+            "id": "DD",
+            "type": "default",
+            "position": {
+              "x": 52,
+              "y": 610
+            },
+            "data": {
+              "label": "list_views 列出标签页",
+              "shape": "rect"
+            },
+            "parentId": "Tools",
+            "width": 176,
+            "height": 48
+          },
+          {
+            "id": "CV1",
+            "type": "default",
+            "position": {
+              "x": 212,
+              "y": 138
+            },
+            "data": {
+              "label": "resolveWorkspaceRoot 校验路径",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 248,
+            "height": 48
+          },
+          {
+            "id": "CV2",
+            "type": "default",
+            "position": {
+              "x": 148,
+              "y": 306
+            },
+            "data": {
+              "label": "registry.getOrCreate 获取 Store+Persistence",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 376,
+            "height": 48
+          },
+          {
+            "id": "CV3",
+            "type": "default",
+            "position": {
+              "x": 216,
+              "y": 482
+            },
+            "data": {
+              "label": "detectDiagramType 自动检测类型",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 240,
+            "height": 48
+          },
+          {
+            "id": "CV4",
+            "type": "default",
+            "position": {
+              "x": 200,
+              "y": 666
+            },
+            "data": {
+              "label": "parseMermaid 解析为 CanvasState",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 272,
+            "height": 48
+          },
+          {
+            "id": "CV5",
+            "type": "default",
+            "position": {
+              "x": 274,
+              "y": 1002
+            },
+            "data": {
+              "label": "解析成功?",
+              "shape": "diamond"
+            },
+            "parentId": "CreateView",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "CV6",
+            "type": "default",
+            "position": {
+              "x": 72,
+              "y": 1194
+            },
+            "data": {
+              "label": "返回 success=false + errors",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 248,
+            "height": 48
+          },
+          {
+            "id": "CV7",
+            "type": "default",
+            "position": {
+              "x": 380,
+              "y": 1194
+            },
+            "data": {
+              "label": "getSessionId 按连接生成",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 192,
+            "height": 48
+          },
+          {
+            "id": "CV8",
+            "type": "default",
+            "position": {
+              "x": 396,
+              "y": 1370
+            },
+            "data": {
+              "label": "保存旧活动视图到磁盘 防丢失",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 160,
+            "height": 48
+          },
+          {
+            "id": "CV9",
+            "type": "default",
+            "position": {
+              "x": 272,
+              "y": 1538
+            },
+            "data": {
+              "label": "store.createView 新标签页 consumed=true source=ai",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 408,
+            "height": 48
+          },
+          {
+            "id": "CV10",
+            "type": "default",
+            "position": {
+              "x": 308,
+              "y": 1706
+            },
+            "data": {
+              "label": "persistence.updateViewContent 持久化新视图",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 336,
+            "height": 48
+          },
+          {
+            "id": "CV11",
+            "type": "default",
+            "position": {
+              "x": 296,
+              "y": 1874
+            },
+            "data": {
+              "label": "wsServer.broadcastViewsStateUpdate 原子广播",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 360,
+            "height": 48
+          },
+          {
+            "id": "CV12",
+            "type": "default",
+            "position": {
+              "x": 308,
+              "y": 2042
+            },
+            "data": {
+              "label": "返回 success=true + viewId + nodeCount",
+              "shape": "rect"
+            },
+            "parentId": "CreateView",
+            "width": 336,
+            "height": 48
+          },
+          {
+            "id": "GI1",
+            "type": "default",
+            "position": {
+              "x": 970,
+              "y": 138
+            },
+            "data": {
+              "label": "resolveWorkspaceRoot 校验路径",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 248,
+            "height": 48
+          },
+          {
+            "id": "GI2",
+            "type": "default",
+            "position": {
+              "x": 954,
+              "y": 466
+            },
+            "data": {
+              "label": "registry.getOrCreate 获取 Store",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 280,
+            "height": 48
+          },
+          {
+            "id": "GI3",
+            "type": "default",
+            "position": {
+              "x": 998,
+              "y": 634
+            },
+            "data": {
+              "label": "确定目标视图 viewId或活动视图",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 192,
+            "height": 48
+          },
+          {
+            "id": "GI4",
+            "type": "default",
+            "position": {
+              "x": 1032,
+              "y": 802
+            },
+            "data": {
+              "label": "有目标视图?",
+              "shape": "diamond"
+            },
+            "parentId": "GetInput",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "GI5",
+            "type": "default",
+            "position": {
+              "x": 116,
+              "y": 994
+            },
+            "data": {
+              "label": "返回 status=empty",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 168,
+            "height": 48
+          },
+          {
+            "id": "GI6",
+            "type": "default",
+            "position": {
+              "x": 1135,
+              "y": 986
+            },
+            "data": {
+              "label": "是活动视图?",
+              "shape": "diamond"
+            },
+            "parentId": "GetInput",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "GI7",
+            "type": "default",
+            "position": {
+              "x": 551,
+              "y": 1338
+            },
+            "data": {
+              "label": "isGraphCanvasState 类型检查",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 232,
+            "height": 48
+          },
+          {
+            "id": "GI8",
+            "type": "default",
+            "position": {
+              "x": 207,
+              "y": 1522
+            },
+            "data": {
+              "label": "返回 status=error 不支持类型",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 216,
+            "height": 48
+          },
+          {
+            "id": "GI9",
+            "type": "default",
+            "position": {
+              "x": 720,
+              "y": 1514
+            },
+            "data": {
+              "label": "画布状态判断",
+              "shape": "diamond"
+            },
+            "parentId": "GetInput",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "GI10",
+            "type": "default",
+            "position": {
+              "x": 198,
+              "y": 1698
+            },
+            "data": {
+              "label": "返回 status=empty",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 168,
+            "height": 48
+          },
+          {
+            "id": "GI11",
+            "type": "default",
+            "position": {
+              "x": 426,
+              "y": 1698
+            },
+            "data": {
+              "label": "返回 status=already_consumed",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 256,
+            "height": 48
+          },
+          {
+            "id": "GI12",
+            "type": "default",
+            "position": {
+              "x": 742,
+              "y": 1698
+            },
+            "data": {
+              "label": "返回 status=ai_content",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 208,
+            "height": 48
+          },
+          {
+            "id": "GI13",
+            "type": "default",
+            "position": {
+              "x": 1010,
+              "y": 1698
+            },
+            "data": {
+              "label": "serializeMermaid 序列化",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 208,
+            "height": 48
+          },
+          {
+            "id": "GI14",
+            "type": "default",
+            "position": {
+              "x": 974,
+              "y": 1866
+            },
+            "data": {
+              "label": "consumedReducer CONSUME 标记已消费",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 280,
+            "height": 48
+          },
+          {
+            "id": "GI15",
+            "type": "default",
+            "position": {
+              "x": 986,
+              "y": 2034
+            },
+            "data": {
+              "label": "store.updateActiveConsumed",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 256,
+            "height": 48
+          },
+          {
+            "id": "GI16",
+            "type": "default",
+            "position": {
+              "x": 986,
+              "y": 2202
+            },
+            "data": {
+              "label": "broadcastConsumedUpdate 广播",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 256,
+            "height": 48
+          },
+          {
+            "id": "GI17",
+            "type": "default",
+            "position": {
+              "x": 982,
+              "y": 2370
+            },
+            "data": {
+              "label": "返回 status=success + mermaid",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 264,
+            "height": 48
+          },
+          {
+            "id": "GI18",
+            "type": "default",
+            "position": {
+              "x": 1606,
+              "y": 1338
+            },
+            "data": {
+              "label": "persistence.loadViewContent",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 264,
+            "height": 48
+          },
+          {
+            "id": "GI19",
+            "type": "default",
+            "position": {
+              "x": 1676,
+              "y": 1514
+            },
+            "data": {
+              "label": "消费状态查询",
+              "shape": "diamond"
+            },
+            "parentId": "GetInput",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "GI20",
+            "type": "default",
+            "position": {
+              "x": 1278,
+              "y": 1698
+            },
+            "data": {
+              "label": "返回 already_consumed 不修改",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 232,
+            "height": 48
+          },
+          {
+            "id": "GI21",
+            "type": "default",
+            "position": {
+              "x": 1570,
+              "y": 1698
+            },
+            "data": {
+              "label": "返回 ai_content 不修改",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 184,
+            "height": 48
+          },
+          {
+            "id": "GI22",
+            "type": "default",
+            "position": {
+              "x": 1814,
+              "y": 1698
+            },
+            "data": {
+              "label": "serializeMermaid 序列化",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 208,
+            "height": 48
+          },
+          {
+            "id": "GI23",
+            "type": "default",
+            "position": {
+              "x": 1802,
+              "y": 1866
+            },
+            "data": {
+              "label": "返回 success + note=未标记消费",
+              "shape": "rect"
+            },
+            "parentId": "GetInput",
+            "width": 232,
+            "height": 48
+          },
+          {
+            "id": "LV1",
+            "type": "default",
+            "position": {
+              "x": 84,
+              "y": 138
+            },
+            "data": {
+              "label": "resolveWorkspaceRoot 校验路径",
+              "shape": "rect"
+            },
+            "parentId": "ListViews",
+            "width": 248,
+            "height": 48
+          },
+          {
+            "id": "LV2",
+            "type": "default",
+            "position": {
+              "x": 68,
+              "y": 466
+            },
+            "data": {
+              "label": "registry.getOrCreate 获取 Store",
+              "shape": "rect"
+            },
+            "parentId": "ListViews",
+            "width": 280,
+            "height": 48
+          },
+          {
+            "id": "LV3",
+            "type": "default",
+            "position": {
+              "x": 100,
+              "y": 634
+            },
+            "data": {
+              "label": "store.getViews 获取视图列表",
+              "shape": "rect"
+            },
+            "parentId": "ListViews",
+            "width": 216,
+            "height": 48
+          },
+          {
+            "id": "LV4",
+            "type": "default",
+            "position": {
+              "x": 100,
+              "y": 810
+            },
+            "data": {
+              "label": "formatViewTitle 格式化标题",
+              "shape": "rect"
+            },
+            "parentId": "ListViews",
+            "width": 216,
+            "height": 48
+          },
+          {
+            "id": "LV5",
+            "type": "default",
+            "position": {
+              "x": 40,
+              "y": 994
+            },
+            "data": {
+              "label": "返回 views + activeViewId + totalCount",
+              "shape": "rect"
+            },
+            "parentId": "ListViews",
+            "width": 336,
+            "height": 48
+          },
+          {
+            "id": "WS1",
+            "type": "default",
+            "position": {
+              "x": 854,
+              "y": 138
+            },
+            "data": {
+              "label": "客户端连接 /ws?workspaceRoot=xxx",
+              "shape": "rect",
+              "_sourceLine": 88
+            },
+            "parentId": "WS",
+            "width": 264,
+            "height": 48
+          },
+          {
+            "id": "WS2",
+            "type": "default",
+            "position": {
+              "x": 858,
+              "y": 366
+            },
+            "data": {
+              "label": "URL query 解析 workspaceRoot",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 256,
+            "height": 48
+          },
+          {
+            "id": "WS3",
+            "type": "default",
+            "position": {
+              "x": 886,
+              "y": 594
+            },
+            "data": {
+              "label": "workspaceRoot 存在?",
+              "shape": "diamond"
+            },
+            "parentId": "WS",
+            "width": 200,
+            "height": 64
+          },
+          {
+            "id": "WS4",
+            "type": "default",
+            "position": {
+              "x": 170,
+              "y": 838
+            },
+            "data": {
+              "label": "close 4000 Missing parameter",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 272,
+            "height": 48
+          },
+          {
+            "id": "WS5",
+            "type": "default",
+            "position": {
+              "x": 1014,
+              "y": 838
+            },
+            "data": {
+              "label": "createWorkspaceResolver 归一化路径",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 280,
+            "height": 48
+          },
+          {
+            "id": "WS6",
+            "type": "default",
+            "position": {
+              "x": 1026,
+              "y": 1066
+            },
+            "data": {
+              "label": "registry.getOrCreate 获取上下文",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 256,
+            "height": 48
+          },
+          {
+            "id": "WS7",
+            "type": "default",
+            "position": {
+              "x": 1018,
+              "y": 1294
+            },
+            "data": {
+              "label": "new WsClientConnection 绑定工作区",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 272,
+            "height": 48
+          },
+          {
+            "id": "WS8",
+            "type": "default",
+            "position": {
+              "x": 1042,
+              "y": 1522
+            },
+            "data": {
+              "label": "sendReconnectSync 全量同步",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "WS9",
+            "type": "default",
+            "position": {
+              "x": 1038,
+              "y": 1750
+            },
+            "data": {
+              "label": "加入 workspaceClients Set",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 232,
+            "height": 48
+          },
+          {
+            "id": "WS10",
+            "type": "default",
+            "position": {
+              "x": 1082,
+              "y": 1978
+            },
+            "data": {
+              "label": "监听 onmessage",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 144,
+            "height": 48
+          },
+          {
+            "id": "WS11",
+            "type": "default",
+            "position": {
+              "x": 1092,
+              "y": 2206
+            },
+            "data": {
+              "label": "消息类型",
+              "shape": "diamond"
+            },
+            "parentId": "WS",
+            "width": 124,
+            "height": 64
+          },
+          {
+            "id": "WS12",
+            "type": "default",
+            "position": {
+              "x": 170,
+              "y": 2450
+            },
+            "data": {
+              "label": "更新Store + CANVAS_EDIT 重置consumed + 广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 344,
+            "height": 48
+          },
+          {
+            "id": "WS13",
+            "type": "default",
+            "position": {
+              "x": 574,
+              "y": 2450
+            },
+            "data": {
+              "label": "RESET 事件 + 广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 152,
+            "height": 48
+          },
+          {
+            "id": "WS14",
+            "type": "default",
+            "position": {
+              "x": 786,
+              "y": 2450
+            },
+            "data": {
+              "label": "更新视口 + 广播排除发起方",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 160,
+            "height": 48
+          },
+          {
+            "id": "WS15",
+            "type": "default",
+            "position": {
+              "x": 1006,
+              "y": 2450
+            },
+            "data": {
+              "label": "switchView + 原子广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 184,
+            "height": 48
+          },
+          {
+            "id": "WS16",
+            "type": "default",
+            "position": {
+              "x": 1250,
+              "y": 2450
+            },
+            "data": {
+              "label": "用户创建视图 + 持久化 + 广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 184,
+            "height": 48
+          },
+          {
+            "id": "WS17",
+            "type": "default",
+            "position": {
+              "x": 1494,
+              "y": 2450
+            },
+            "data": {
+              "label": "closeView + 原子广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 176,
+            "height": 48
+          },
+          {
+            "id": "WS18",
+            "type": "default",
+            "position": {
+              "x": 1730,
+              "y": 2450
+            },
+            "data": {
+              "label": "renameView + 广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 168,
+            "height": 48
+          },
+          {
+            "id": "WS19",
+            "type": "default",
+            "position": {
+              "x": 1958,
+              "y": 2450
+            },
+            "data": {
+              "label": "reorderViews + 广播",
+              "shape": "rect"
+            },
+            "parentId": "WS",
+            "width": 184,
+            "height": 48
+          },
+          {
+            "id": "P1",
+            "type": "default",
+            "position": {
+              "x": 810,
+              "y": 138
+            },
+            "data": {
+              "label": "WorkspaceRegistry Map root Context",
+              "shape": "rect",
+              "_sourceLine": 109
+            },
+            "parentId": "Persistence",
+            "width": 320,
+            "height": 48
+          },
+          {
+            "id": "P2",
+            "type": "default",
+            "position": {
+              "x": 810,
+              "y": 366
+            },
+            "data": {
+              "label": "每个工作区独立 Store + PersistenceService",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 320,
+            "height": 48
+          },
+          {
+            "id": "P3",
+            "type": "default",
+            "position": {
+              "x": 116,
+              "y": 594
+            },
+            "data": {
+              "label": "Store subscribe 自动触发 schedulePersist 防抖",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 360,
+            "height": 48
+          },
+          {
+            "id": "P4",
+            "type": "default",
+            "position": {
+              "x": 160,
+              "y": 822
+            },
+            "data": {
+              "label": "persistence.loadAll 启动时从磁盘恢复",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 272,
+            "height": 48
+          },
+          {
+            "id": "P5",
+            "type": "default",
+            "position": {
+              "x": 40,
+              "y": 1050
+            },
+            "data": {
+              "label": "restoreFromPersist 恢复 views + activeViewId + activeContent",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 512,
+            "height": 48
+          },
+          {
+            "id": "P6",
+            "type": "default",
+            "position": {
+              "x": 536,
+              "y": 594
+            },
+            "data": {
+              "label": "updateViewContent 保存视图内容",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 240,
+            "height": 48
+          },
+          {
+            "id": "P7",
+            "type": "default",
+            "position": {
+              "x": 836,
+              "y": 594
+            },
+            "data": {
+              "label": "loadViewContent 加载历史视图",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "P8",
+            "type": "default",
+            "position": {
+              "x": 1120,
+              "y": 594
+            },
+            "data": {
+              "label": "deleteViewContent 删除视图",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 224,
+            "height": 48
+          },
+          {
+            "id": "P9",
+            "type": "default",
+            "position": {
+              "x": 1404,
+              "y": 594
+            },
+            "data": {
+              "label": "flushSync 进程退出同步写入",
+              "shape": "rect"
+            },
+            "parentId": "Persistence",
+            "width": 192,
+            "height": 48
           }
         ],
         "edges": [
@@ -386,7 +1762,7 @@
             "data": {
               "edgeStyle": "arrow",
               "length": 1,
-              "_sourceLine": 1
+              "_sourceLine": 2
             },
             "markerEnd": {
               "type": "arrow",
@@ -399,22 +1775,6 @@
             "target": "C",
             "data": {
               "edgeStyle": "arrow",
-              "label": "是",
-              "length": 1,
-              "_sourceLine": 2
-            },
-            "markerEnd": {
-              "type": "arrow",
-              "marker": "arrow_point"
-            }
-          },
-          {
-            "id": "LBD0",
-            "source": "B",
-            "target": "D",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "否",
               "length": 1,
               "_sourceLine": 3
             },
@@ -435,25 +1795,1644 @@
             "markerEnd": {
               "type": "arrow",
               "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LDE0",
+            "source": "D",
+            "target": "E",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 5
             },
-            "selected": false
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LEF0",
+            "source": "E",
+            "target": "F",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 6
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LFG0",
+            "source": "F",
+            "target": "G",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 7
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGH0",
+            "source": "G",
+            "target": "H",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 8
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LHI0",
+            "source": "H",
+            "target": "I",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 9
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LJK0",
+            "source": "J",
+            "target": "K",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 13
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LKL0",
+            "source": "K",
+            "target": "L",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "无session",
+              "length": 1,
+              "_sourceLine": 14
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LLM0",
+            "source": "L",
+            "target": "M",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 15
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LMN0",
+            "source": "M",
+            "target": "N",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 16
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LNO0",
+            "source": "N",
+            "target": "O",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 17
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LOP0",
+            "source": "O",
+            "target": "P",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 18
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LPQ0",
+            "source": "P",
+            "target": "Q",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 19
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LQR0",
+            "source": "Q",
+            "target": "R",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 20
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LRS0",
+            "source": "R",
+            "target": "S",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 21
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LST0",
+            "source": "S",
+            "target": "T",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 22
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LTU0",
+            "source": "T",
+            "target": "U",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 23
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LKV0",
+            "source": "K",
+            "target": "V",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "有session",
+              "length": 1,
+              "_sourceLine": 24
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LVW0",
+            "source": "V",
+            "target": "W",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 25
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWX0",
+            "source": "W",
+            "target": "X",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "不存在",
+              "length": 1,
+              "_sourceLine": 26
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWY0",
+            "source": "W",
+            "target": "Y",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "存在",
+              "length": 1,
+              "_sourceLine": 27
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LYZ0",
+            "source": "Y",
+            "target": "Z",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 31
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LZAA0",
+            "source": "Z",
+            "target": "AA",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 32
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LAABB0",
+            "source": "AA",
+            "target": "BB",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "create_view",
+              "length": 1,
+              "_sourceLine": 33
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LAACC0",
+            "source": "AA",
+            "target": "CC",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "get_input",
+              "length": 1,
+              "_sourceLine": 34
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LAADD0",
+            "source": "AA",
+            "target": "DD",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "list_views",
+              "length": 1,
+              "_sourceLine": 35
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LBBCV10",
+            "source": "BB",
+            "target": "CV1",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 39
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV1CV20",
+            "source": "CV1",
+            "target": "CV2",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 40
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV2CV30",
+            "source": "CV2",
+            "target": "CV3",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 41
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV3CV40",
+            "source": "CV3",
+            "target": "CV4",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 42
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV4CV50",
+            "source": "CV4",
+            "target": "CV5",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 43
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV5CV60",
+            "source": "CV5",
+            "target": "CV6",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "失败且无数据",
+              "length": 1,
+              "_sourceLine": 44
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV5CV70",
+            "source": "CV5",
+            "target": "CV7",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "成功或部分成功",
+              "length": 1,
+              "_sourceLine": 45
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV7CV80",
+            "source": "CV7",
+            "target": "CV8",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 46
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV8CV90",
+            "source": "CV8",
+            "target": "CV9",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 47
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV9CV100",
+            "source": "CV9",
+            "target": "CV10",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 48
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV10CV110",
+            "source": "CV10",
+            "target": "CV11",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 49
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCV11CV120",
+            "source": "CV11",
+            "target": "CV12",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 50
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCCGI10",
+            "source": "CC",
+            "target": "GI1",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 54
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI1GI20",
+            "source": "GI1",
+            "target": "GI2",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 55
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI2GI30",
+            "source": "GI2",
+            "target": "GI3",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 56
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI3GI40",
+            "source": "GI3",
+            "target": "GI4",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 57
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI4GI50",
+            "source": "GI4",
+            "target": "GI5",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "无",
+              "length": 1,
+              "_sourceLine": 58
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI4GI60",
+            "source": "GI4",
+            "target": "GI6",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "有",
+              "length": 1,
+              "_sourceLine": 59
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI6GI70",
+            "source": "GI6",
+            "target": "GI7",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "活动视图 内存读取",
+              "length": 1,
+              "_sourceLine": 60
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI7GI80",
+            "source": "GI7",
+            "target": "GI8",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "非图结构",
+              "length": 1,
+              "_sourceLine": 61
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI7GI90",
+            "source": "GI7",
+            "target": "GI9",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "图结构",
+              "length": 1,
+              "_sourceLine": 62
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI9GI100",
+            "source": "GI9",
+            "target": "GI10",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "空画布",
+              "length": 1,
+              "_sourceLine": 63
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI9GI110",
+            "source": "GI9",
+            "target": "GI11",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "已消费",
+              "length": 1,
+              "_sourceLine": 64
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI9GI120",
+            "source": "GI9",
+            "target": "GI12",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "AI内容",
+              "length": 1,
+              "_sourceLine": 65
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI9GI130",
+            "source": "GI9",
+            "target": "GI13",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "用户内容未消费",
+              "length": 1,
+              "_sourceLine": 66
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI13GI140",
+            "source": "GI13",
+            "target": "GI14",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 67
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI14GI150",
+            "source": "GI14",
+            "target": "GI15",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 68
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI15GI160",
+            "source": "GI15",
+            "target": "GI16",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 69
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI16GI170",
+            "source": "GI16",
+            "target": "GI17",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 70
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI6GI180",
+            "source": "GI6",
+            "target": "GI18",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "历史视图 磁盘加载",
+              "length": 1,
+              "_sourceLine": 71
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI18GI190",
+            "source": "GI18",
+            "target": "GI19",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 72
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI19GI200",
+            "source": "GI19",
+            "target": "GI20",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "已消费",
+              "length": 1,
+              "_sourceLine": 73
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI19GI210",
+            "source": "GI19",
+            "target": "GI21",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "AI内容",
+              "length": 1,
+              "_sourceLine": 74
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI19GI220",
+            "source": "GI19",
+            "target": "GI22",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "用户内容",
+              "length": 1,
+              "_sourceLine": 75
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGI22GI230",
+            "source": "GI22",
+            "target": "GI23",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 76
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LDDLV10",
+            "source": "DD",
+            "target": "LV1",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 80
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LLV1LV20",
+            "source": "LV1",
+            "target": "LV2",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 81
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LLV2LV30",
+            "source": "LV2",
+            "target": "LV3",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 82
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LLV3LV40",
+            "source": "LV3",
+            "target": "LV4",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 83
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LLV4LV50",
+            "source": "LV4",
+            "target": "LV5",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 84
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS1WS20",
+            "source": "WS1",
+            "target": "WS2",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 88
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS2WS30",
+            "source": "WS2",
+            "target": "WS3",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 89
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS3WS40",
+            "source": "WS3",
+            "target": "WS4",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "否",
+              "length": 1,
+              "_sourceLine": 90
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS3WS50",
+            "source": "WS3",
+            "target": "WS5",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "是",
+              "length": 1,
+              "_sourceLine": 91
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS5WS60",
+            "source": "WS5",
+            "target": "WS6",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 92
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS6WS70",
+            "source": "WS6",
+            "target": "WS7",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 93
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS7WS80",
+            "source": "WS7",
+            "target": "WS8",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 94
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS8WS90",
+            "source": "WS8",
+            "target": "WS9",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 95
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS9WS100",
+            "source": "WS9",
+            "target": "WS10",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 96
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS10WS110",
+            "source": "WS10",
+            "target": "WS11",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 97
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS120",
+            "source": "WS11",
+            "target": "WS12",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "canvas_edit",
+              "length": 1,
+              "_sourceLine": 98
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS130",
+            "source": "WS11",
+            "target": "WS13",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "reset_consumed",
+              "length": 1,
+              "_sourceLine": 99
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS140",
+            "source": "WS11",
+            "target": "WS14",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "viewport_edit",
+              "length": 1,
+              "_sourceLine": 100
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS150",
+            "source": "WS11",
+            "target": "WS15",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "switch_view",
+              "length": 1,
+              "_sourceLine": 101
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS160",
+            "source": "WS11",
+            "target": "WS16",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "create_view",
+              "length": 1,
+              "_sourceLine": 102
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS170",
+            "source": "WS11",
+            "target": "WS17",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "close_view",
+              "length": 1,
+              "_sourceLine": 103
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS180",
+            "source": "WS11",
+            "target": "WS18",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "rename_view",
+              "length": 1,
+              "_sourceLine": 104
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWS11WS190",
+            "source": "WS11",
+            "target": "WS19",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "reorder_views",
+              "length": 1,
+              "_sourceLine": 105
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP1P20",
+            "source": "P1",
+            "target": "P2",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 109
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP2P30",
+            "source": "P2",
+            "target": "P3",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 110
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP3P40",
+            "source": "P3",
+            "target": "P4",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 111
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP4P50",
+            "source": "P4",
+            "target": "P5",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 112
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP2P60",
+            "source": "P2",
+            "target": "P6",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 113
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP2P70",
+            "source": "P2",
+            "target": "P7",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 114
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP2P80",
+            "source": "P2",
+            "target": "P8",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 115
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LP2P90",
+            "source": "P2",
+            "target": "P9",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 116
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LStartSession0",
+            "source": "Start",
+            "target": "Session",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 119
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LSessionTools0",
+            "source": "Session",
+            "target": "Tools",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 120
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LToolsCreateView0",
+            "source": "Tools",
+            "target": "CreateView",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 121
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LToolsGetInput0",
+            "source": "Tools",
+            "target": "GetInput",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 122
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LToolsListViews0",
+            "source": "Tools",
+            "target": "ListViews",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "_sourceLine": 123
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCreateViewWS0",
+            "source": "CreateView",
+            "target": "WS",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "length": 1,
+              "_sourceLine": 124
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGetInputWS0",
+            "source": "GetInput",
+            "target": "WS",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "length": 1,
+              "_sourceLine": 125
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LWSPersistence0",
+            "source": "WS",
+            "target": "Persistence",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "length": 1,
+              "_sourceLine": 126
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LCreateViewPersistence0",
+            "source": "CreateView",
+            "target": "Persistence",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "length": 1,
+              "_sourceLine": 127
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
+          },
+          {
+            "id": "LGetInputPersistence0",
+            "source": "GetInput",
+            "target": "Persistence",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "length": 1,
+              "_sourceLine": 128
+            },
+            "markerEnd": {
+              "type": "arrow",
+              "marker": "arrow_point"
+            }
           }
         ],
         "direction": "TB",
-        "rawCode": "flowchart TB\n\nA[开始]\nB{判断}\nC[处理]\nD[结束]\nA --> B\nB -->|是| C\nB -->|否| D\nC --> D\n",
-        "needsLayout": false
+        "metadata": {
+          "flowSubgraphs": [
+            {
+              "id": "Start",
+              "nodes": [
+                "B",
+                "A",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I"
+              ],
+              "title": "启动阶段",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "Session",
+              "nodes": [
+                "K",
+                "J",
+                "L",
+                "M",
+                "N",
+                "O",
+                "P",
+                "Q",
+                "R",
+                "S",
+                "T",
+                "U",
+                "V",
+                "W",
+                "X",
+                "Y"
+              ],
+              "title": "MCP会话管理",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "Tools",
+              "nodes": [
+                "Z",
+                "AA",
+                "BB",
+                "CC",
+                "DD"
+              ],
+              "title": "MCP工具调用流程",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "CreateView",
+              "nodes": [
+                "CV1",
+                "CV2",
+                "CV3",
+                "CV4",
+                "CV5",
+                "CV6",
+                "CV7",
+                "CV8",
+                "CV9",
+                "CV10",
+                "CV11",
+                "CV12"
+              ],
+              "title": "create_view 工具流程",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "GetInput",
+              "nodes": [
+                "GI1",
+                "GI2",
+                "GI3",
+                "GI4",
+                "GI5",
+                "GI6",
+                "GI7",
+                "GI8",
+                "GI9",
+                "GI10",
+                "GI11",
+                "GI12",
+                "GI13",
+                "GI14",
+                "GI15",
+                "GI16",
+                "GI17",
+                "GI18",
+                "GI19",
+                "GI20",
+                "GI21",
+                "GI22",
+                "GI23"
+              ],
+              "title": "get_input 工具流程",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "ListViews",
+              "nodes": [
+                "LV1",
+                "LV2",
+                "LV3",
+                "LV4",
+                "LV5"
+              ],
+              "title": "list_views 工具流程",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "WS",
+              "nodes": [
+                "WS2",
+                "WS1",
+                "WS3",
+                "WS4",
+                "WS5",
+                "WS6",
+                "WS7",
+                "WS8",
+                "WS9",
+                "WS10",
+                "WS11",
+                "WS12",
+                "WS13",
+                "WS14",
+                "WS15",
+                "WS16",
+                "WS17",
+                "WS18",
+                "WS19"
+              ],
+              "title": "WebSocket 同步层",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            },
+            {
+              "id": "Persistence",
+              "nodes": [
+                "P2",
+                "P1",
+                "P3",
+                "P4",
+                "P5",
+                "P6",
+                "P7",
+                "P8",
+                "P9"
+              ],
+              "title": "持久化层",
+              "classes": [],
+              "hasExplicitDir": false,
+              "labelType": "text"
+            }
+          ]
+        },
+        "needsLayout": false,
+        "rawCode": "flowchart TD\n    subgraph Start [启动阶段]\n        A[startServer 入口 index.ts] --> B[创建 Express + HTTP Server]\n        B --> C[创建 WorkspaceRegistry 多工作区注册表]\n        C --> D[创建 WsServer 共享HTTP端口 path=/ws]\n        D --> E[注册 POST /mcp 路由]\n        E --> F[注册 GET /mcp SSE流]\n        F --> G[注册 DELETE /mcp 终止会话]\n        G --> H[注册 GET /health 健康检查]\n        H --> I[httpServer.listen 端口14514]\n    end\n\n    subgraph Session [MCP会话管理]\n        J[POST /mcp 无session-id] --> K{检查 mcp-session-id header}\n        K -->|无session| L[createSession 新建会话]\n        L --> M[new McpServer name=mermaid2aichat]\n        M --> N[registerCreateViewTool]\n        N --> O[registerGetInputTool]\n        O --> P[registerListViewsTool]\n        P --> Q[new StreamableHTTPServerTransport sessionIdGenerator=randomUUID]\n        Q --> R[server.connect transport]\n        R --> S[onsessioninitialized 存入sessions Map]\n        S --> T[transport.handleRequest 处理initialize]\n        T --> U[返回 mcp-session-id 给客户端]\n        K -->|有session| V[sessions.get sessionId]\n        V --> W{会话是否存在}\n        W -->|不存在| X[404 Session not found]\n        W -->|存在| Y[transport.handleRequest 复用会话]\n    end\n\n    subgraph Tools [MCP工具调用流程]\n        Y --> Z[JSON-RPC tools/call 请求]\n        Z --> AA{工具分发}\n        AA -->|create_view| BB[create_view AI推送给用户]\n        AA -->|get_input| CC[get_input 读取用户绘制]\n        AA -->|list_views| DD[list_views 列出标签页]\n    end\n\n    subgraph CreateView [create_view 工具流程]\n        BB --> CV1[resolveWorkspaceRoot 校验路径]\n        CV1 --> CV2[registry.getOrCreate 获取 Store+Persistence]\n        CV2 --> CV3[detectDiagramType 自动检测类型]\n        CV3 --> CV4[parseMermaid 解析为 CanvasState]\n        CV4 --> CV5{解析成功?}\n        CV5 -->|失败且无数据| CV6[返回 success=false + errors]\n        CV5 -->|成功或部分成功| CV7[getSessionId 按连接生成]\n        CV7 --> CV8[保存旧活动视图到磁盘 防丢失]\n        CV8 --> CV9[store.createView 新标签页 consumed=true source=ai]\n        CV9 --> CV10[persistence.updateViewContent 持久化新视图]\n        CV10 --> CV11[wsServer.broadcastViewsStateUpdate 原子广播]\n        CV11 --> CV12[返回 success=true + viewId + nodeCount]\n    end\n\n    subgraph GetInput [get_input 工具流程]\n        CC --> GI1[resolveWorkspaceRoot 校验路径]\n        GI1 --> GI2[registry.getOrCreate 获取 Store]\n        GI2 --> GI3[确定目标视图 viewId或活动视图]\n        GI3 --> GI4{有目标视图?}\n        GI4 -->|无| GI5[返回 status=empty]\n        GI4 -->|有| GI6{是活动视图?}\n        GI6 -->|活动视图 内存读取| GI7[isGraphCanvasState 类型检查]\n        GI7 -->|非图结构| GI8[返回 status=error 不支持类型]\n        GI7 -->|图结构| GI9{画布状态判断}\n        GI9 -->|空画布| GI10[返回 status=empty]\n        GI9 -->|已消费| GI11[返回 status=already_consumed]\n        GI9 -->|AI内容| GI12[返回 status=ai_content]\n        GI9 -->|用户内容未消费| GI13[serializeMermaid 序列化]\n        GI13 --> GI14[consumedReducer CONSUME 标记已消费]\n        GI14 --> GI15[store.updateActiveConsumed]\n        GI15 --> GI16[broadcastConsumedUpdate 广播]\n        GI16 --> GI17[返回 status=success + mermaid]\n        GI6 -->|历史视图 磁盘加载| GI18[persistence.loadViewContent]\n        GI18 --> GI19{消费状态查询}\n        GI19 -->|已消费| GI20[返回 already_consumed 不修改]\n        GI19 -->|AI内容| GI21[返回 ai_content 不修改]\n        GI19 -->|用户内容| GI22[serializeMermaid 序列化]\n        GI22 --> GI23[返回 success + note=未标记消费]\n    end\n\n    subgraph ListViews [list_views 工具流程]\n        DD --> LV1[resolveWorkspaceRoot 校验路径]\n        LV1 --> LV2[registry.getOrCreate 获取 Store]\n        LV2 --> LV3[store.getViews 获取视图列表]\n        LV3 --> LV4[formatViewTitle 格式化标题]\n        LV4 --> LV5[返回 views + activeViewId + totalCount]\n    end\n\n    subgraph WS [WebSocket 同步层]\n        WS1[客户端连接 /ws?workspaceRoot=xxx] --> WS2[URL query 解析 workspaceRoot]\n        WS2 --> WS3{workspaceRoot 存在?}\n        WS3 -->|否| WS4[close 4000 Missing parameter]\n        WS3 -->|是| WS5[createWorkspaceResolver 归一化路径]\n        WS5 --> WS6[registry.getOrCreate 获取上下文]\n        WS6 --> WS7[new WsClientConnection 绑定工作区]\n        WS7 --> WS8[sendReconnectSync 全量同步]\n        WS8 --> WS9[加入 workspaceClients Set]\n        WS9 --> WS10[监听 onmessage]\n        WS10 --> WS11{消息类型}\n        WS11 -->|canvas_edit| WS12[更新Store + CANVAS_EDIT 重置consumed + 广播]\n        WS11 -->|reset_consumed| WS13[RESET 事件 + 广播]\n        WS11 -->|viewport_edit| WS14[更新视口 + 广播排除发起方]\n        WS11 -->|switch_view| WS15[switchView + 原子广播]\n        WS11 -->|create_view| WS16[用户创建视图 + 持久化 + 广播]\n        WS11 -->|close_view| WS17[closeView + 原子广播]\n        WS11 -->|rename_view| WS18[renameView + 广播]\n        WS11 -->|reorder_views| WS19[reorderViews + 广播]\n    end\n\n    subgraph Persistence [持久化层]\n        P1[WorkspaceRegistry Map root Context] --> P2[每个工作区独立 Store + PersistenceService]\n        P2 --> P3[Store subscribe 自动触发 schedulePersist 防抖]\n        P3 --> P4[persistence.loadAll 启动时从磁盘恢复]\n        P4 --> P5[restoreFromPersist 恢复 views + activeViewId + activeContent]\n        P2 --> P6[updateViewContent 保存视图内容]\n        P2 --> P7[loadViewContent 加载历史视图]\n        P2 --> P8[deleteViewContent 删除视图]\n        P2 --> P9[flushSync 进程退出同步写入]\n    end\n\n    Start --> Session\n    Session --> Tools\n    Tools --> CreateView\n    Tools --> GetInput\n    Tools --> ListViews\n    CreateView -.-> WS\n    GetInput -.-> WS\n    WS -.-> Persistence\n    CreateView -.-> Persistence\n    GetInput -.-> Persistence"
       },
       "consumed": {
         "consumed": false,
         "canvasSource": "user",
-        "lastConsumedAt": 1782351526321
+        "lastConsumedAt": 1782357957828
       },
       "viewport": {
-        "x": 124.70690329105028,
-        "y": 304.48124587252755,
-        "zoom": 0.691645840508778
+        "x": -383,
+        "y": 140,
+        "zoom": 0.5
       }
     }
   ],
-  "activeViewId": "af364fbf-f838-4af1-8b37-688cf4cc4898"
+  "activeViewId": "7727c60a-a2a7-4999-b2e2-2f4c57a13faa"
 }

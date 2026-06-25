@@ -234,3 +234,31 @@ AI response: "编辑器服务未启动，请先启动 mermaid 编辑器服务。
 启动后再次询问即可读取画布内容。"
 
 **Key point**: Do not retry when the service is unavailable; tell the user how to start it.
+
+---
+
+## Example 14: MCP cold start retry
+
+User: "画一个部署流程图"
+
+AI behavior:
+1. Generate Mermaid code.
+2. Call `create_view` via `run_mcp`.
+3. First call fails with "list tools failed" (MCP server cold start).
+4. Retry once — the server has finished initializing.
+5. Retry succeeds → receive `success: true`.
+
+**Key point**: The first MCP call in a session may fail due to server cold start. Retry once if the error is a transient connection failure (e.g., "list tools failed", timeout). Do **not** retry on application-level errors like `already_consumed`.
+
+---
+
+## Example 15: workspaceRoot path not found
+
+User: "画一个流程图"
+
+AI behavior:
+1. Call `create_view` with `workspaceRoot: "c:\nonexistent\path"`.
+2. Receive error: "workspaceRoot 路径不存在: c:\nonexistent\path。请确认工作区根目录路径正确".
+3. Tell the user the workspace path is invalid and ask them to verify.
+
+**Key point**: The server validates that workspaceRoot exists before processing. If the path is invalid, the error message clearly identifies the problem rather than returning a generic "list tools failed".

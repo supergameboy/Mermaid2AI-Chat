@@ -1,0 +1,1580 @@
+{
+  "canvas": {
+    "diagramType": "flowchart",
+    "nodes": [
+      {
+        "id": "DB",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "database/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "KNEX"
+          ],
+          "_sourceLine": 72
+        }
+      },
+      {
+        "id": "GAMESYS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "game-systems/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "dir": "LR",
+          "hasExplicitDir": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "MS",
+            "NS",
+            "SS3",
+            "EB",
+            "TOOLS"
+          ],
+          "_sourceLine": 63
+        }
+      },
+      {
+        "id": "SERVICES",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "services/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "dir": "LR",
+          "hasExplicitDir": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "LLM",
+            "CTX",
+            "SS2",
+            "SP",
+            "SSL",
+            "DTC",
+            "WSS",
+            "ADAPT"
+          ],
+          "_sourceLine": 51
+        }
+      },
+      {
+        "id": "PORTS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "shared/ports/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "RAC",
+            "LSP",
+            "PP",
+            "TRP"
+          ],
+          "_sourceLine": 44
+        }
+      },
+      {
+        "id": "AGENTS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "agents/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "dir": "TB",
+          "hasExplicitDir": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "COMPROOT",
+            "ENGINE",
+            "STORY",
+            "COORD",
+            "DAH"
+          ],
+          "_sourceLine": 15
+        }
+      },
+      {
+        "id": "COORD",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Coordinator",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "RB",
+            "DRH"
+          ],
+          "_sourceLine": 36
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "STORY",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Story",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "SK",
+            "SD",
+            "CA"
+          ],
+          "_sourceLine": 30
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "ENGINE",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Engine",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "RA",
+            "RE",
+            "BA",
+            "BT",
+            "TR"
+          ],
+          "_sourceLine": 22
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "COMPROOT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Composition Root",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "INIT",
+            "YAF"
+          ],
+          "_sourceLine": 17
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "ROUTES",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "routes/",
+          "shape": "rect",
+          "isSubgraph": true,
+          "labelType": "string",
+          "subgraphNodes": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "_sourceLine": 3
+        }
+      },
+      {
+        "id": "CLIENT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Client",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 1
+        }
+      },
+      {
+        "id": "R1",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "game.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 4
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "save.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 5
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R3",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "template.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 6
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "R4",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "dev.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 7
+        },
+        "parentId": "ROUTES"
+      },
+      {
+        "id": "INIT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "init.ts",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 18
+        },
+        "parentId": "COMPROOT"
+      },
+      {
+        "id": "YAF",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "YamlAgentFactory",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 19
+        },
+        "parentId": "COMPROOT"
+      },
+      {
+        "id": "RA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ReActAgent",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 23
+        },
+        "parentId": "ENGINE"
+      },
+      {
+        "id": "RE",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ReActEngine",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 24
+        },
+        "parentId": "ENGINE"
+      },
+      {
+        "id": "BA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "BaseAgent",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 25
+        },
+        "parentId": "ENGINE"
+      },
+      {
+        "id": "BT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "BaseTool",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 26
+        },
+        "parentId": "ENGINE"
+      },
+      {
+        "id": "TR",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ToolRegistry",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 27
+        },
+        "parentId": "ENGINE"
+      },
+      {
+        "id": "SK",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StoryKernel",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 31
+        },
+        "parentId": "STORY"
+      },
+      {
+        "id": "SD",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StoryDomain",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 32
+        },
+        "parentId": "STORY"
+      },
+      {
+        "id": "CA",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ContinuityAuditor",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 33
+        },
+        "parentId": "STORY"
+      },
+      {
+        "id": "RB",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ResponseBuilder",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 37
+        },
+        "parentId": "COORD"
+      },
+      {
+        "id": "DRH",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "DataRefreshHandler",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 38
+        },
+        "parentId": "COORD"
+      },
+      {
+        "id": "DAH",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "default-agent-hooks",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 41
+        },
+        "parentId": "AGENTS"
+      },
+      {
+        "id": "RAC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ReActAgentConfig",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 45
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "LSP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "LLMStreamPort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 46
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "PP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "PromptPort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 47
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "TRP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ToolRegistryPort",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 48
+        },
+        "parentId": "PORTS"
+      },
+      {
+        "id": "LLM",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "LLMServiceNew",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 53
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "CTX",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ContextService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 54
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "SS2",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "SaveService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 55
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "SP",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StagingPool",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 56
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "SSL",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ShadowStateLayer",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 57
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "DTC",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "DevTraceCollector",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 58
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "WSS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "WebSocketService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 59
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "ADAPT",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "adapters/",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 60
+        },
+        "parentId": "SERVICES"
+      },
+      {
+        "id": "MS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "MapService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 65
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "NS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "NPCService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 66
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "SS3",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "StoryService",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 67
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "EB",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "EventBus",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 68
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "TOOLS",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "ServiceTools",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 69
+        },
+        "parentId": "GAMESYS"
+      },
+      {
+        "id": "KNEX",
+        "type": "rect",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Knex",
+          "shape": "rect",
+          "labelType": "string",
+          "_sourceLine": 73
+        },
+        "parentId": "DB"
+      }
+    ],
+    "edges": [
+      {
+        "id": "LCLIENTROUTES0",
+        "source": "CLIENT",
+        "target": "ROUTES",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 1
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR1AGENTS0",
+        "source": "R1",
+        "target": "AGENTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 10
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR2AGENTS0",
+        "source": "R2",
+        "target": "AGENTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 11
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR3AGENTS0",
+        "source": "R3",
+        "target": "AGENTS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 12
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LR4GAMESYS0",
+        "source": "R4",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 13
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LINITRA0",
+        "source": "INIT",
+        "target": "RA",
+        "data": {
+          "edgeStyle": "thick-arrow",
+          "label": "creates + wires",
+          "length": 1,
+          "_sourceLine": 76
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LYAFRA0",
+        "source": "YAF",
+        "target": "RA",
+        "data": {
+          "edgeStyle": "thick-arrow",
+          "label": "creates + wires",
+          "length": 1,
+          "_sourceLine": 77
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LINITSERVICES0",
+        "source": "INIT",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "thick-arrow",
+          "label": "direct import",
+          "length": 1,
+          "_sourceLine": 78
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LYAFSERVICES0",
+        "source": "YAF",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "thick-arrow",
+          "label": "direct import",
+          "length": 1,
+          "_sourceLine": 79
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LINITGAMESYS0",
+        "source": "INIT",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "thick-arrow",
+          "label": "direct import",
+          "length": 1,
+          "_sourceLine": 80
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LYAFGAMESYS0",
+        "source": "YAF",
+        "target": "GAMESYS",
+        "data": {
+          "edgeStyle": "thick-arrow",
+          "label": "direct import",
+          "length": 1,
+          "_sourceLine": 81
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRARAC0",
+        "source": "RA",
+        "target": "RAC",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "length": 1,
+          "_sourceLine": 83
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRACLSP0",
+        "source": "RAC",
+        "target": "LSP",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "length": 1,
+          "_sourceLine": 84
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRACPP0",
+        "source": "RAC",
+        "target": "PP",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "length": 1,
+          "_sourceLine": 85
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRACTRP0",
+        "source": "RAC",
+        "target": "TRP",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "length": 1,
+          "_sourceLine": 86
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRACDTC0",
+        "source": "RAC",
+        "target": "DTC",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "devTraceBroadcast",
+          "length": 1,
+          "_sourceLine": 87
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRACWSS0",
+        "source": "RAC",
+        "target": "WSS",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "devTraceBroadcast",
+          "length": 1,
+          "_sourceLine": 88
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRACEB0",
+        "source": "RAC",
+        "target": "EB",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "emitEvent",
+          "length": 1,
+          "_sourceLine": 89
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRARE0",
+        "source": "RA",
+        "target": "RE",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 91
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRASK0",
+        "source": "RA",
+        "target": "SK",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 92
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRARB0",
+        "source": "RA",
+        "target": "RB",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 93
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRADRH0",
+        "source": "RA",
+        "target": "DRH",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 94
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LREBT0",
+        "source": "RE",
+        "target": "BT",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 95
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRETR0",
+        "source": "RE",
+        "target": "TR",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 96
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSKSD0",
+        "source": "SK",
+        "target": "SD",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 97
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSKCA0",
+        "source": "SK",
+        "target": "CA",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 98
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LBTSP0",
+        "source": "BT",
+        "target": "SP",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "lazy require",
+          "length": 1,
+          "_sourceLine": 100
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LBTSSL0",
+        "source": "BT",
+        "target": "SSL",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "lazy require",
+          "length": 1,
+          "_sourceLine": 101
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LBACTX0",
+        "source": "BA",
+        "target": "CTX",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "lazy require",
+          "length": 1,
+          "_sourceLine": 102
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTRSERVICES0",
+        "source": "TR",
+        "target": "SERVICES",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "lazy require",
+          "length": 1,
+          "_sourceLine": 103
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LRBSS20",
+        "source": "RB",
+        "target": "SS2",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "lazy require",
+          "length": 1,
+          "_sourceLine": 104
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LDRHMS0",
+        "source": "DRH",
+        "target": "MS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "await import",
+          "length": 1,
+          "_sourceLine": 105
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LDAHWSS0",
+        "source": "DAH",
+        "target": "WSS",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "lazy require",
+          "length": 1,
+          "_sourceLine": 106
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTRTOOLS0",
+        "source": "TR",
+        "target": "TOOLS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 108
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LBTTOOLS0",
+        "source": "BT",
+        "target": "TOOLS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 109
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSMS0",
+        "source": "TOOLS",
+        "target": "MS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 110
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSNS0",
+        "source": "TOOLS",
+        "target": "NS",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 111
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSSS30",
+        "source": "TOOLS",
+        "target": "SS3",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 112
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LMSKNEX0",
+        "source": "MS",
+        "target": "KNEX",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 114
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LNSKNEX0",
+        "source": "NS",
+        "target": "KNEX",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 115
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LSS3KNEX0",
+        "source": "SS3",
+        "target": "KNEX",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 116
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LEBKNEX0",
+        "source": "EB",
+        "target": "KNEX",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 117
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LADAPTTR0",
+        "source": "ADAPT",
+        "target": "TR",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "reverse import",
+          "length": 1,
+          "_sourceLine": 119
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LADAPTENGINE0",
+        "source": "ADAPT",
+        "target": "ENGINE",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "reverse import",
+          "length": 1,
+          "_sourceLine": 120
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSBT0",
+        "source": "TOOLS",
+        "target": "BT",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "reverse import",
+          "length": 1,
+          "_sourceLine": 122
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "LTOOLSTR0",
+        "source": "TOOLS",
+        "target": "TR",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "reverse import",
+          "length": 1,
+          "_sourceLine": 123
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      }
+    ],
+    "direction": "TB",
+    "metadata": {
+      "flowSubgraphs": [
+        {
+          "id": "ROUTES",
+          "nodes": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "routes/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "COMPROOT",
+          "nodes": [
+            "INIT",
+            "YAF"
+          ],
+          "title": "Composition Root",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "ENGINE",
+          "nodes": [
+            "RA",
+            "RE",
+            "BA",
+            "BT",
+            "TR"
+          ],
+          "title": "Engine",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "STORY",
+          "nodes": [
+            "SK",
+            "SD",
+            "CA"
+          ],
+          "title": "Story",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "COORD",
+          "nodes": [
+            "RB",
+            "DRH"
+          ],
+          "title": "Coordinator",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "AGENTS",
+          "nodes": [
+            "COMPROOT",
+            "ENGINE",
+            "STORY",
+            "COORD",
+            "DAH"
+          ],
+          "title": "agents/",
+          "classes": [],
+          "dir": "TB",
+          "hasExplicitDir": true,
+          "labelType": "string"
+        },
+        {
+          "id": "PORTS",
+          "nodes": [
+            "RAC",
+            "LSP",
+            "PP",
+            "TRP"
+          ],
+          "title": "shared/ports/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        },
+        {
+          "id": "SERVICES",
+          "nodes": [
+            "LLM",
+            "CTX",
+            "SS2",
+            "SP",
+            "SSL",
+            "DTC",
+            "WSS",
+            "ADAPT"
+          ],
+          "title": "services/",
+          "classes": [],
+          "dir": "LR",
+          "hasExplicitDir": true,
+          "labelType": "string"
+        },
+        {
+          "id": "GAMESYS",
+          "nodes": [
+            "MS",
+            "NS",
+            "SS3",
+            "EB",
+            "TOOLS"
+          ],
+          "title": "game-systems/",
+          "classes": [],
+          "dir": "LR",
+          "hasExplicitDir": true,
+          "labelType": "string"
+        },
+        {
+          "id": "DB",
+          "nodes": [
+            "KNEX"
+          ],
+          "title": "database/",
+          "classes": [],
+          "hasExplicitDir": false,
+          "labelType": "string"
+        }
+      ]
+    },
+    "rawCode": "flowchart TD\n  CLIENT[\"Client\"] --> ROUTES\n\n  subgraph ROUTES[\"routes/\"]\n    R1[\"game.ts\"]\n    R2[\"save.ts\"]\n    R3[\"template.ts\"]\n    R4[\"dev.ts\"]\n  end\n\n  R1 --> AGENTS\n  R2 --> AGENTS\n  R3 --> AGENTS\n  R4 --> GAMESYS\n\n  subgraph AGENTS[\"agents/\"]\n    direction TB\n    subgraph COMPROOT[\"Composition Root\"]\n      INIT[\"init.ts\"]\n      YAF[\"YamlAgentFactory\"]\n    end\n\n    subgraph ENGINE[\"Engine\"]\n      RA[\"ReActAgent\"]\n      RE[\"ReActEngine\"]\n      BA[\"BaseAgent\"]\n      BT[\"BaseTool\"]\n      TR[\"ToolRegistry\"]\n    end\n\n    subgraph STORY[\"Story\"]\n      SK[\"StoryKernel\"]\n      SD[\"StoryDomain\"]\n      CA[\"ContinuityAuditor\"]\n    end\n\n    subgraph COORD[\"Coordinator\"]\n      RB[\"ResponseBuilder\"]\n      DRH[\"DataRefreshHandler\"]\n    end\n\n    DAH[\"default-agent-hooks\"]\n  end\n\n  subgraph PORTS[\"shared/ports/\"]\n    RAC[\"ReActAgentConfig\"]\n    LSP[\"LLMStreamPort\"]\n    PP[\"PromptPort\"]\n    TRP[\"ToolRegistryPort\"]\n  end\n\n  subgraph SERVICES[\"services/\"]\n    direction LR\n    LLM[\"LLMServiceNew\"]\n    CTX[\"ContextService\"]\n    SS2[\"SaveService\"]\n    SP[\"StagingPool\"]\n    SSL[\"ShadowStateLayer\"]\n    DTC[\"DevTraceCollector\"]\n    WSS[\"WebSocketService\"]\n    ADAPT[\"adapters/\"]\n  end\n\n  subgraph GAMESYS[\"game-systems/\"]\n    direction LR\n    MS[\"MapService\"]\n    NS[\"NPCService\"]\n    SS3[\"StoryService\"]\n    EB[\"EventBus\"]\n    TOOLS[\"ServiceTools\"]\n  end\n\n  subgraph DB[\"database/\"]\n    KNEX[\"Knex\"]\n  end\n\n  INIT ==>|creates + wires| RA\n  YAF ==>|creates + wires| RA\n  INIT ==>|direct import| SERVICES\n  YAF ==>|direct import| SERVICES\n  INIT ==>|direct import| GAMESYS\n  YAF ==>|direct import| GAMESYS\n\n  RA -.-> RAC\n  RAC -.-> LSP\n  RAC -.-> PP\n  RAC -.-> TRP\n  RAC -->|devTraceBroadcast| DTC\n  RAC -->|devTraceBroadcast| WSS\n  RAC -->|emitEvent| EB\n\n  RA --> RE\n  RA --> SK\n  RA --> RB\n  RA --> DRH\n  RE --> BT\n  RE --> TR\n  SK --> SD\n  SK --> CA\n\n  BT -.->|lazy require| SP\n  BT -.->|lazy require| SSL\n  BA -.->|lazy require| CTX\n  TR -.->|lazy require| SERVICES\n  RB -.->|lazy require| SS2\n  DRH -.->|await import| MS\n  DAH -.->|lazy require| WSS\n\n  TR --> TOOLS\n  BT --> TOOLS\n  TOOLS --> MS\n  TOOLS --> NS\n  TOOLS --> SS3\n\n  MS --> KNEX\n  NS --> KNEX\n  SS3 --> KNEX\n  EB --> KNEX\n\n  ADAPT -.->|reverse import| TR\n  ADAPT -.->|reverse import| ENGINE\n\n  TOOLS -.->|reverse import| BT\n  TOOLS -.->|reverse import| TR\n\n  style ROUTES fill:#e1f5fe\n  style AGENTS fill:#fff3e0\n  style COMPROOT fill:#dcedc8\n  style ENGINE fill:#fff8e1\n  style STORY fill:#ffccbc\n  style COORD fill:#ffe0b2\n  style PORTS fill:#f3e5f5\n  style SERVICES fill:#e8f5e9\n  style GAMESYS fill:#fce4ec\n  style DB fill:#efebe9",
+    "needsLayout": true
+  },
+  "consumed": {
+    "consumed": true,
+    "canvasSource": "ai",
+    "lastConsumedAt": 1782360407967
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

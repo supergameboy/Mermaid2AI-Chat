@@ -8,7 +8,7 @@
  * 多图表类型：canvas_update / canvas_edit 消息携带完整 CanvasState（联合类型）
  */
 import WebSocket from 'ws';
-import type { CanvasState, CanvasSource, Viewport, ViewSummary } from '@mermaid2aichat/serializer';
+import type { CanvasState, CanvasSource, Viewport, ViewSummary, ViewsStateUpdatePayload } from '@mermaid2aichat/serializer';
 
 // === 消息类型（与服务端一致，联合类型） ===
 
@@ -47,6 +47,7 @@ export type WsServerMessage =
   | { type: 'viewport_update'; payload: ViewportPayload; timestamp: number }
   | { type: 'views_update'; payload: ViewsUpdatePayload; timestamp: number }
   | { type: 'active_view_update'; payload: ActiveViewPayload; timestamp: number }
+  | { type: 'views_state_update'; payload: ViewsStateUpdatePayload; timestamp: number }
   | { type: 'reconnect_sync'; payload: ReconnectSyncPayload; timestamp: number };
 
 export type WsClientMessage =

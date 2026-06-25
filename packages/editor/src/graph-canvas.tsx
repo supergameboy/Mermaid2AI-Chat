@@ -52,9 +52,16 @@ import { getNodeTypes, DirectionContext, ConnectionModeContext, type ConnectionM
 import { getEdgeTypes } from './edges/index.js';
 import { FlowchartEdgeMarkers } from './edges/flowchart/index.js';
 import { getLayoutFn } from './layouts/index.js';
-import { recalculateSubgraphSizes, SUBGRAPH_TITLE_HEIGHT } from './layouts/dagre-layout.js';
+import { recalculateSubgraphSizes, recalculateEdgePaths, SUBGRAPH_TITLE_HEIGHT } from './layouts/dagre-layout.js';
+import {
+  sortNodesByParentOrder,
+  mapNodeTypeForFlowchart,
+  centerNodeAt,
+  getViewportCenterFlowPosition,
+} from './graph-canvas-helpers.js';
 import { Toolbar } from './components/toolbar.js';
 import { NodeLibrary } from './components/node-library.js';
+import { getTemplate } from './components/node-templates.js';
 import { ConsumedBadge } from './components/consumed-badge.js';
 import { ConnectionStatus } from './components/connection-status.js';
 import { PropertyPanel, type SelectedId } from './components/property-panel.js';
@@ -76,28 +83,8 @@ function generateNodeId(): string {
 // React Flow 内部测量变化类型（非用户操作，不应触发 canvas_edit）
 const INTERNAL_CHANGE_TYPES = new Set(['measured', 'dimensions']);
 
-/**
- * 将 CanvasState 中的 subgraph 节点映射为 React Flow 'subgraph' 类型
- * 解析器输出的 subgraph 节点 type 为 'rect'，data.isSubgraph 为 true
- * React Flow 需要单独的 'subgraph' 节点类型才能使用 SubgraphNodeComponent 渲染
- */
-function mapNodeTypeForFlowchart(node: MermaidNode): MermaidNode {
-  const isSubgraph = readField<boolean>(node.data, 'isSubgraph');
-  if (isSubgraph) {
-    return { ...node, type: 'subgraph' };
-  }
-  // 普通节点：type 设为 'default'，由 FlowchartNodeComponent 根据 data.shape 分发
-  return { ...node, type: 'default' };
-}
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNode['data'], key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
+/** 默认新节点标签 */
+const DEFAULT_NODE_LABEL = '新节点';
 
 /** GraphCanvas Props — 继承 CanvasDispatcherProps，增加 diagramType */
 export interface GraphCanvasProps extends CanvasDispatcherProps {
@@ -205,14 +192,16 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   }, [syncMetadata]);
 
   // Bug7: 服务端同步 rawCode 时更新 ref，确保刷新/重连后增量序列化仍保留原格式
+  // 依赖 syncedRawCode 值而非 syncCanvas 对象，避免方向/节点等字段变化时
+  // 误触发此 effect 用旧 rawCode 覆盖增量序列化已更新的 rawCodeRef
+  const syncedRawCode = isGraphCanvasState(syncCanvas) ? syncCanvas.rawCode : undefined;
   useEffect(() => {
-    const syncedRawCode = isGraphCanvasState(syncCanvas) ? syncCanvas.rawCode : undefined;
     if (syncedRawCode !== undefined && syncedRawCode !== rawCodeRef.current) {
       rawCodeRef.current = syncedRawCode;
       // rawCode 来自外部同步，与当前画布状态可能不一致，重置 previousCanvas 避免错误增量
       previousCanvasRef.current = undefined;
     }
-  }, [syncCanvas]);
+  }, [syncedRawCode]);
 
   // mindmap: 从 nodes 的 parentId 派生 edges（用于 React Flow 渲染，不存储在 CanvasState.edges）
   useEffect(() => {
@@ -270,41 +259,49 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     };
   }, [diagramType]);
 
-  type CanvasChangeType = 'structural' | 'position' | 'deletion';
-
   interface CanvasChangeOptions {
     /** 新的节点数组（已包含本次变更） */
     nodes: MermaidNode[];
-    /** 新的边数组（如果边也变了） */
+    /** 新的边数组（如果边也变了；不传则使用 edgesRef.current） */
     edges?: MermaidEdge[];
     /**
-     * 变更类型：
-     * - 'structural': 结构变更（新增节点/边、子图操作、形状变更、方向变更）
-     *   → 调用 layoutFn 重新布局
-     * - 'position': 位置变更（拖拽节点）
-     *   → 调用 recalculateSubgraphSizes 重算子图尺寸和位置
-     * - 'deletion': 删除节点/边
-     *   → 保留剩余节点当前位置，仅重算子图尺寸（避免删除后全部重排）
+     * 计算类别（可组合，互不冲突）：
+     * - layout: 重布局，调用 layoutFn 重新计算所有节点位置（最重，包含子图和边）
+     * - subgraph: 重算子图，根据子节点位置重算 subgraph 尺寸和位置（仅 flowchart 生效）
+     * - edges: 重算连线，根据节点位置重新计算边的回路边状态和自环标记（仅 flowchart 生效）
+     *
+     * layout 为 true 时忽略 subgraph/edges（layoutFn 已包含二者）
+     * 全为 false/undefined 时仅 sortNodesByParentOrder + 通知外部
      */
-    changeType: CanvasChangeType;
+    recalculate?: {
+      layout?: boolean;
+      subgraph?: boolean;
+      edges?: boolean;
+    };
   }
 
-  /** 统一画布变更入口：所有结构变更和位置变更都走此函数 */
+  /** 统一画布变更入口：所有 flowchart 结构/位置/属性变更都走此函数 */
   const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
-    let { nodes: newNodes, edges: newEdges, changeType } = options;
+    let { nodes: newNodes, edges: newEdges, recalculate } = options;
     // Bug10: parentId 变更后必须保证父节点排在子节点之前，否则 React Flow 无法识别父子关系
     newNodes = sortNodesByParentOrder(newNodes);
     const currentEdges = newEdges ?? edgesRef.current;
+    const rec = recalculate ?? {};
 
-    if (changeType === 'structural') {
+    if (rec.layout) {
+      // 重布局：layoutFn 已包含子图尺寸和回路边标记计算
       // 使用 directionRef.current 而非 localDirection state，确保 setLocalDirection 后立即调用也能读到最新方向
       const layouted = layoutFn(newNodes, currentEdges, directionRef.current, metadataRef.current);
       newNodes = layouted.nodes;
       newEdges = layouted.edges;
-    } else if (changeType === 'position' && diagramType === 'flowchart') {
-      newNodes = recalculateSubgraphSizes(newNodes);
-    } else if (changeType === 'deletion' && diagramType === 'flowchart') {
-      newNodes = recalculateSubgraphSizes(newNodes);
+    } else {
+      // 非重布局：按标志独立执行重算子图和重算连线
+      if (rec.subgraph && diagramType === 'flowchart') {
+        newNodes = recalculateSubgraphSizes(newNodes);
+      }
+      if (rec.edges && diagramType === 'flowchart') {
+        newEdges = recalculateEdgePaths(newNodes, currentEdges, directionRef.current);
+      }
     }
 
     setNodes(newNodes);
@@ -316,8 +313,14 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   // 统一画布渲染管线
   // ============================================================
 
+  // syncCanvas ref：用于 needsLayout 检查，但不作为 effect 依赖
+  // 避免方向等字段变化时误触 syncNodes/syncEdges effect 覆盖布局结果
+  const syncCanvasRef = useRef(syncCanvas);
+  syncCanvasRef.current = syncCanvas;
+
   // 修复 6：服务端同步节点后，若 syncCanvas.needsLayout 为 true，说明尚未布局，
   // 自动触发 structural 布局，避免 MCP create_view 后节点重叠。
+  // 依赖 syncNodes/syncEdges 而非 syncCanvas，防止方向变更等场景误触
   useEffect(() => {
     // flowchart 类型需要映射 subgraph 节点类型
     const mappedNodes = diagramType === 'flowchart'
@@ -326,16 +329,16 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     setNodes(mappedNodes);
 
     // 仅在 syncCanvas 显式需要布局时触发，防止覆盖用户手动调整的布局
-    if (isGraphCanvasState(syncCanvas) && syncCanvas.needsLayout === true) {
-      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, changeType: 'structural' });
+    if (isGraphCanvasState(syncCanvasRef.current) && syncCanvasRef.current.needsLayout === true) {
+      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, recalculate: { layout: true } });
     }
-  }, [syncNodes, setNodes, diagramType, syncEdges, applyCanvasChange, syncCanvas]);
+  }, [syncNodes, setNodes, diagramType, syncEdges, applyCanvasChange]);
 
   useEffect(() => {
     // 需要布局时由 applyCanvasChange 统一设置 edges，避免覆盖布局结果
-    if (isGraphCanvasState(syncCanvas) && syncCanvas.needsLayout === true) return;
+    if (isGraphCanvasState(syncCanvasRef.current) && syncCanvasRef.current.needsLayout === true) return;
     setEdges(syncEdges);
-  }, [syncEdges, setEdges, syncCanvas]);
+  }, [syncEdges, setEdges]);
 
   // 当从其他图类型切换回 flowchart 时，触发一次自动布局
   // 否则节点可能仍沿用其他类型的坐标，导致全部挤在一起
@@ -343,7 +346,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   useEffect(() => {
     if (prevDiagramTypeRef.current !== diagramType && diagramType === 'flowchart') {
       const mappedNodes = syncNodes.map(mapNodeTypeForFlowchart);
-      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, changeType: 'structural' });
+      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, recalculate: { layout: true } });
     }
     prevDiagramTypeRef.current = diagramType;
   }, [diagramType, syncNodes, syncEdges, applyCanvasChange]);
@@ -363,60 +366,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const draggedNode = node as MermaidNode;
       // 只有子节点（有 parentId）拖拽才需要重算父图尺寸
       if (!draggedNode.parentId) return;
-      applyCanvasChange({ nodes: nodesRef.current, changeType: 'position' });
+      applyCanvasChange({ nodes: nodesRef.current, recalculate: { subgraph: true, edges: true } });
     },
     [applyCanvasChange]
   );
-
-  /** 判断节点是否为 subgraph 类型 */
-  function isSubgraphNode(node: MermaidNode): boolean {
-    return node.type === 'subgraph' || readField<boolean>(node.data, 'isSubgraph') === true;
-  }
-
-  /**
-   * 计算 subgraph 节点的绝对坐标（累加所有父 subgraph 的 position）
-   * 用于将子节点从 subgraph 中移出时做坐标转换
-   */
-  function getSubgraphAbsolutePosition(node: MermaidNode): { x: number; y: number } {
-    let x = node.position.x;
-    let y = node.position.y;
-    let currentParentId = node.parentId;
-    const visited = new Set<string>();
-    while (currentParentId && !visited.has(currentParentId)) {
-      visited.add(currentParentId);
-      const parent = nodesRef.current.find((p) => p.id === currentParentId);
-      if (!parent) break;
-      x += parent.position.x;
-      y += parent.position.y;
-      currentParentId = parent.parentId;
-    }
-    return { x, y };
-  }
-
-  /**
-   * 按 parentId 拓扑排序节点数组，确保父节点排在子节点之前
-   * React Flow 要求 parent nodes 必须在 children 之前处理
-   */
-  function sortNodesByParentOrder<T extends { id: string; parentId?: string | null }>(nodes: T[]): T[] {
-    const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-    const visited = new Set<string>();
-    const result: T[] = [];
-
-    function visit(node: T) {
-      if (visited.has(node.id)) return;
-      visited.add(node.id);
-      if (node.parentId) {
-        const parent = nodeMap.get(node.parentId);
-        if (parent) visit(parent);
-      }
-      result.push(node);
-    }
-
-    for (const node of nodes) {
-      visit(node);
-    }
-    return result;
-  }
 
   const handleEdgesChange = useCallback(
     (changes: EdgeChange<MermaidEdge>[]) => {
@@ -467,7 +420,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         data: { edgeStyle: 'arrow' },
       };
       const newEdges = addEdge(newEdge, edgesRef.current);
-      applyCanvasChange({ nodes: nodesRef.current, edges: newEdges, changeType: 'structural' });
+      applyCanvasChange({ nodes: nodesRef.current, edges: newEdges, recalculate: { edges: true } });
     },
     [connectionMode, diagramType, applyCanvasChange, onCanvasEdit, getCanvasSnapshot]
   );
@@ -603,18 +556,22 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         return;
       }
 
+      // 计算 viewport 中心对应的 flow 坐标
+      const viewportCenter = getViewportCenterFlowPosition(reactFlow);
+      const position = centerNodeAt(shape, DEFAULT_NODE_LABEL, viewportCenter);
+
       const newNode: MermaidNode = {
         id: generateNodeId(),
         type: shape,
-        position: { x: Math.random() * 300 + 100, y: Math.random() * 200 + 100 },
+        position,
         data: {
-          label: '新节点',
+          label: DEFAULT_NODE_LABEL,
           shape,
         },
       };
-      applyCanvasChange({ nodes: [...nodesRef.current, newNode], changeType: 'structural' });
+      applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
     },
-    [diagramType, applyCanvasChange, handleAddGroup, handleAddService, handleAddJunction]
+    [diagramType, reactFlow, applyCanvasChange, handleAddGroup, handleAddService, handleAddJunction]
   );
 
   const onDrop = useCallback(
@@ -636,20 +593,19 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         return;
       }
 
-      const position = reactFlow.screenToFlowPosition({
+      const flowPosition = reactFlow.screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
-      position.x -= 70;
-      position.y -= 25;
+      const position = centerNodeAt(shape, DEFAULT_NODE_LABEL, flowPosition);
 
       const newNode: MermaidNode = {
         id: generateNodeId(),
         type: shape,
         position,
-        data: { label: '新节点', shape },
+        data: { label: DEFAULT_NODE_LABEL, shape },
       };
-      applyCanvasChange({ nodes: [...nodesRef.current, newNode], changeType: 'structural' });
+      applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
     },
     [reactFlow, diagramType, applyCanvasChange, handleAddGroup, handleAddService, handleAddJunction]
   );
@@ -708,17 +664,18 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         return;
       }
 
-      const position = reactFlow.screenToFlowPosition({
+      const flowPosition = reactFlow.screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
+      const position = centerNodeAt('rect', DEFAULT_NODE_LABEL, flowPosition);
       const newNode: MermaidNode = {
         id: generateNodeId(),
         type: 'rect',
         position,
-        data: { label: '新节点', shape: 'rect' },
+        data: { label: DEFAULT_NODE_LABEL, shape: 'rect' },
       };
-      applyCanvasChange({ nodes: [...nodesRef.current, newNode], changeType: 'structural' });
+      applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
     },
     [reactFlow, diagramType, applyCanvasChange]
   );
@@ -738,18 +695,16 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       n.id === nodeId ? { ...n, data: { ...n.data, label: newLabel } } : n
     );
     setEditingNodeId(null);
-    applyCanvasChange({ nodes: newNodes, changeType: 'structural' });
+    applyCanvasChange({ nodes: newNodes, recalculate: { subgraph: true } });
   }, [applyCanvasChange]);
 
   const confirmEdgeEdit = useCallback((edgeId: string, newLabel: string) => {
-    setEdges((eds) =>
-      eds.map((e) => (e.id === edgeId ? { ...e, data: { ...e.data, label: newLabel || undefined } } : e))
+    const newEdges = edgesRef.current.map((e) =>
+      e.id === edgeId ? { ...e, data: { ...e.data, label: newLabel || undefined } } : e
     );
     setEditingEdgeId(null);
-    setTimeout(() => {
-      onCanvasEdit(getCanvasSnapshot());
-    }, 0);
-  }, [setEdges, onCanvasEdit, getCanvasSnapshot]);
+    applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+  }, [applyCanvasChange]);
 
   const handleCodeChange = useCallback((code: string) => {
     // M0: 统一使用 parseMermaid（自动检测图类型，支持空代码）
@@ -795,7 +750,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       }
       setCodeError(null);
 
-      applyCanvasChange({ nodes: mappedNodes, edges, changeType: 'structural' });
+      applyCanvasChange({ nodes: mappedNodes, edges, recalculate: { layout: true } });
     } else {
       setCodeError('内部错误：类型守卫不匹配');
     }
@@ -840,15 +795,15 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const newType = data.shape ?? n.type;
       return { ...n, type: newType, data: newData };
     });
-    applyCanvasChange({ nodes: newNodes, changeType: 'structural' });
+    applyCanvasChange({ nodes: newNodes, recalculate: { subgraph: true } });
   }, [applyCanvasChange]);
 
   const handleUpdateEdge = useCallback((id: string, data: Partial<MermaidEdge['data']>) => {
-    setEdges((eds) => eds.map((e) => (e.id === id ? { ...e, data: { ...e.data, ...data } } : e)));
-    setTimeout(() => {
-      onCanvasEdit(getCanvasSnapshot());
-    }, 0);
-  }, [setEdges, onCanvasEdit, getCanvasSnapshot]);
+    const newEdges = edgesRef.current.map((e) =>
+      e.id === id ? { ...e, data: { ...e.data, ...data } } : e
+    );
+    applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+  }, [applyCanvasChange]);
 
   // ============================================================
   // mindmap 树形操作（M6 新增）
@@ -1269,7 +1224,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             const nextEdges = edgesRef.current.filter(
               (e) => !deletedNodeIds.has(e.source) && !deletedNodeIds.has(e.target),
             );
-            applyCanvasChange({ nodes: nodesRef.current, edges: nextEdges, changeType: 'deletion' });
+            applyCanvasChange({ nodes: nodesRef.current, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
           }, 0);
         }
       }
@@ -1315,7 +1270,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         subgraphNodes: [],
       },
     };
-    applyCanvasChange({ nodes: [...nodesRef.current, newNode], changeType: 'structural' });
+    applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true } });
     setSelectedNodeId(subgraphId);
   }, [applyCanvasChange]);
 
@@ -1374,7 +1329,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     });
     newNodes.push(newNode);
 
-    applyCanvasChange({ nodes: newNodes, changeType: 'structural' });
+    applyCanvasChange({ nodes: newNodes, recalculate: { subgraph: true, edges: true } });
     setSelectedNodeId(subgraphId);
   }, [contextMenu, applyCanvasChange]);
 
@@ -1387,7 +1342,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         ? { ...n, data: { ...n.data, shape } }
         : n,
     );
-    applyCanvasChange({ nodes: newNodes, changeType: 'structural' });
+    applyCanvasChange({ nodes: newNodes, recalculate: { subgraph: true } });
   }, [contextMenu, applyCanvasChange]);
 
 
@@ -1453,7 +1408,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       };
     });
 
-    applyCanvasChange({ nodes: moved, changeType: 'structural' });
+    applyCanvasChange({ nodes: moved, recalculate: { subgraph: true, edges: true } });
   }, [applyCanvasChange]);
 
   /** 删除 subgraph 节点（子节点移出到顶层） */
@@ -1497,7 +1452,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     const nextEdges = edgesRef.current.filter(
       (e) => e.source !== id && e.target !== id,
     );
-    applyCanvasChange({ nodes: filtered, edges: nextEdges, changeType: 'deletion' });
+    applyCanvasChange({ nodes: filtered, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
     setSelectedNodeId(null);
   }, [applyCanvasChange]);
 
@@ -1518,7 +1473,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const nextEdges = edgesRef.current.filter(
         (e) => !deletedNodeIds.has(e.source) && !deletedNodeIds.has(e.target),
       );
-      applyCanvasChange({ nodes: nodesRef.current, edges: nextEdges, changeType: 'deletion' });
+      applyCanvasChange({ nodes: nodesRef.current, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
     }, 0);
   }, [contextMenu, reactFlow, applyCanvasChange]);
 
@@ -1601,7 +1556,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           setLocalDirection(dir);
           directionRef.current = dir;
           onDirectionChange(dir);
-          applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, changeType: 'structural' });
+          applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, recalculate: { layout: true } });
           setTimeout(() => {
             nodesRef.current.forEach((node) => updateNodeInternals(node.id));
           }, 0);

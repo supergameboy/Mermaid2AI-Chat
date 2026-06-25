@@ -56,4 +56,22 @@ describe('migrateCanvasState', () => {
     expect(migrated.diagramType).toBe('flowchart');
     expect(migrated.rawCode).toBe(rawCode);
   });
+
+  it('应保留图结构画布的 needsLayout 标志', () => {
+    const original = {
+      ...createEmptyCanvasState('flowchart'),
+      needsLayout: true,
+    };
+    const migrated = migrateCanvasState(original);
+    expect(isGraphCanvasState(migrated)).toBe(true);
+    if (isGraphCanvasState(migrated)) {
+      expect(migrated.needsLayout).toBe(true);
+    }
+  });
+
+  it('无 needsLayout 时不应添加 undefined 字段', () => {
+    const original = createEmptyCanvasState('flowchart');
+    const migrated = migrateCanvasState(original);
+    expect(Object.prototype.hasOwnProperty.call(migrated, 'needsLayout')).toBe(false);
+  });
 });

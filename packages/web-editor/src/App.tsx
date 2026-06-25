@@ -60,11 +60,15 @@ export default function App() {
     [sendCanvasEdit]
   );
 
+  // 方向变更由 GraphCanvas 内部处理（setLocalDirection + applyCanvasChange），
+  // Store 仅在 onCanvasEdit → canvas_edit → 服务端 canvas_update 后通过 setCanvasSync 更新。
+  // 若在此处调用 store.setDirection，会触发 syncCanvas 变化 → rawCode 同步 effect
+  // 用旧 rawCode 覆盖增量序列化已更新的 rawCodeRef，导致代码闪回旧方向。
   const handleDirectionChange = useCallback(
-    (dir: typeof store.direction) => {
-      store.setDirection(dir);
+    (_dir: typeof store.direction) => {
+      // no-op: 方向变更完全由 GraphCanvas 内部管理
     },
-    [store]
+    []
   );
 
   const handleResetConsumed = useCallback(() => {

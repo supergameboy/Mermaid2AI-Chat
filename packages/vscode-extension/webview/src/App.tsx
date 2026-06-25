@@ -21,10 +21,12 @@ import type {
   CanvasState,
   DiagramType,
   FlowchartDirection,
+  GraphCanvasState,
   MermaidEdge,
   MermaidNode,
   Viewport,
   ViewSummary,
+  ViewsStateUpdatePayload,
 } from '@mermaid2aichat/serializer';
 import {
   isGraphCanvasState,
@@ -43,7 +45,7 @@ declare global {
 
 // === Extension → Webview 消息类型 ===
 interface ExtensionMessage {
-  type: 'canvas_update' | 'consumed_update' | 'viewport_update' | 'views_update' | 'active_view_update' | 'reconnect_sync' | 'connection_status';
+  type: 'canvas_update' | 'consumed_update' | 'viewport_update' | 'views_update' | 'active_view_update' | 'views_state_update' | 'reconnect_sync' | 'connection_status';
   payload: unknown;
 }
 
@@ -168,6 +170,22 @@ export default function App() {
           setViewport(payload.viewport);
           break;
         }
+        case 'views_state_update': {
+          // 视图列表 + 活动视图内容原子同步
+          const payload = msg.payload as ViewsStateUpdatePayload;
+          setViews(payload.views);
+          setActiveViewId(payload.activeViewId);
+          if (payload.activeView) {
+            const av = payload.activeView;
+            setActiveViewId(av.viewId);
+            updateActiveCanvas(av.canvas);
+            setConsumed(av.consumed.consumed);
+            setLastConsumedAt(av.consumed.lastConsumedAt);
+            setCanvasSource(av.consumed.canvasSource);
+            setViewport(av.viewport);
+          }
+          break;
+        }
         case 'reconnect_sync': {
           const payload = msg.payload as ReconnectSyncPayload;
           setViews(payload.views);
@@ -197,12 +215,22 @@ export default function App() {
   // === Canvas 编辑 → 发送给 Extension ===
   const handleCanvasEdit = useCallback(
     (canvas: CanvasSnapshot) => {
-      // 图结构类型：从 activeCanvas 构造完整 CanvasState 发送
-      const fullCanvas: CanvasState = {
+      // 图结构类型才发送 canvas_edit
+      if (!isGraphCanvasState(activeCanvas)) return;
+
+      // 优先使用快照中的 metadata/rawCode/needsLayout，保持与 web-editor 一致
+      const fullCanvas: GraphCanvasState = {
         ...activeCanvas,
         nodes: canvas.nodes,
         edges: canvas.edges,
         direction: canvas.direction,
+        ...(canvas.metadata !== undefined ? { metadata: canvas.metadata } : {}),
+        ...(canvas.rawCode !== undefined
+          ? { rawCode: canvas.rawCode }
+          : activeCanvas.rawCode !== undefined
+            ? { rawCode: activeCanvas.rawCode }
+            : {}),
+        needsLayout: canvas.needsLayout ?? false,
       };
       window.vscode?.postMessage({
         type: 'canvas_edit',
@@ -228,6 +256,8 @@ export default function App() {
 
   const handleViewportChange = useCallback(
     (vp: Viewport) => {
+      // 乐观更新本地视口（服务端会排除发送方广播，因此本地需先更新）
+      setViewport(vp);
       window.vscode?.postMessage({
         type: 'viewport_edit',
         payload: { viewport: vp },

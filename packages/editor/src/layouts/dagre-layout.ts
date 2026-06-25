@@ -536,3 +536,163 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
   // 返回更新后的节点数组
   return nodes.map((node) => nodeMap.get(node.id) ?? node);
 }
+
+// ============================================================
+// 边路径重计算（节点位置变化后重新计算回路边状态）
+// ============================================================
+
+/**
+ * 根据当前节点位置重新计算边的布局相关字段
+ *
+ * 重新计算：
+ * - isSelfLoop：source === target 的自环边标记
+ * - isBackEdge：根据 direction 和节点绝对坐标判断回路边
+ * - sourcePosition/targetPosition：回路边连接方向（calculateBackEdgePositions）
+ *
+ * 非回路边清除上述字段，避免旧标记干扰渲染。
+ * 仅变化的边会生成新对象引用，便于 React 性能优化。
+ *
+ * @param nodes 当前节点数组（含 position，可为相对父 subgraph 的坐标）
+ * @param edges 当前边数组
+ * @param direction 布局方向
+ * @returns 更新了 data 的边数组
+ */
+export function recalculateEdgePaths(
+  nodes: MermaidNode[],
+  edges: MermaidEdge[],
+  direction: FlowchartDirection,
+): MermaidEdge[] {
+  if (edges.length === 0) return edges;
+
+  // 构建 nodeMap
+  const nodeMap = new Map<string, MermaidNode>();
+  for (const node of nodes) {
+    nodeMap.set(node.id, node);
+  }
+
+  // 计算每个节点的绝对位置（累加祖先 position）和尺寸
+  const absoluteInfo = new Map<string, { x: number; y: number; width: number; height: number }>();
+  for (const node of nodes) {
+    let x = node.position.x;
+    let y = node.position.y;
+    let currentParentId = node.parentId;
+    const visited = new Set<string>();
+    while (currentParentId && !visited.has(currentParentId)) {
+      visited.add(currentParentId);
+      const parent = nodeMap.get(currentParentId);
+      if (!parent) break;
+      x += parent.position.x;
+      y += parent.position.y;
+      currentParentId = parent.parentId;
+    }
+    const { width, height } = getNodeSize(node);
+    absoluteInfo.set(node.id, { x, y, width, height });
+  }
+
+  return edges.map((edge) => {
+    const dataUpdates: Record<string, unknown> = {};
+    let needUpdate = false;
+
+    if (edge.source === edge.target) {
+      // 自环边
+      if (readEdgeDataField<boolean>(edge, 'isSelfLoop') !== true) {
+        dataUpdates.isSelfLoop = true;
+        needUpdate = true;
+      }
+      // 自环边不参与回路边判断，清除回路边标记
+      if (readEdgeDataField<boolean>(edge, 'isBackEdge') !== undefined) {
+        dataUpdates.isBackEdge = undefined;
+        needUpdate = true;
+      }
+      if (readEdgeDataField<string>(edge, 'sourcePosition') !== undefined) {
+        dataUpdates.sourcePosition = undefined;
+        needUpdate = true;
+      }
+      if (readEdgeDataField<string>(edge, 'targetPosition') !== undefined) {
+        dataUpdates.targetPosition = undefined;
+        needUpdate = true;
+      }
+    } else {
+      // 非自环边：清除自环标记
+      if (readEdgeDataField<boolean>(edge, 'isSelfLoop') !== undefined) {
+        dataUpdates.isSelfLoop = undefined;
+        needUpdate = true;
+      }
+
+      const sourceAbs = absoluteInfo.get(edge.source);
+      const targetAbs = absoluteInfo.get(edge.target);
+      if (sourceAbs && targetAbs) {
+        let isBackEdge = false;
+        switch (direction) {
+          case 'TD':
+          case 'TB':
+            isBackEdge = sourceAbs.y > targetAbs.y;
+            break;
+          case 'BT':
+            isBackEdge = sourceAbs.y < targetAbs.y;
+            break;
+          case 'LR':
+            isBackEdge = sourceAbs.x > targetAbs.x;
+            break;
+          case 'RL':
+            isBackEdge = sourceAbs.x < targetAbs.x;
+            break;
+        }
+
+        if (isBackEdge) {
+          const sourceCenter = {
+            x: sourceAbs.x + sourceAbs.width / 2,
+            y: sourceAbs.y + sourceAbs.height / 2,
+          };
+          const targetCenter = {
+            x: targetAbs.x + targetAbs.width / 2,
+            y: targetAbs.y + targetAbs.height / 2,
+          };
+          const { sourcePosition, targetPosition } = calculateBackEdgePositions(
+            sourceCenter,
+            targetCenter,
+            direction,
+          );
+          if (readEdgeDataField<boolean>(edge, 'isBackEdge') !== true) {
+            dataUpdates.isBackEdge = true;
+            needUpdate = true;
+          }
+          if (readEdgeDataField<string>(edge, 'sourcePosition') !== sourcePosition) {
+            dataUpdates.sourcePosition = sourcePosition;
+            needUpdate = true;
+          }
+          if (readEdgeDataField<string>(edge, 'targetPosition') !== targetPosition) {
+            dataUpdates.targetPosition = targetPosition;
+            needUpdate = true;
+          }
+        } else {
+          // 非回路边：清除标记
+          if (readEdgeDataField<boolean>(edge, 'isBackEdge') !== undefined) {
+            dataUpdates.isBackEdge = undefined;
+            needUpdate = true;
+          }
+          if (readEdgeDataField<string>(edge, 'sourcePosition') !== undefined) {
+            dataUpdates.sourcePosition = undefined;
+            needUpdate = true;
+          }
+          if (readEdgeDataField<string>(edge, 'targetPosition') !== undefined) {
+            dataUpdates.targetPosition = undefined;
+            needUpdate = true;
+          }
+        }
+      }
+    }
+
+    if (!needUpdate) return edge;
+    // 合并更新，删除值为 undefined 的字段（清除旧标记）
+    const newData: MermaidEdge['data'] = { ...edge.data };
+    for (const [key, value] of Object.entries(dataUpdates)) {
+      if (value === undefined) {
+        delete (newData as Record<string, unknown>)[key];
+      } else {
+        (newData as Record<string, unknown>)[key] = value;
+      }
+    }
+    return { ...edge, data: newData };
+  });
+}

@@ -18,7 +18,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { WsClient, type WsServerMessage, type WsClientMessage, type ConnectionStatus, type ViewportPayload, type ActiveViewPayload, type ViewsUpdatePayload, type ReconnectSyncPayload } from './ws-client.js';
-import type { CanvasState, CanvasSource, FlowchartDirection, MermaidEdge, MermaidNode, Viewport, ViewSummary } from '@mermaid2aichat/serializer';
+import type { CanvasState, CanvasSource, FlowchartDirection, MermaidEdge, MermaidNode, Viewport, ViewSummary, ViewsStateUpdatePayload } from '@mermaid2aichat/serializer';
 import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializer';
 
 // === Webview ↔ Extension 消息类型 ===
@@ -34,7 +34,7 @@ interface WebviewMessage {
 
 /** Extension → Webview */
 interface ExtensionMessage {
-  type: 'canvas_update' | 'consumed_update' | 'viewport_update' | 'views_update' | 'active_view_update' | 'reconnect_sync' | 'connection_status';
+  type: 'canvas_update' | 'consumed_update' | 'viewport_update' | 'views_update' | 'active_view_update' | 'views_state_update' | 'reconnect_sync' | 'connection_status';
   payload: unknown;
 }
 
@@ -178,6 +178,28 @@ export class PanelManager {
         this.panel?.reveal(vscode.ViewColumn.Active);
         break;
       }
+      case 'views_state_update': {
+        // 视图列表 + 活动视图内容原子同步
+        const payload: ViewsStateUpdatePayload = msg.payload;
+        this.state.views = payload.views;
+        this.state.activeViewId = payload.activeViewId;
+        if (payload.activeView) {
+          const av = payload.activeView;
+          const migrated = migrateCanvasState(av.canvas);
+          this.state.activeCanvas = migrated;
+          const derived = deriveGraphFields(migrated);
+          this.state.nodes = derived.nodes;
+          this.state.edges = derived.edges;
+          this.state.direction = derived.direction;
+          this.state.consumed = av.consumed.consumed;
+          this.state.lastConsumedAt = av.consumed.lastConsumedAt;
+          this.state.canvasSource = av.consumed.canvasSource;
+          this.state.viewport = av.viewport;
+          this.state.title = av.title;
+        }
+        this.postMessage({ type: 'views_state_update', payload });
+        break;
+      }
       case 'reconnect_sync': {
         const payload: ReconnectSyncPayload = msg.payload;
         this.state.views = payload.views;
@@ -273,9 +295,13 @@ export class PanelManager {
       case 'reset_consumed':
         wsMsg = { type: 'reset_consumed' };
         break;
-      case 'viewport_edit':
-        wsMsg = { type: 'viewport_edit', payload: msg.payload as ViewportPayload };
+      case 'viewport_edit': {
+        const payload = msg.payload as ViewportPayload;
+        // 乐观更新本地视口，避免重连同步时把旧视口覆盖给 webview
+        this.state.viewport = payload.viewport;
+        wsMsg = { type: 'viewport_edit', payload };
         break;
+      }
       case 'switch_view':
         wsMsg = { type: 'switch_view', viewId: msg.viewId! };
         break;

@@ -13,6 +13,8 @@ export type { SequenceCanvasProps } from './sequence/sequence-canvas.js';
 export { GanttCanvas } from './gantt-canvas.js';
 export { Toolbar } from './components/toolbar.js';
 export { NodeLibrary } from './components/node-library.js';
+export { getTemplatesForDiagramType, getTemplate, isTemplateSupported, NODE_TEMPLATES } from './components/node-templates.js';
+export type { NodeTemplate } from './components/node-templates.js';
 export { ConsumedBadge } from './components/consumed-badge.js';
 export { ConnectionStatus } from './components/connection-status.js';
 export { PropertyPanel } from './components/property-panel.js';

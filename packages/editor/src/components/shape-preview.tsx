@@ -8,6 +8,11 @@
  * 数据流:
  *   MermaidShapeType → getShapeDefinition → PathGenerator + Decorations
  *     → SVG <path d="..."> + 装饰元素（小尺寸预览）
+ *
+ * 修正：
+ *   - 圆形/双圆等形状在 viewBox 内居中，四周保留内边距
+ *   - text 形状渲染居中 "T" 文本占位
+ *   - subroutine 等带装饰线的形状按比例缩放
  */
 
 import type { ReactElement } from 'react';
@@ -37,6 +42,40 @@ const DEFAULT_SIZE = 32;
 const DEFAULT_COLOR = '#333333';
 const DEFAULT_FILL = '#ffffff';
 
+/** 小尺寸预览的内边距（避免 stroke 被裁切） */
+const PREVIEW_PAD = 2;
+
+/** 需要在 viewBox 内居中偏移的形状（圆形/菱形等非矩形形状） */
+const CENTERED_SHAPES: ReadonlySet<string> = new Set([
+  'circle',
+  'doublecircle',
+  'diamond',
+  'hexagon',
+  'stadium',
+  'ellipse',
+  'subroutine',
+  'trapezoid',
+  'trapezoid-reverse',
+  'lean-right',
+  'lean-left',
+  'odd',
+  'triangle',
+  'hourglass',
+  'lightning-bolt',
+  'bang',
+  'cloud',
+  'small-circle',
+  'framed-circle',
+  'filled-circle',
+  'crossed-circle',
+  'flipped-triangle',
+]);
+
+/** 无边框形状（path 返回空字符串），需要特殊占位渲染 */
+const BORDERLESS_SHAPES: ReadonlySet<string> = new Set([
+  'text',
+]);
+
 // ============================================================
 // 组件实现
 // ============================================================
@@ -60,10 +99,10 @@ export function ShapePreview({
     return (
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <rect
-          x="2"
-          y="2"
-          width={size - 4}
-          height={size - 4}
+          x={PREVIEW_PAD}
+          y={PREVIEW_PAD}
+          width={size - PREVIEW_PAD * 2}
+          height={size - PREVIEW_PAD * 2}
           fill={fill}
           stroke={color}
           strokeWidth="1.5"
@@ -72,7 +111,53 @@ export function ShapePreview({
     );
   }
 
-  // 使用 size 作为宽高生成路径（path-generators 接收 width/height）
+  // 无边框形状（如 text）：渲染文本占位
+  if (BORDERLESS_SHAPES.has(shape)) {
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <text
+          x={size / 2}
+          y={size / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill={color}
+          fontSize={size * 0.6}
+          fontFamily="serif"
+          fontStyle="italic"
+        >
+          T
+        </text>
+      </svg>
+    );
+  }
+
+  // 需要居中偏移的形状：在 viewBox 内留出内边距，形状居中绘制
+  if (CENTERED_SHAPES.has(shape)) {
+    const innerSize = size - PREVIEW_PAD * 2;
+    const pathD = shapeDef.path(innerSize, innerSize);
+    const decorations = shapeDef.decorations?.(innerSize, innerSize) ?? [];
+
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <g transform={`translate(${PREVIEW_PAD}, ${PREVIEW_PAD})`}>
+          <path
+            d={pathD}
+            fill={fill}
+            stroke={color}
+            strokeWidth="1.5"
+            fillRule={shapeDef.evenodd ? 'evenodd' : 'nonzero'}
+          />
+          {decorations.map((deco, i) => {
+            const key = `deco-${i}`;
+            const Tag = deco.tag;
+            return <Tag key={key} {...deco.attrs} />;
+          })}
+        </g>
+      </svg>
+    );
+  }
+
+  // 矩形类形状：直接使用 size 生成路径（与之前行为一致）
   const pathD = shapeDef.path(size, size);
   const decorations = shapeDef.decorations?.(size, size) ?? [];
 

@@ -1,0 +1,205 @@
+{
+  "canvas": {
+    "diagramType": "flowchart",
+    "nodes": [
+      {
+        "id": "node_1782332784932_1",
+        "type": "default",
+        "position": {
+          "x": -223.03028726559936,
+          "y": 127.21588638488046
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rect",
+          "_sourceLine": 2
+        },
+        "width": 108,
+        "height": 48,
+        "measured": {
+          "width": 108,
+          "height": 48
+        },
+        "selected": false,
+        "dragging": true
+      },
+      {
+        "id": "node_1782332785961_2",
+        "type": "default",
+        "position": {
+          "x": -68.07120578535148,
+          "y": 59.07101833484627
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rounded",
+          "_sourceLine": 3
+        },
+        "width": 108,
+        "height": 48,
+        "measured": {
+          "width": 108,
+          "height": 48
+        },
+        "selected": false,
+        "dragging": true
+      },
+      {
+        "id": "node_1782332795838_3",
+        "type": "default",
+        "position": {
+          "x": 185.0255936456784,
+          "y": 117.54559535752071
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rect",
+          "_sourceLine": 6
+        },
+        "width": 108,
+        "height": 48,
+        "measured": {
+          "width": 108,
+          "height": 48
+        },
+        "selected": false,
+        "dragging": true
+      },
+      {
+        "id": "node_1782332797080_4",
+        "type": "default",
+        "position": {
+          "x": 427.45173688633446,
+          "y": -28.84618153801976
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rounded",
+          "_sourceLine": 7
+        },
+        "width": 108,
+        "height": 48,
+        "measured": {
+          "width": 108,
+          "height": 48
+        },
+        "selected": true,
+        "dragging": true
+      },
+      {
+        "id": "node_1782332798120_5",
+        "type": "default",
+        "position": {
+          "x": 629.287486700224,
+          "y": 263.9741902085097
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rect",
+          "_sourceLine": 8
+        },
+        "width": 108,
+        "height": 48,
+        "measured": {
+          "width": 108,
+          "height": 48
+        },
+        "selected": false,
+        "dragging": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "Lnode_1782332784932_1node_1782332785961_20",
+        "source": "node_1782332784932_1",
+        "target": "node_1782332785961_2",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 4,
+          "sourcePosition": "right",
+          "targetPosition": "left"
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "Lnode_1782332785961_2node_1782332784932_10",
+        "source": "node_1782332785961_2",
+        "target": "node_1782332784932_1",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 5,
+          "isBackEdge": true,
+          "sourcePosition": "top",
+          "targetPosition": "top"
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "Lnode_1782332795838_3node_1782332798120_50",
+        "source": "node_1782332795838_3",
+        "target": "node_1782332798120_5",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 9
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "Lnode_1782332798120_5node_1782332797080_40",
+        "source": "node_1782332798120_5",
+        "target": "node_1782332797080_4",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 10,
+          "sourcePosition": "top",
+          "targetPosition": "top",
+          "isBackEdge": true
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      },
+      {
+        "id": "Lnode_1782332797080_4node_1782332795838_30",
+        "source": "node_1782332797080_4",
+        "target": "node_1782332795838_3",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 11
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      }
+    ],
+    "direction": "TB",
+    "rawCode": "flowchart TB\n\nnode_1782332784932_1[新节点]\nnode_1782332785961_2(新节点)\nnode_1782332784932_1 --> node_1782332785961_2\nnode_1782332785961_2 --> node_1782332784932_1\nnode_1782332795838_3[新节点]\nnode_1782332797080_4(新节点)\nnode_1782332798120_5[新节点]\nnode_1782332795838_3 --> node_1782332798120_5\nnode_1782332798120_5 --> node_1782332797080_4\nnode_1782332797080_4 --> node_1782332795838_3",
+    "needsLayout": false
+  },
+  "consumed": {
+    "consumed": false,
+    "lastConsumedAt": null,
+    "canvasSource": "user"
+  },
+  "viewport": {
+    "x": -42.79900509203861,
+    "y": 285.6207514514487,
+    "zoom": 0.9588083175053923
+  }
+}

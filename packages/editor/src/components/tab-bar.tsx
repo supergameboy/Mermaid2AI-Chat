@@ -149,23 +149,27 @@ export function TabBar(props: TabBarProps) {
   const dragSourceId = useRef<string | null>(null);
   // 重命名 input 引用：useEffect 接管焦点管理，比重渲染时的 autoFocus 更可靠
   const editInputRef = useRef<HTMLInputElement>(null);
+  // 折叠状态是否已初始化：用于区分「未初始化」和「用户已全部展开」
+  const hasInitializedRef = useRef(false);
 
   // memoize groups：groupViewsBySession 每次调用都返回新数组/对象，避免 useEffect 依赖变化导致无限循环
   const groups = useMemo(() => groupViewsBySession(views), [views]);
 
   // 初始化折叠状态：历史会话默认折叠（仅最新会话和手动组展开）
+  // 只初始化一次；用户手动展开/折叠后不再重置，避免点击标签时把后面会话折叠回去
   useEffect(() => {
-    setCollapsedGroups((prev) => {
-      if (prev.size > 0) return prev; // 已初始化
-      const collapsed = new Set<string>();
-      for (const group of groups) {
-        // 历史会话（非最新 AI 会话）默认折叠
-        if (group.key !== MANUAL_KEY && group.key !== UNGROUPED_KEY && !group.isLatest) {
-          collapsed.add(group.key);
-        }
+    if (hasInitializedRef.current) return;
+    if (groups.length === 0) return;
+
+    const collapsed = new Set<string>();
+    for (const group of groups) {
+      // 历史会话（非最新 AI 会话）默认折叠
+      if (group.key !== MANUAL_KEY && group.key !== UNGROUPED_KEY && !group.isLatest) {
+        collapsed.add(group.key);
       }
-      return collapsed;
-    });
+    }
+    setCollapsedGroups(collapsed);
+    hasInitializedRef.current = true;
   }, [groups]);
 
   // 进入编辑态时聚焦 input 并全选文本
@@ -178,6 +182,8 @@ export function TabBar(props: TabBarProps) {
   }, [editingViewId]);
 
   const toggleGroup = useCallback((key: string) => {
+    // 用户手动操作后，锁定折叠状态，不再受默认初始化逻辑影响
+    hasInitializedRef.current = true;
     setCollapsedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(key)) {

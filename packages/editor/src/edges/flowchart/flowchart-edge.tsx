@@ -169,16 +169,10 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
     let effectiveTargetX = targetX;
     let effectiveTargetY = targetY;
 
-    if (hasLayoutPosition && sourceNode && targetNode) {
-      // 使用布局阶段计算的方向，并重新计算对应边中心点坐标，确保 Position 与坐标一致
+    if (hasLayoutPosition) {
+      // 使用布局阶段计算的几何正确连接方向（回路边）
       effectiveSourcePosition = parsePosition(layoutSourcePosition);
       effectiveTargetPosition = parsePosition(layoutTargetPosition);
-      const sourceConnection = getConnectionPoint(sourceNode, effectiveSourcePosition);
-      const targetConnection = getConnectionPoint(targetNode, effectiveTargetPosition);
-      effectiveSourceX = sourceConnection.x;
-      effectiveSourceY = sourceConnection.y;
-      effectiveTargetX = targetConnection.x;
-      effectiveTargetY = targetConnection.y;
     } else {
       // 双向边检测：A→B 和 B→A 同时存在时，翻转 id 较大边的 Position
       // 但如果反向边已被布局阶段标记为回路边并指定侧面绕行方向，
@@ -193,6 +187,32 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
       if (reverseEdge && !reverseHasLayoutPosition && id > reverseEdge.id) {
         effectiveSourcePosition = flipPosition(sourcePosition);
         effectiveTargetPosition = flipPosition(targetPosition);
+      }
+    }
+
+    // 用 useInternalNode 拿到的实际节点尺寸覆盖 React Flow 基于 Handle 的默认连接点。
+    // 策略：
+    //   - 普通边：从源节点边界、朝向目标中心出射；从目标边界、朝向源中心入射。
+    //   - 回路边：布局阶段已指定连接方向，使用该方向上的边界中点。
+    if (sourceNode && targetNode) {
+      if (hasLayoutPosition) {
+        const sourceConnection = getBoundaryPointByPosition(sourceNode, effectiveSourcePosition);
+        const targetConnection = getBoundaryPointByPosition(targetNode, effectiveTargetPosition);
+        effectiveSourceX = sourceConnection.x;
+        effectiveSourceY = sourceConnection.y;
+        effectiveTargetX = targetConnection.x;
+        effectiveTargetY = targetConnection.y;
+      } else {
+        const sourceCenter = getNodeCenter(sourceNode);
+        const targetCenter = getNodeCenter(targetNode);
+        const sourceConnection = getBoundaryConnectionPoint(sourceNode, targetCenter);
+        const targetConnection = getBoundaryConnectionPoint(targetNode, sourceCenter);
+        effectiveSourcePosition = sourceConnection.position;
+        effectiveTargetPosition = targetConnection.position;
+        effectiveSourceX = sourceConnection.x;
+        effectiveSourceY = sourceConnection.y;
+        effectiveTargetX = targetConnection.x;
+        effectiveTargetY = targetConnection.y;
       }
     }
 
@@ -368,16 +388,62 @@ function parsePosition(pos: string): Position {
   }
 }
 
+/** 计算节点几何中心（绝对坐标） */
+function getNodeCenter(node: InternalNode): { x: number; y: number } {
+  const nodeX = node.internals.positionAbsolute.x;
+  const nodeY = node.internals.positionAbsolute.y;
+  const width = node.measured.width ?? 0;
+  const height = node.measured.height ?? 0;
+
+  return { x: nodeX + width / 2, y: nodeY + height / 2 };
+}
+
 /**
- * 根据节点和连接方向计算边中心点坐标
+ * 计算节点边界上、沿指定方向的连接点
  *
- * 与 React Flow 默认连接点计算一致：
- * - Top: 顶边中点
- * - Bottom: 底边中点
- * - Left: 左边中点
- * - Right: 右边中点
+ * 从节点中心向 `towards` 点发出射线，返回射线与节点包围盒的交点，
+ * 以及该边界对应的 Position（用于 Bezier/SmoothStep 控制方向）。
  */
-function getConnectionPoint(
+function getBoundaryConnectionPoint(
+  node: InternalNode,
+  towards: { x: number; y: number },
+): { x: number; y: number; position: Position } {
+  const center = getNodeCenter(node);
+  const nodeX = node.internals.positionAbsolute.x;
+  const nodeY = node.internals.positionAbsolute.y;
+  const width = node.measured.width ?? 0;
+  const height = node.measured.height ?? 0;
+
+  const dx = towards.x - center.x;
+  const dy = towards.y - center.y;
+
+  if (dx === 0 && dy === 0) {
+    return { x: center.x, y: nodeY + height, position: Position.Bottom };
+  }
+
+  const halfWidth = width / 2;
+  const halfHeight = height / 2;
+  const tx = dx > 0 ? halfWidth / dx : dx < 0 ? -halfWidth / dx : Infinity;
+  const ty = dy > 0 ? halfHeight / dy : dy < 0 ? -halfHeight / dy : Infinity;
+  const t = Math.min(tx, ty);
+
+  const position = t === tx
+    ? (dx > 0 ? Position.Right : Position.Left)
+    : (dy > 0 ? Position.Bottom : Position.Top);
+
+  return {
+    x: center.x + dx * t,
+    y: center.y + dy * t,
+    position,
+  };
+}
+
+/**
+ * 计算节点边界上、固定方向的连接点
+ *
+ * 用于回路边：布局阶段已决定连接方向，直接取该方向上的边界中点。
+ */
+function getBoundaryPointByPosition(
   node: InternalNode,
   position: Position,
 ): { x: number; y: number } {

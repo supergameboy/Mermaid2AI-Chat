@@ -31,6 +31,7 @@ import type {
 } from '@mermaid2aichat/serializer';
 import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializer';
 import type { WorkspaceRegistry } from './workspace-registry.js';
+import { createWorkspaceResolver } from './workspace-resolver.js';
 import type { EditorStoreInstance, ViewContentLoader } from './store.js';
 import { consumedReducer } from './consumed-state-machine.js';
 
@@ -45,12 +46,12 @@ class WsClientConnection {
     private wsServer: WsServer,
     private loader: ViewContentLoader
   ) {
+    // 先设置消息监听，再发送全量同步，避免 reconnect_sync 在监听就绪前到达客户端
+    this.ws.onmessage = (event: WebSocket.MessageEvent) => {
+      void this.handleMessage(event.data as Buffer);
+    };
     // 发送全量同步
     this.sendReconnectSync();
-    // 监听消息
-    this.ws.on('message', (data: Buffer) => {
-      void this.handleMessage(data);
-    });
     // 注意：不通过 Store 订阅自动广播，广播由 WsServer 显式调用
   }
 
@@ -277,14 +278,18 @@ export class WsServer {
   private async handleConnection(ws: WebSocket, req: import('http').IncomingMessage): Promise<void> {
     // 从 URL query 解析 workspaceRoot（严格校验，无 fallback）
     const url = new URL(req.url ?? '', 'http://localhost');
-    const workspaceRoot = url.searchParams.get('workspaceRoot');
+    const rawWorkspaceRoot = url.searchParams.get('workspaceRoot');
 
-    if (!workspaceRoot) {
+    if (!rawWorkspaceRoot) {
       ws.close(4000, 'Missing workspaceRoot parameter');
       return;
     }
 
     try {
+      // 归一化工作区根目录：消除大小写、斜杠差异，保证 c:/... 与 c:\... 指向同一工作区
+      const resolver = createWorkspaceResolver(rawWorkspaceRoot);
+      const workspaceRoot = resolver.getWorkspaceRoot();
+
       // 获取或创建工作区上下文
       const { store, persistence } = await this.registry.getOrCreate(workspaceRoot);
 
@@ -305,7 +310,7 @@ export class WsServer {
       // 创建客户端连接
       const client = new WsClientConnection(ws, store, workspaceRoot, this, loader);
 
-      // 加入工作区客户端集合
+      // 加入工作区客户端集合（使用归一化后的 workspaceRoot 作为 key）
       let clients = this.workspaceClients.get(workspaceRoot);
       if (!clients) {
         clients = new Set();
@@ -443,7 +448,11 @@ export class WsServer {
 
   /** 广播给指定工作区所有客户端（可选排除发送方） */
   private broadcastToWorkspace(workspaceRoot: string, message: WsServerMessage, excludeClient?: WsClientConnection): void {
-    const clients = this.workspaceClients.get(workspaceRoot);
+    // 通过 registry 归一化 workspaceRoot，兼容 MCP 参数与 WS query 的格式差异
+    const ctx = this.registry.get(workspaceRoot);
+    if (!ctx) return;
+
+    const clients = this.workspaceClients.get(ctx.resolver.getWorkspaceRoot());
     if (!clients) return;
 
     const data = JSON.stringify(message);

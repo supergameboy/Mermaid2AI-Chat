@@ -173,7 +173,7 @@ export function registerGetInputTool(
                 nodeCount: activeCanvas.nodes.length,
                 edgeCount: activeCanvas.edges.length,
                 direction: activeCanvas.direction,
-                canvasSource: 'user',
+                canvasSource: consumedState.canvasSource,
               }),
             }],
           };
@@ -212,16 +212,18 @@ export function registerGetInputTool(
             };
           }
 
+          // AI 生成内容但未消费：提示用户先编辑
           if (content.consumed.canvasSource === 'ai') {
             return {
               content: [{
                 type: 'text' as const,
                 text: JSON.stringify({
                   status: 'ai_content',
-                  message: `视图 ${viewSummary.title ?? viewId} 内容为AI生成`,
+                  message: `视图 ${viewSummary.title ?? viewId} 内容为AI生成，如需分析请先编辑`,
                   viewId: targetViewId,
                   title: viewSummary.title,
                   lastConsumedAt: content.consumed.lastConsumedAt,
+                  canvasSource: 'ai',
                 }),
               }],
             };
@@ -243,7 +245,7 @@ export function registerGetInputTool(
                 nodeCount: graphCanvas?.nodes.length ?? 0,
                 edgeCount: graphCanvas?.edges.length ?? 0,
                 direction: graphCanvas?.direction,
-                canvasSource: 'user',
+                canvasSource: content.consumed.canvasSource,
                 note: '读取非活动视图，未标记已消费',
               }),
             }],

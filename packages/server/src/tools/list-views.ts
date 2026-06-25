@@ -5,8 +5,17 @@
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import type { ViewSummary } from '@mermaid2aichat/serializer';
 import type { WorkspaceRegistry } from '../workspace-registry.js';
 import { resolveWorkspaceRoot, type RequestInfoLike } from './workspace-root.js';
+
+/** 格式化视图标题（无标题时生成默认标题，与 TabBar 保持一致） */
+function formatViewTitle(view: ViewSummary): string {
+  if (view.title) return view.title;
+  const date = new Date(view.createdAt);
+  const timeStr = `${date.getMonth() + 1}-${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return view.source === 'ai' ? `AI输出 ${timeStr}` : `新建视图 ${timeStr}`;
+}
 
 export function registerListViewsTool(
   server: McpServer,
@@ -39,6 +48,8 @@ export function registerListViewsTool(
             views: views.map((v) => ({
               id: v.id,
               title: v.title,
+              displayTitle: formatViewTitle(v),
+              diagramType: v.diagramType,
               createdAt: v.createdAt,
               updatedAt: v.updatedAt,
               sessionId: v.sessionId,

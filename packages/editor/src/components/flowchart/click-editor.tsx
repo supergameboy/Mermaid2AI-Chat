@@ -72,12 +72,12 @@ export const ClickEditor = memo(function ClickEditor({
   };
 
   return (
-    <div className="click-editor" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>交互设置</h4>
+    <div className="click-editor" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <h4 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>交互设置</h4>
 
       {/* href 链接 */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>超链接 (href)</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>超链接 (href)</span>
         <input
           type="text"
           placeholder="https://example.com"
@@ -85,7 +85,7 @@ export const ClickEditor = memo(function ClickEditor({
           onChange={(e) => setLink(e.target.value)}
           style={inputStyle}
         />
-        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: 'var(--text-xs)' }}>
           <span>打开方式:</span>
           <select
             value={linkTarget}
@@ -104,8 +104,8 @@ export const ClickEditor = memo(function ClickEditor({
       </div>
 
       {/* Tooltip */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>提示文本 (tooltip)</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>提示文本 (tooltip)</span>
         <input
           type="text"
           placeholder="鼠标悬停提示"
@@ -119,8 +119,8 @@ export const ClickEditor = memo(function ClickEditor({
       </div>
 
       {/* Callback */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>回调函数 (call)</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>回调函数 (call)</span>
         <input
           type="text"
           placeholder="callbackFunctionName"
@@ -138,13 +138,13 @@ export const ClickEditor = memo(function ClickEditor({
         <button
           onClick={() => onClear(nodeId)}
           style={{
-            padding: '4px 12px',
-            border: '1px solid #ff4d4f',
-            borderRadius: '4px',
-            backgroundColor: '#fff',
-            color: '#ff4d4f',
+            padding: 'var(--space-2) var(--space-4)',
+            border: '1px solid var(--color-destructive)',
+            borderRadius: 'var(--radius-sm)',
+            backgroundColor: 'var(--color-bg)',
+            color: 'var(--color-destructive)',
             cursor: 'pointer',
-            fontSize: '13px',
+            fontSize: 'var(--text-sm)',
           }}
         >
           清除所有交互
@@ -159,20 +159,20 @@ export const ClickEditor = memo(function ClickEditor({
 // ============================================================
 
 const inputStyle: React.CSSProperties = {
-  padding: '4px 8px',
-  border: '1px solid #d9d9d9',
-  borderRadius: '4px',
-  fontSize: '13px',
+  padding: 'var(--space-2) var(--space-3)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius-sm)',
+  fontSize: 'var(--text-sm)',
 };
 
 function btnStyle(enabled: string): React.CSSProperties {
   return {
-    padding: '4px 12px',
-    border: '1px solid #1890ff',
-    borderRadius: '4px',
-    backgroundColor: enabled ? '#1890ff' : '#fff',
-    color: enabled ? '#fff' : '#999',
+    padding: 'var(--space-2) var(--space-4)',
+    border: '1px solid var(--color-info)',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: enabled ? 'var(--color-info)' : 'var(--color-bg)',
+    color: enabled ? 'var(--color-bg)' : 'var(--color-text-muted)',
     cursor: enabled ? 'pointer' : 'not-allowed',
-    fontSize: '13px',
+    fontSize: 'var(--text-sm)',
   };
 }

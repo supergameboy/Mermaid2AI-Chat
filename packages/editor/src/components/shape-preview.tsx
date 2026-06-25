@@ -39,8 +39,8 @@ export interface ShapePreviewProps {
 // ============================================================
 
 const DEFAULT_SIZE = 32;
-const DEFAULT_COLOR = '#333333';
-const DEFAULT_FILL = '#ffffff';
+const DEFAULT_COLOR = '';
+const DEFAULT_FILL = '';
 
 /** 小尺寸预览的内边距（避免 stroke 被裁切） */
 const PREVIEW_PAD = 2;
@@ -103,8 +103,8 @@ export function ShapePreview({
           y={PREVIEW_PAD}
           width={size - PREVIEW_PAD * 2}
           height={size - PREVIEW_PAD * 2}
-          fill={fill}
-          stroke={color}
+          {...(fill ? { fill } : {})}
+          {...(color ? { stroke: color } : {})}
           strokeWidth="1.5"
         />
       </svg>
@@ -120,7 +120,7 @@ export function ShapePreview({
           y={size / 2}
           textAnchor="middle"
           dominantBaseline="central"
-          fill={color}
+          {...(color ? { fill: color } : {})}
           fontSize={size * 0.6}
           fontFamily="serif"
           fontStyle="italic"
@@ -142,8 +142,8 @@ export function ShapePreview({
         <g transform={`translate(${PREVIEW_PAD}, ${PREVIEW_PAD})`}>
           <path
             d={pathD}
-            fill={fill}
-            stroke={color}
+            {...(fill ? { fill } : {})}
+            {...(color ? { stroke: color } : {})}
             strokeWidth="1.5"
             fillRule={shapeDef.evenodd ? 'evenodd' : 'nonzero'}
           />
@@ -165,8 +165,8 @@ export function ShapePreview({
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
       <path
         d={pathD}
-        fill={fill}
-        stroke={color}
+        {...(fill ? { fill } : {})}
+        {...(color ? { stroke: color } : {})}
         strokeWidth="1.5"
         fillRule={shapeDef.evenodd ? 'evenodd' : 'nonzero'}
       />

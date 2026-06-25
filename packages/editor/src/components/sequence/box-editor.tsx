@@ -64,7 +64,7 @@ export const BoxEditor = memo(function BoxEditor({
       {/* 参与者多选 */}
       <div className="panel-label">
         包含参与者
-        <div className="panel-checkbox-group" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+        <div className="panel-checkbox-group" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
           {participants.map((p) => (
             <label key={p.id} className="panel-checkbox-row">
               <input
@@ -76,7 +76,7 @@ export const BoxEditor = memo(function BoxEditor({
             </label>
           ))}
           {participants.length === 0 && (
-            <span style={{ color: '#999', fontSize: 12 }}>无可用参与者</span>
+            <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}>无可用参与者</span>
           )}
         </div>
       </div>

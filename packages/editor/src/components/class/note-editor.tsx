@@ -59,13 +59,13 @@ export const NoteEditor = memo(function NoteEditor({
         className="panel-reset-btn"
         onClick={handleCreate}
         disabled={classes.length === 0}
-        style={{ marginBottom: '8px' }}
+        style={{ marginBottom: 'var(--space-2)' }}
       >
         添加注释
       </button>
 
       {classes.length === 0 && (
-        <span style={{ fontSize: 12, color: '#999' }}>（需要先创建类节点）</span>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>（需要先创建类节点）</span>
       )}
 
       {/* 注释列表 */}
@@ -73,7 +73,7 @@ export const NoteEditor = memo(function NoteEditor({
         <div
           key={index}
           className="panel-member"
-          style={{ border: '1px solid #e8e8e8', padding: '8px', marginBottom: '8px', borderRadius: '4px' }}
+          style={{ border: '1px solid var(--color-border-hover)', padding: 'var(--space-2)', marginBottom: 'var(--space-2)', borderRadius: 'var(--radius-sm)' }}
         >
           {/* 关联类 */}
           <label className="panel-label">
@@ -124,7 +124,7 @@ export const NoteEditor = memo(function NoteEditor({
             type="button"
             className="panel-reset-btn"
             onClick={() => onDelete(index)}
-            style={{ color: '#ff4d4f', borderColor: '#ff4d4f' }}
+            style={{ color: 'var(--color-destructive)', borderColor: 'var(--color-destructive)' }}
           >
             删除注释
           </button>

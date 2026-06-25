@@ -64,4 +64,8 @@ export interface CanvasProps {
    * 外部负责弹窗确认 + 构造新类型 CanvasState + 发送到服务端
    */
   onDiagramTypeChange?: (newType: DiagramType) => void;
+  /** 当前是否为暗色模式 */
+  darkMode?: boolean;
+  /** 切换暗色模式回调 */
+  onDarkModeToggle?: () => void;
 }

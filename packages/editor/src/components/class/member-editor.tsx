@@ -77,9 +77,9 @@ export const MemberEditor = memo(function MemberEditor({
       <div className="panel-section-title">类成员</div>
 
       {members.map((member, index) => (
-        <div key={index} className="panel-member" style={{ border: '1px solid #e8e8e8', padding: '8px', marginBottom: '8px', borderRadius: '4px' }}>
+        <div key={index} className="panel-member" style={{ border: '1px solid var(--color-border-hover)', padding: 'var(--space-2)', marginBottom: 'var(--space-2)', borderRadius: 'var(--radius-sm)' }}>
           {/* 成员类型标签 */}
-          <div style={{ fontSize: 12, color: '#666', marginBottom: '4px' }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-1)' }}>
             {member.isMethod ? '方法' : '属性'}
           </div>
 
@@ -176,7 +176,7 @@ export const MemberEditor = memo(function MemberEditor({
             type="button"
             className="panel-reset-btn"
             onClick={() => removeMember(index)}
-            style={{ marginTop: '4px' }}
+            style={{ marginTop: 'var(--space-1)' }}
           >
             删除{member.isMethod ? '方法' : '属性'}
           </button>
@@ -184,7 +184,7 @@ export const MemberEditor = memo(function MemberEditor({
       ))}
 
       {/* 添加按钮 */}
-      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
         <button type="button" className="panel-reset-btn" onClick={addAttribute}>
           添加属性
         </button>

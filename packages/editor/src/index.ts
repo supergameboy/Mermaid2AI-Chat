@@ -22,6 +22,7 @@ export { InlineEditor } from './components/inline-editor.js';
 export { CodeEditor } from './components/code-editor.js';
 export { TabBar } from './components/tab-bar.js';
 export { TypeSwitchDialog } from './components/type-switch-dialog.js';
+export { ToastContainer } from './components/toast.js';
 
 // 节点/边组件导出
 export { getNodeTypes } from './nodes/index.js';

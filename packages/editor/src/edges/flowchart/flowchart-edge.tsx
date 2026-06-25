@@ -1,23 +1,16 @@
 /**
- * flowchart 边组件 — 根据 MermaidEdgeStyle 渲染对应线型 + 端点 marker
+ * flowchart 边组件 — A* 正交栅格路由 + 贝塞尔回退
  *
- * 单一职责：根据 edgeStyle 从 EDGE_STYLE_CONFIG 获取线型和 marker 配置，渲染 BaseEdge
+ * 单一职责：
+ *   1. 自环边 → React Flow 内置自环渲染
+ *   2. 非自环边 → A* 栅格路径规划绕开中间节点
+ *   3. A* 失败 → 回退 Bezier/SmoothStep/Straight 直连
  *
  * 数据流:
- *   MermaidEdgeData.edgeStyle → EDGE_STYLE_CONFIG → stroke/strokeWidth/dasharray + marker
- *   MermaidEdgeData.interpolate → 曲线类型 → React Flow path 生成函数
- *   MermaidEdgeData.animate → 边动画（dasharray 流动）
- *     → React Flow BaseEdge + EdgeLabelRenderer
- *
- * 支持的 16 种边样式（对齐 flow.jison link 规则 + destructLink 逻辑）:
- *   - 实线: line/arrow/cross/circle
- *   - 粗实线: thick-line/thick-arrow/thick-cross/thick-circle
- *   - 虚线: dotted/dotted-arrow/dotted-cross/dotted-circle
- *   - 双端: bidirectional-arrow/bidirectional-cross/bidirectional-circle
- *   - 特殊: invisible（不可见线，仅布局占位）
- *
- * 支持的 13 种曲线类型（对齐官方 edges.js interpolate）:
- *   basis/cardinal/step/stepAfter/stepBefore/monotoneX/monotoneY/natural/linear/bumpX/bumpY/catmullRom/rounded
+ *   allNodes（useReactFlow）→ 收集障碍物包围盒（排除端点）
+ *     → routeEdge(sourcePoint, targetPoint, obstacles)
+ *     → 成功: 正交路由 SVG path + label point
+ *     → 失败: getCurvePath(interpolate) 贝塞尔回退
  */
 import { memo, useMemo } from 'react';
 import {
@@ -34,6 +27,7 @@ import {
 } from '@xyflow/react';
 import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
+import { routeEdge } from '../routing/index.js';
 
 // ============================================================
 // 类型
@@ -64,17 +58,9 @@ const SELECTED_STROKE_COLOR = '#1890ff';
 const DEFAULT_FONT_SIZE = 12;
 
 // ============================================================
-// 曲线类型 → React Flow path 生成函数映射
+// 曲线类型 → React Flow path 生成函数映射（回退用）
 // ============================================================
 
-/**
- * 根据曲线类型选择 React Flow path 生成函数
- *
- * 官方 Mermaid 使用 d3-shape 生成 13 种曲线，这里映射到 React Flow 内置的 3 种 path 生成函数:
- *   - getBezierPath: basis/cardinal/monotoneX/monotoneY/natural/bumpX/bumpY/catmullRom（曲线类）
- *   - getSmoothStepPath: step/stepAfter/stepBefore/rounded（阶梯类）
- *   - getStraightPath: linear（直线）
- */
 function getCurvePath(
   curveType: string | undefined,
   params: {
@@ -87,18 +73,13 @@ function getCurvePath(
   },
 ): [path: string, labelX: number, labelY: number, offsetX: number, offsetY: number] {
   switch (curveType) {
-    // 阶梯类曲线
     case 'step':
     case 'stepAfter':
     case 'stepBefore':
     case 'rounded':
       return getSmoothStepPath(params);
-
-    // 直线
     case 'linear':
       return getStraightPath(params);
-
-    // 曲线类（默认用 Bezier 近似）
     case 'basis':
     case 'cardinal':
     case 'monotoneX':
@@ -116,14 +97,6 @@ function getCurvePath(
 // 边组件
 // ============================================================
 
-/**
- * flowchart 边组件
- *
- * 根据 edgeStyle 主动计算 marker 和线型，覆盖外部传入值，
- * 确保 16 种边样式视觉正确。
- * 根据 interpolate 选择曲线类型，支持 13 种曲线。
- * 根据 animate 添加边动画（dasharray 流动）。
- */
 export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   id,
   source,
@@ -141,139 +114,62 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const edgeStyle: MermaidEdgeStyle = edgeData?.edgeStyle ?? 'arrow';
   const config = getEdgeStyleConfig(edgeStyle);
 
-  // 并行边偏移 — 避免多条边从同一源/到同一目标时形成8字形交叉
-  // 注意：hook 必须在 early return 之前调用（Rules of Hooks）
-  const { getEdges } = useReactFlow();
+  const { getNodes } = useReactFlow();
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
 
-  const {
-    adjustedSourceX,
-    adjustedSourceY,
-    adjustedTargetX,
-    adjustedTargetY,
-    finalSourcePosition,
-    finalTargetPosition,
-  } = useMemo(() => {
-    const allEdges = getEdges();
+  // 边界连接点计算 + A* 路由
+  const edgeResult = useMemo(() => {
+    // 自环边：走 React Flow 内置自环渲染，跳过 A*
+    if (source === target) return null;
 
-    // 优先使用布局阶段计算的几何正确连接方向（回路边）
-    const layoutSourcePosition = readField<string>(edgeData, 'sourcePosition');
-    const layoutTargetPosition = readField<string>(edgeData, 'targetPosition');
-    const hasLayoutPosition = layoutSourcePosition !== undefined && layoutTargetPosition !== undefined;
+    if (!sourceNode || !targetNode) return null;
 
-    let effectiveSourcePosition: Position = sourcePosition;
-    let effectiveTargetPosition: Position = targetPosition;
-    let effectiveSourceX = sourceX;
-    let effectiveSourceY = sourceY;
-    let effectiveTargetX = targetX;
-    let effectiveTargetY = targetY;
+    // 动态计算边界连接点（射线求交，自动选最近方向）
+    const sourceCenter = getNodeCenter(sourceNode);
+    const targetCenter = getNodeCenter(targetNode);
+    const sourceConn = getBoundaryConnectionPoint(sourceNode, targetCenter);
+    const targetConn = getBoundaryConnectionPoint(targetNode, sourceCenter);
 
-    if (hasLayoutPosition) {
-      // 使用布局阶段计算的几何正确连接方向（回路边）
-      effectiveSourcePosition = parsePosition(layoutSourcePosition);
-      effectiveTargetPosition = parsePosition(layoutTargetPosition);
-    } else {
-      // 双向边检测：A→B 和 B→A 同时存在时，翻转 id 较大边的 Position
-      // 但如果反向边已被布局阶段标记为回路边并指定侧面绕行方向，
-      // 则当前正向边保持默认方向，避免与回路边形成 8 字交叉
-      const reverseEdge = allEdges.find(e =>
-        e.id !== id && e.source === target && e.target === source
-      );
-      const reverseHasLayoutPosition =
-        reverseEdge !== undefined &&
-        readField<string>(reverseEdge.data, 'sourcePosition') !== undefined &&
-        readField<string>(reverseEdge.data, 'targetPosition') !== undefined;
-      if (reverseEdge && !reverseHasLayoutPosition && id > reverseEdge.id) {
-        effectiveSourcePosition = flipPosition(sourcePosition);
-        effectiveTargetPosition = flipPosition(targetPosition);
-      }
+    // 收集障碍物节点包围盒（排除 source/target）
+    const allNodes = getNodes();
+    const obstacles = allNodes
+      .filter((n) => n.id !== source && n.id !== target)
+      .map((n) => ({
+        x: n.position.x,
+        y: n.position.y,
+        width: n.measured?.width ?? n.width ?? 0,
+        height: n.measured?.height ?? n.height ?? 0,
+      }));
+
+    // A* 路径规划
+    const route = routeEdge(
+      { x: sourceConn.x, y: sourceConn.y },
+      { x: targetConn.x, y: targetConn.y },
+      obstacles,
+    );
+
+    if (route) {
+      // A* 成功：使用正交路由路径
+      return {
+        type: 'routed' as const,
+        path: route.svgPath,
+        labelX: route.labelX,
+        labelY: route.labelY,
+      };
     }
 
-    // 用 useInternalNode 拿到的实际节点尺寸覆盖 React Flow 基于 Handle 的默认连接点。
-    // 策略：
-    //   - 普通边：从源节点边界、朝向目标中心出射；从目标边界、朝向源中心入射。
-    //   - 回路边：布局阶段已指定连接方向，使用该方向上的边界中点。
-    if (sourceNode && targetNode) {
-      if (hasLayoutPosition) {
-        const sourceConnection = getBoundaryPointByPosition(sourceNode, effectiveSourcePosition);
-        const targetConnection = getBoundaryPointByPosition(targetNode, effectiveTargetPosition);
-        effectiveSourceX = sourceConnection.x;
-        effectiveSourceY = sourceConnection.y;
-        effectiveTargetX = targetConnection.x;
-        effectiveTargetY = targetConnection.y;
-      } else {
-        const sourceCenter = getNodeCenter(sourceNode);
-        const targetCenter = getNodeCenter(targetNode);
-        const sourceConnection = getBoundaryConnectionPoint(sourceNode, targetCenter);
-        const targetConnection = getBoundaryConnectionPoint(targetNode, sourceCenter);
-        effectiveSourcePosition = sourceConnection.position;
-        effectiveTargetPosition = targetConnection.position;
-        effectiveSourceX = sourceConnection.x;
-        effectiveSourceY = sourceConnection.y;
-        effectiveTargetX = targetConnection.x;
-        effectiveTargetY = targetConnection.y;
-      }
-    }
-
-    // 同源边：共享相同 source 的边，按 (target, id) 排序确保确定性
-    const sameSourceEdges = allEdges
-      .filter(e => e.source === source)
-      .sort((a, b) => a.target.localeCompare(b.target) || a.id.localeCompare(b.id));
-
-    // 同目标边：共享相同 target 的边，按 (source, id) 排序确保确定性
-    const sameTargetEdges = allEdges
-      .filter(e => e.target === target)
-      .sort((a, b) => a.source.localeCompare(b.source) || a.id.localeCompare(b.id));
-
-    const PARALLEL_EDGE_SPACING = 20;
-
-    // 源端偏移：在同源边中的对称偏移
-    let sourceOffset = 0;
-    if (sameSourceEdges.length > 1) {
-      const idx = sameSourceEdges.findIndex(e => e.id === id);
-      if (idx !== -1) {
-        sourceOffset = (idx - (sameSourceEdges.length - 1) / 2) * PARALLEL_EDGE_SPACING;
-      }
-    }
-
-    // 目标端偏移：在同目标边中的对称偏移
-    let targetOffset = 0;
-    if (sameTargetEdges.length > 1) {
-      const idx = sameTargetEdges.findIndex(e => e.id === id);
-      if (idx !== -1) {
-        targetOffset = (idx - (sameTargetEdges.length - 1) / 2) * PARALLEL_EDGE_SPACING;
-      }
-    }
-
-    // 根据真实连接方向应用偏移
-    const isVerticalSource = effectiveSourcePosition === Position.Top || effectiveSourcePosition === Position.Bottom;
-    const isVerticalTarget = effectiveTargetPosition === Position.Top || effectiveTargetPosition === Position.Bottom;
-
+    // A* 失败：回退 Bezier
     return {
-      adjustedSourceX: isVerticalSource ? effectiveSourceX + sourceOffset : effectiveSourceX,
-      adjustedSourceY: isVerticalSource ? effectiveSourceY : effectiveSourceY + sourceOffset,
-      adjustedTargetX: isVerticalTarget ? effectiveTargetX + targetOffset : effectiveTargetX,
-      adjustedTargetY: isVerticalTarget ? effectiveTargetY : effectiveTargetY + targetOffset,
-      finalSourcePosition: effectiveSourcePosition,
-      finalTargetPosition: effectiveTargetPosition,
+      type: 'bezier' as const,
+      sourceX: sourceConn.x,
+      sourceY: sourceConn.y,
+      sourcePosition: sourceConn.position,
+      targetX: targetConn.x,
+      targetY: targetConn.y,
+      targetPosition: targetConn.position,
     };
-  }, [
-    getEdges,
-    source,
-    target,
-    id,
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-    edgeData?.sourcePosition,
-    edgeData?.targetPosition,
-    sourceNode,
-    targetNode,
-  ]);
+  }, [getNodes, source, target, sourceNode, targetNode]);
 
   // 不可见线 — 仅布局占位，不渲染视觉元素
   if (config.stroke === 'invisible') {
@@ -281,7 +177,6 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   }
 
   // 线型样式
-  // Bug5: 优先使用 linkStyle 中定义的 stroke / stroke-width / stroke-dasharray
   const linkStyles = readField<string[]>(edgeData, 'styles');
   const parsedLinkStyle = parseLinkStyle(linkStyles);
   const strokeColor = selected
@@ -299,7 +194,6 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
     style.strokeDasharray = parsedLinkStyle.strokeDasharray || config.strokeDasharray;
   }
 
-  // 边动画（dasharray 流动）
   if (animate) {
     style.animation = 'dashdraw 0.5s linear infinite';
     if (!style.strokeDasharray) {
@@ -311,15 +205,35 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const markerEnd = toMarkerUrl(config.markerEnd);
   const markerStart = toMarkerUrl(config.markerStart);
 
-  // 路径（根据 interpolate 选择曲线类型，使用布局阶段计算的正确 Position）
-  const [edgePath, labelX, labelY] = getCurvePath(interpolate, {
-    sourceX: adjustedSourceX,
-    sourceY: adjustedSourceY,
-    sourcePosition: finalSourcePosition,
-    targetX: adjustedTargetX,
-    targetY: adjustedTargetY,
-    targetPosition: finalTargetPosition,
-  });
+  // 路径生成
+  let edgePath: string;
+  let labelX = 0;
+  let labelY = 0;
+
+  if (edgeResult && edgeResult.type === 'routed') {
+    edgePath = edgeResult.path;
+    labelX = edgeResult.labelX;
+    labelY = edgeResult.labelY;
+  } else if (edgeResult && edgeResult.type === 'bezier') {
+    [edgePath, labelX, labelY] = getCurvePath(interpolate, {
+      sourceX: edgeResult.sourceX,
+      sourceY: edgeResult.sourceY,
+      sourcePosition: edgeResult.sourcePosition,
+      targetX: edgeResult.targetX,
+      targetY: edgeResult.targetY,
+      targetPosition: edgeResult.targetPosition,
+    });
+  } else {
+    // 自环边或节点未挂载：使用 React Flow 默认坐标
+    [edgePath, labelX, labelY] = getCurvePath(interpolate, {
+      sourceX,
+      sourceY,
+      sourcePosition: sourcePosition as Position,
+      targetX,
+      targetY,
+      targetPosition: targetPosition as Position,
+    });
+  }
 
   return (
     <>
@@ -357,7 +271,6 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
 // 边类型注册
 // ============================================================
 
-/** flowchart 边类型注册表 */
 export const flowchartEdgeTypes = {
   default: FlowchartEdgeComponent,
   smoothstep: FlowchartEdgeComponent,
@@ -367,34 +280,12 @@ export const flowchartEdgeTypes = {
 // 辅助函数
 // ============================================================
 
-/** 翻转连接点方向 — 用于双向边避免8字形交叉 */
-function flipPosition(pos: Position): Position {
-  switch (pos) {
-    case Position.Top: return Position.Bottom;
-    case Position.Bottom: return Position.Top;
-    case Position.Left: return Position.Right;
-    case Position.Right: return Position.Left;
-  }
-}
-
-/** 将字符串连接方向解析为 React Flow Position 枚举 */
-function parsePosition(pos: string): Position {
-  switch (pos) {
-    case 'top': return Position.Top;
-    case 'bottom': return Position.Bottom;
-    case 'left': return Position.Left;
-    case 'right': return Position.Right;
-    default: return Position.Bottom;
-  }
-}
-
 /** 计算节点几何中心（绝对坐标） */
 function getNodeCenter(node: InternalNode): { x: number; y: number } {
   const nodeX = node.internals.positionAbsolute.x;
   const nodeY = node.internals.positionAbsolute.y;
   const width = node.measured.width ?? 0;
   const height = node.measured.height ?? 0;
-
   return { x: nodeX + width / 2, y: nodeY + height / 2 };
 }
 
@@ -431,46 +322,14 @@ function getBoundaryConnectionPoint(
     ? (dx > 0 ? Position.Right : Position.Left)
     : (dy > 0 ? Position.Bottom : Position.Top);
 
-  return {
-    x: center.x + dx * t,
-    y: center.y + dy * t,
-    position,
-  };
-}
-
-/**
- * 计算节点边界上、固定方向的连接点
- *
- * 用于回路边：布局阶段已决定连接方向，直接取该方向上的边界中点。
- */
-function getBoundaryPointByPosition(
-  node: InternalNode,
-  position: Position,
-): { x: number; y: number } {
-  const nodeX = node.internals.positionAbsolute.x;
-  const nodeY = node.internals.positionAbsolute.y;
-  const width = node.measured.width ?? 0;
-  const height = node.measured.height ?? 0;
-
-  switch (position) {
-    case Position.Top:
-      return { x: nodeX + width / 2, y: nodeY };
-    case Position.Bottom:
-      return { x: nodeX + width / 2, y: nodeY + height };
-    case Position.Left:
-      return { x: nodeX, y: nodeY + height / 2 };
-    case Position.Right:
-      return { x: nodeX + width, y: nodeY + height / 2 };
-  }
+  return { x: center.x + dx * t, y: center.y + dy * t, position };
 }
 
 /** 安全读取扩展字段 */
 function readField<T>(data: Record<string, unknown> | undefined, key: string): T | undefined {
   if (!data) return undefined;
   const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
+  if (value === undefined || value === null) return undefined;
   return value as T;
 }
 

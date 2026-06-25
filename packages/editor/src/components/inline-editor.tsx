@@ -38,15 +38,7 @@ export function InlineEditor({ value, onConfirm, onCancel }: InlineEditorProps) 
       onChange={(e) => setEditValue(e.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
-      style={{
-        width: '100%',
-        padding: '4px 8px',
-        fontSize: '14px',
-        border: '2px solid #1890ff',
-        borderRadius: '4px',
-        outline: 'none',
-        background: '#fff',
-      }}
+      style={{ width: '100%' }}
     />
   );
 }

@@ -123,12 +123,12 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
   }, {});
 
   return (
-    <div className="edge-style-editor" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>边样式</h4>
+    <div className="edge-style-editor">
+      <h4 className="editor-title">边样式</h4>
 
       {/* 边标签 */}
       <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>标签</span>
+        <span className="editor-section-label">标签</span>
         <input
           type="text"
           value={label}
@@ -136,17 +136,17 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
           onBlur={handleLabelCommit}
           onKeyDown={(e) => e.key === 'Enter' && handleLabelCommit()}
           placeholder="边标签文本"
-          style={{ padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', fontSize: '13px' }}
+          className="editor-input"
         />
       </label>
 
       {/* 箭头/线型 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>箭头/线型</span>
+        <span className="editor-section-label">箭头/线型</span>
         <select
           value={edge.data.edgeStyle}
           onChange={(e) => handleStyleChange(e.target.value as MermaidEdgeStyle)}
-          style={{ padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', fontSize: '13px' }}
+          className="editor-select"
         >
           {Object.entries(groupedStyles).map(([group, opts]) => (
             <optgroup key={group} label={group}>
@@ -160,11 +160,11 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
 
       {/* 曲线类型 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>曲线类型 (interpolate)</span>
+        <span className="editor-section-label">曲线类型 (interpolate)</span>
         <select
           value={readField<string>(edge.data, 'interpolate') ?? ''}
           onChange={(e) => handleCurveChange(e.target.value)}
-          style={{ padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', fontSize: '13px' }}
+          className="editor-select"
         >
           <option value="">默认 (Bezier)</option>
           {CURVE_OPTIONS.map((opt) => (
@@ -174,7 +174,7 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
       </div>
 
       {/* 动画 */}
-      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+      <label className="editor-checkbox-label">
         <input
           type="checkbox"
           checked={readField<boolean>(edge.data, 'animate') === true}

@@ -42,23 +42,23 @@ export function ArchitectureServicePanel({ node, groups, nodes, onChange, onDele
   const parentId = node.parentId ?? '';
 
   return (
-    <div className="arch-service-panel" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>服务属性</h3>
+    <div className="arch-service-panel" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <h3 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>服务属性</h3>
 
       {/* ID（只读） */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>ID</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>ID</span>
         <input
           type="text"
           value={node.id}
           readOnly
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4, background: '#f5f5f5' }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', background: 'var(--color-bg-muted)' }}
         />
       </label>
 
       {/* icon 选择（M0: 使用 IconPicker 替代 select） */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>Icon</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>Icon</span>
         <IconPicker
           diagramType="architecture"
           value={archIcon || null}
@@ -75,21 +75,21 @@ export function ArchitectureServicePanel({ node, groups, nodes, onChange, onDele
       </div>
 
       {/* label 编辑 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>标题</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>标题</span>
         <input
           type="text"
           value={label}
           onChange={(e) => {
             onChange({ data: { ...node.data, label: e.target.value } });
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         />
       </label>
 
       {/* 所属 group 选择 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>所属 Group</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>所属 Group</span>
         <select
           value={parentId}
           onChange={(e) => {
@@ -104,7 +104,7 @@ export function ArchitectureServicePanel({ node, groups, nodes, onChange, onDele
               onChange(rest);
             }
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         >
           <option value="">（无 group）</option>
           {groups.map((g) => {
@@ -125,13 +125,13 @@ export function ArchitectureServicePanel({ node, groups, nodes, onChange, onDele
         type="button"
         onClick={onDelete}
         style={{
-          padding: '6px 12px',
-          border: '1px solid #ff4d4f',
-          borderRadius: 4,
-          background: '#fff',
-          color: '#ff4d4f',
+          padding: '6px var(--space-4)',
+          border: '1px solid var(--color-destructive)',
+          borderRadius: 'var(--radius-sm)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-destructive)',
           cursor: 'pointer',
-          marginTop: 8,
+          marginTop: 'var(--space-2)',
         }}
       >
         删除服务

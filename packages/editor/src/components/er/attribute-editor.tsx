@@ -76,7 +76,7 @@ export const AttributeEditor = memo(function AttributeEditor({
         <div
           key={index}
           className="panel-attribute"
-          style={{ border: '1px solid #e8e8e8', padding: '8px', marginBottom: '8px', borderRadius: '4px' }}
+          style={{ border: '1px solid var(--color-border-hover)', padding: 'var(--space-2)', marginBottom: 'var(--space-2)', borderRadius: 'var(--radius-sm)' }}
         >
           {/* 属性类型 + 名称 */}
           <label className="panel-label">
@@ -101,7 +101,7 @@ export const AttributeEditor = memo(function AttributeEditor({
           </label>
 
           {/* 键标记复选框 */}
-          <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-1)' }}>
             {KEY_OPTIONS.map((opt) => (
               <label key={opt.value} className="panel-label panel-checkbox-row">
                 <input
@@ -131,7 +131,7 @@ export const AttributeEditor = memo(function AttributeEditor({
             type="button"
             className="panel-reset-btn"
             onClick={() => removeAttribute(index)}
-            style={{ marginTop: '4px' }}
+            style={{ marginTop: 'var(--space-1)' }}
           >
             删除属性
           </button>
@@ -139,7 +139,7 @@ export const AttributeEditor = memo(function AttributeEditor({
       ))}
 
       {/* 添加按钮 */}
-      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
         <button type="button" className="panel-reset-btn" onClick={addAttribute}>
           添加属性
         </button>

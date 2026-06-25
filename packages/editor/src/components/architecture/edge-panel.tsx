@@ -128,30 +128,30 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
   }
 
   return (
-    <div className="arch-edge-panel" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>边属性</h3>
+    <div className="arch-edge-panel" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <h3 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>边属性</h3>
 
       {/* source / target（只读） */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
         <div>
-          <span style={{ fontSize: 12, color: '#666' }}>源节点: </span>
-          <span style={{ fontSize: 12 }}>{sourceNode?.data.label ?? edge.source}</span>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>源节点: </span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>{sourceNode?.data.label ?? edge.source}</span>
         </div>
         <div>
-          <span style={{ fontSize: 12, color: '#666' }}>目标节点: </span>
-          <span style={{ fontSize: 12 }}>{targetNode?.data.label ?? edge.target}</span>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>目标节点: </span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>{targetNode?.data.label ?? edge.target}</span>
         </div>
       </div>
 
       {/* lhsDir 选择 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>源方向（lhsDir）</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>源方向（lhsDir）</span>
         <select
           value={lhsDir}
           onChange={(e) => {
             updateArchEdge({ lhsDir: e.target.value as ArchitectureDirection });
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         >
           {DIRECTION_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -162,14 +162,14 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
       </label>
 
       {/* rhsDir 选择 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>目标方向（rhsDir）</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>目标方向（rhsDir）</span>
         <select
           value={rhsDir}
           onChange={(e) => {
             updateArchEdge({ rhsDir: e.target.value as ArchitectureDirection });
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         >
           {DIRECTION_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -180,8 +180,8 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
       </label>
 
       {/* v4：箭头类型选择器（决策 13） */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>箭头类型</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>箭头类型</span>
         <select
           value={arrowType}
           onChange={(e) => {
@@ -190,7 +190,7 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
               updateArchEdge({ lhsInto: selected.lhsInto, rhsInto: selected.rhsInto });
             }
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         >
           {ARROW_TYPE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -201,8 +201,8 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
       </label>
 
       {/* title 编辑 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>标题</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>标题</span>
         <input
           type="text"
           value={title}
@@ -210,7 +210,7 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
           onChange={(e) => {
             updateArchEdge({ title: e.target.value });
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         />
       </label>
 
@@ -219,13 +219,13 @@ export function ArchitectureEdgePanel({ edge, nodes, onChange, onDelete }: Archi
         type="button"
         onClick={onDelete}
         style={{
-          padding: '6px 12px',
-          border: '1px solid #ff4d4f',
-          borderRadius: 4,
-          background: '#fff',
-          color: '#ff4d4f',
+          padding: '6px var(--space-4)',
+          border: '1px solid var(--color-destructive)',
+          borderRadius: 'var(--radius-sm)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-destructive)',
           cursor: 'pointer',
-          marginTop: 8,
+          marginTop: 'var(--space-2)',
         }}
       >
         删除边

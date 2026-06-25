@@ -175,7 +175,7 @@ export const GanttTaskPanel = memo(function GanttTaskPanel({
             </label>
           ))}
           {dependencyOptions.length === 0 && (
-            <span style={{ fontSize: '12px', color: '#999' }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
               暂无可依赖的任务（需先为其他任务设置 ID）
             </span>
           )}

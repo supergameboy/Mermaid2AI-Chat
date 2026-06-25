@@ -13,7 +13,7 @@
  * - nodes/edges/direction 为图结构类型的派生字段
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Canvas, TabBar, TypeSwitchDialog } from '@mermaid2aichat/editor';
+import { Canvas, TabBar, TypeSwitchDialog, ToastContainer } from '@mermaid2aichat/editor';
 import type { CanvasSnapshot, ConnectionStatusType } from '@mermaid2aichat/editor';
 import '@mermaid2aichat/editor/styles.css';
 import type {
@@ -115,6 +115,17 @@ export default function App() {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatusType>('disconnected');
   // 图表类型切换弹窗状态
   const [pendingTypeSwitch, setPendingTypeSwitch] = useState<DiagramType | null>(null);
+
+  // 暗色模式状态（持久化到 localStorage）
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem('mermaid-editor-dark-mode') === 'true';
+  });
+
+  // 同步 .dark class 到 document.documentElement
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('mermaid-editor-dark-mode', String(darkMode));
+  }, [darkMode]);
 
   /** 更新活动画布并派生图结构字段 */
   const updateActiveCanvas = useCallback((canvas: CanvasState) => {
@@ -362,6 +373,8 @@ export default function App() {
         onResetConsumed={handleResetConsumed}
         onViewportChange={handleViewportChange}
         onDiagramTypeChange={handleDiagramTypeChange}
+        darkMode={darkMode}
+        onDarkModeToggle={() => setDarkMode((prev) => !prev)}
       />
       {pendingTypeSwitch && (
         <TypeSwitchDialog
@@ -371,6 +384,7 @@ export default function App() {
           onCancel={handleTypeSwitchCancel}
         />
       )}
+      <ToastContainer />
     </div>
   );
 }

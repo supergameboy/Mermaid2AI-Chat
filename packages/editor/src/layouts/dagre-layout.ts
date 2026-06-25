@@ -238,64 +238,12 @@ export function layoutWithDagre(
     };
   });
 
-  // 自环边标记 + 回路边标记
+  // 自环边标记（渲染器据此绘制绕圈路径）
   const newEdges = edges.map((edge) => {
-    const dataUpdates: Record<string, unknown> = {};
-
-    // 自环边标记（在 edge.data 上标记 isSelfLoop，渲染器据此绘制绕圈路径）
     if (selfLoopEdgeIds.has(edge.id)) {
-      dataUpdates.isSelfLoop = true;
+      return { ...edge, data: { ...edge.data, isSelfLoop: true } };
     }
-
-    // 回路边标记：source 节点在 dagre rank 中低于 target 节点
-    // dagre 布局后通过绝对坐标判断：
-    //   TD/TB: rank 从上到下，source.y > target.y → 回路边
-    //   BT: rank 从下到上，source.y < target.y → 回路边
-    //   LR: rank 从左到右，source.x > target.x → 回路边
-    //   RL: rank 从右到左，source.x < target.x → 回路边
-    const sourceAbs = absolutePositions.get(edge.source);
-    const targetAbs = absolutePositions.get(edge.target);
-    if (sourceAbs && targetAbs && edge.source !== edge.target) {
-      let isBackEdge = false;
-      switch (direction) {
-        case 'TD':
-        case 'TB':
-          isBackEdge = sourceAbs.y > targetAbs.y;
-          break;
-        case 'BT':
-          isBackEdge = sourceAbs.y < targetAbs.y;
-          break;
-        case 'LR':
-          isBackEdge = sourceAbs.x > targetAbs.x;
-          break;
-        case 'RL':
-          isBackEdge = sourceAbs.x < targetAbs.x;
-          break;
-      }
-      if (isBackEdge) {
-        dataUpdates.isBackEdge = true;
-        // 为回路边计算几何正确的连接点方向：
-        // 根据 source/target 中心点相对位置选择连接方向，优先让边绕到节点外侧
-        const sourceCenter = {
-          x: sourceAbs.x + sourceAbs.width / 2,
-          y: sourceAbs.y + sourceAbs.height / 2,
-        };
-        const targetCenter = {
-          x: targetAbs.x + targetAbs.width / 2,
-          y: targetAbs.y + targetAbs.height / 2,
-        };
-        const { sourcePosition, targetPosition } = calculateBackEdgePositions(
-          sourceCenter,
-          targetCenter,
-          direction,
-        );
-        dataUpdates.sourcePosition = sourcePosition;
-        dataUpdates.targetPosition = targetPosition;
-      }
-    }
-
-    if (Object.keys(dataUpdates).length === 0) return edge;
-    return { ...edge, data: { ...edge.data, ...dataUpdates } };
+    return edge;
   });
 
   return { nodes: newNodes, edges: newEdges };
@@ -304,37 +252,6 @@ export function layoutWithDagre(
 // ============================================================
 // 辅助函数
 // ============================================================
-
-/**
- * 为回路边计算几何正确的 source/target 连接方向
- *
- * 基于 source/target 节点中心点相对位置判断，策略：
- * - TD/BT（垂直布局）：回路边走水平方向（Left/Right），从节点侧面绕行
- * - LR/RL（水平布局）：回路边走垂直方向（Top/Bottom），从节点侧面绕行
- */
-function calculateBackEdgePositions(
-  sourceCenter: { x: number; y: number },
-  targetCenter: { x: number; y: number },
-  direction: FlowchartDirection,
-): { sourcePosition: string; targetPosition: string } {
-  switch (direction) {
-    case 'TD':
-    case 'TB':
-    case 'BT': {
-      // 垂直布局：回路边统一从右侧水平绕行，避免与正向边在中心垂直通道交叉
-      // 即使 source/target x 坐标相同也强制 right/right，禁止 fallback 到 top/bottom
-      return { sourcePosition: 'right', targetPosition: 'right' };
-    }
-    case 'LR':
-    case 'RL': {
-      // 水平布局：回路边统一从底部垂直绕行，避免与正向边在中心水平通道交叉
-      // 即使 source/target y 坐标相同也强制 bottom/bottom，禁止 fallback 到 left/right
-      return { sourcePosition: 'bottom', targetPosition: 'bottom' };
-    }
-    default:
-      return { sourcePosition: 'right', targetPosition: 'right' };
-  }
-}
 
 /** 将 FlowchartDirection 转换为 dagre rankdir */
 function toDagreRankDir(direction: FlowchartDirection): string {
@@ -541,161 +458,30 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
 }
 
 // ============================================================
-// 边路径重计算（节点位置变化后重新计算回路边状态）
+// 自环边标记
 // ============================================================
 
 /**
- * 根据当前节点位置重新计算边的布局相关字段
+ * 标记自环边（source === target）
  *
- * 重新计算：
- * - isSelfLoop：source === target 的自环边标记
- * - isBackEdge：根据 direction 和节点绝对坐标判断回路边
- * - sourcePosition/targetPosition：回路边连接方向（calculateBackEdgePositions）
+ * A* 边路由不处理自环边，由 React Flow 内置自环渲染处理。
  *
- * 非回路边清除上述字段，避免旧标记干扰渲染。
- * 仅变化的边会生成新对象引用，便于 React 性能优化。
- *
- * @param nodes 当前节点数组（含 position，可为相对父 subgraph 的坐标）
  * @param edges 当前边数组
- * @param direction 布局方向
- * @returns 更新了 data 的边数组
+ * @returns 更新了 isSelfLoop 标记的边数组
  */
-export function recalculateEdgePaths(
-  nodes: MermaidNode[],
-  edges: MermaidEdge[],
-  direction: FlowchartDirection,
-): MermaidEdge[] {
+export function markSelfLoopEdges(edges: MermaidEdge[]): MermaidEdge[] {
   if (edges.length === 0) return edges;
 
-  // 构建 nodeMap
-  const nodeMap = new Map<string, MermaidNode>();
-  for (const node of nodes) {
-    nodeMap.set(node.id, node);
-  }
-
-  // 计算每个节点的绝对位置（累加祖先 position）和尺寸
-  const absoluteInfo = new Map<string, { x: number; y: number; width: number; height: number }>();
-  for (const node of nodes) {
-    let x = node.position.x;
-    let y = node.position.y;
-    let currentParentId = node.parentId;
-    const visited = new Set<string>();
-    while (currentParentId && !visited.has(currentParentId)) {
-      visited.add(currentParentId);
-      const parent = nodeMap.get(currentParentId);
-      if (!parent) break;
-      x += parent.position.x;
-      y += parent.position.y;
-      currentParentId = parent.parentId;
-    }
-    const { width, height } = getNodeSize(node);
-    absoluteInfo.set(node.id, { x, y, width, height });
-  }
-
   return edges.map((edge) => {
-    const dataUpdates: Record<string, unknown> = {};
-    let needUpdate = false;
-
     if (edge.source === edge.target) {
-      // 自环边
-      if (readEdgeDataField<boolean>(edge, 'isSelfLoop') !== true) {
-        dataUpdates.isSelfLoop = true;
-        needUpdate = true;
-      }
-      // 自环边不参与回路边判断，清除回路边标记
-      if (readEdgeDataField<boolean>(edge, 'isBackEdge') !== undefined) {
-        dataUpdates.isBackEdge = undefined;
-        needUpdate = true;
-      }
-      if (readEdgeDataField<string>(edge, 'sourcePosition') !== undefined) {
-        dataUpdates.sourcePosition = undefined;
-        needUpdate = true;
-      }
-      if (readEdgeDataField<string>(edge, 'targetPosition') !== undefined) {
-        dataUpdates.targetPosition = undefined;
-        needUpdate = true;
-      }
-    } else {
-      // 非自环边：清除自环标记
-      if (readEdgeDataField<boolean>(edge, 'isSelfLoop') !== undefined) {
-        dataUpdates.isSelfLoop = undefined;
-        needUpdate = true;
-      }
-
-      const sourceAbs = absoluteInfo.get(edge.source);
-      const targetAbs = absoluteInfo.get(edge.target);
-      if (sourceAbs && targetAbs) {
-        let isBackEdge = false;
-        switch (direction) {
-          case 'TD':
-          case 'TB':
-            isBackEdge = sourceAbs.y > targetAbs.y;
-            break;
-          case 'BT':
-            isBackEdge = sourceAbs.y < targetAbs.y;
-            break;
-          case 'LR':
-            isBackEdge = sourceAbs.x > targetAbs.x;
-            break;
-          case 'RL':
-            isBackEdge = sourceAbs.x < targetAbs.x;
-            break;
-        }
-
-        if (isBackEdge) {
-          const sourceCenter = {
-            x: sourceAbs.x + sourceAbs.width / 2,
-            y: sourceAbs.y + sourceAbs.height / 2,
-          };
-          const targetCenter = {
-            x: targetAbs.x + targetAbs.width / 2,
-            y: targetAbs.y + targetAbs.height / 2,
-          };
-          const { sourcePosition, targetPosition } = calculateBackEdgePositions(
-            sourceCenter,
-            targetCenter,
-            direction,
-          );
-          if (readEdgeDataField<boolean>(edge, 'isBackEdge') !== true) {
-            dataUpdates.isBackEdge = true;
-            needUpdate = true;
-          }
-          if (readEdgeDataField<string>(edge, 'sourcePosition') !== sourcePosition) {
-            dataUpdates.sourcePosition = sourcePosition;
-            needUpdate = true;
-          }
-          if (readEdgeDataField<string>(edge, 'targetPosition') !== targetPosition) {
-            dataUpdates.targetPosition = targetPosition;
-            needUpdate = true;
-          }
-        } else {
-          // 非回路边：清除标记
-          if (readEdgeDataField<boolean>(edge, 'isBackEdge') !== undefined) {
-            dataUpdates.isBackEdge = undefined;
-            needUpdate = true;
-          }
-          if (readEdgeDataField<string>(edge, 'sourcePosition') !== undefined) {
-            dataUpdates.sourcePosition = undefined;
-            needUpdate = true;
-          }
-          if (readEdgeDataField<string>(edge, 'targetPosition') !== undefined) {
-            dataUpdates.targetPosition = undefined;
-            needUpdate = true;
-          }
-        }
-      }
+      return { ...edge, data: { ...edge.data, isSelfLoop: true } };
     }
-
-    if (!needUpdate) return edge;
-    // 合并更新，删除值为 undefined 的字段（清除旧标记）
-    const newData: MermaidEdge['data'] = { ...edge.data };
-    for (const [key, value] of Object.entries(dataUpdates)) {
-      if (value === undefined) {
-        delete (newData as Record<string, unknown>)[key];
-      } else {
-        (newData as Record<string, unknown>)[key] = value;
-      }
+    // 非自环边：确保没有 isSelfLoop 标记
+    if (readEdgeDataField<boolean>(edge, 'isSelfLoop')) {
+      const newData: MermaidEdge['data'] = { ...edge.data };
+      delete (newData as Record<string, unknown>).isSelfLoop;
+      return { ...edge, data: newData };
     }
-    return { ...edge, data: newData };
+    return edge;
   });
 }

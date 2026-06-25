@@ -63,7 +63,7 @@ export function TypeSwitchDialog({
             即将从 <strong>{currentLabel}</strong> 切换到 <strong>{newLabel}</strong>
           </p>
           <p className="type-switch-warning">
-            ⚠ 切换将清空当前画布的所有数据，且无法撤销。
+            切换将清空当前画布的所有数据，且无法撤销。
           </p>
         </div>
 
@@ -80,7 +80,7 @@ export function TypeSwitchDialog({
             className="type-switch-btn type-switch-btn-confirm"
             onClick={onConfirm}
           >
-            清除并切换
+            确认切换
           </button>
         </div>
       </div>

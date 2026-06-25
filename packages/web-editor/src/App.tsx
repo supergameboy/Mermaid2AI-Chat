@@ -10,8 +10,8 @@
  * - 视图操作：TabBar → sendSwitchView 等 → WebSocket → 服务端 → 广播 → store 更新
  * - 图表类型切换：Toolbar/CodeEditor → onDiagramTypeChange → 弹窗确认 → 构造新 CanvasState → sendCanvasUpdate
  */
-import { useCallback, useState } from 'react';
-import { Canvas, TabBar, TypeSwitchDialog } from '@mermaid2aichat/editor';
+import { useCallback, useEffect, useState } from 'react';
+import { Canvas, TabBar, TypeSwitchDialog, ToastContainer } from '@mermaid2aichat/editor';
 import type { CanvasSnapshot, ConnectionStatusType } from '@mermaid2aichat/editor';
 import type { CanvasState, DiagramType, Viewport } from '@mermaid2aichat/serializer';
 import { createEmptyCanvasState } from '@mermaid2aichat/serializer';
@@ -37,6 +37,18 @@ function buildWsUrl(): string {
 
 export default function App() {
   const store = useEditorStore();
+
+  // 暗色模式状态（持久化到 localStorage）
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem('mermaid-editor-dark-mode') === 'true';
+  });
+
+  // 同步 .dark class 到 document.documentElement
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('mermaid-editor-dark-mode', String(darkMode));
+  }, [darkMode]);
+
   const {
     status,
     sendCanvasEdit,
@@ -141,6 +153,8 @@ export default function App() {
         onResetConsumed={handleResetConsumed}
         onViewportChange={handleViewportChange}
         onDiagramTypeChange={handleDiagramTypeChange}
+        darkMode={darkMode}
+        onDarkModeToggle={() => setDarkMode((prev) => !prev)}
       />
       {pendingTypeSwitch && (
         <TypeSwitchDialog
@@ -150,6 +164,7 @@ export default function App() {
           onCancel={handleTypeSwitchCancel}
         />
       )}
+      <ToastContainer />
     </div>
   );
 }

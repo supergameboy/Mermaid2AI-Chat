@@ -77,13 +77,13 @@ export const ShapeSwitcher = memo(function ShapeSwitcher({
   onChange,
 }: ShapeSwitcherProps) {
   return (
-    <div className="shape-switcher" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>切换形状</h4>
+    <div className="shape-switcher">
+      <h4 className="shape-switcher-title">切换形状</h4>
 
       {SHAPE_GROUPS.map((group) => (
-        <div key={group.group} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{group.group}</span>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px' }}>
+        <div key={group.group} className="shape-switcher-group">
+          <span className="shape-switcher-group-label">{group.group}</span>
+          <div className="shape-switcher-grid">
             {group.shapes.map((shape) => {
               const isActive = currentShape === shape.value;
               return (
@@ -91,16 +91,7 @@ export const ShapeSwitcher = memo(function ShapeSwitcher({
                   key={shape.value}
                   title={shape.syntax}
                   onClick={() => onChange(shape.value)}
-                  style={{
-                    padding: '6px 8px',
-                    border: isActive ? '1px solid #1890ff' : '1px solid #d9d9d9',
-                    borderRadius: '4px',
-                    backgroundColor: isActive ? '#e6f7ff' : '#fff',
-                    color: isActive ? '#1890ff' : '#333',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    transition: 'all 0.2s',
-                  }}
+                  className={`shape-switcher-item ${isActive ? 'shape-switcher-item-active' : ''}`}
                 >
                   {shape.label}
                 </button>

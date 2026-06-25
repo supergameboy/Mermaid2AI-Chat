@@ -103,29 +103,29 @@ export const SubgraphEditor = memo(function SubgraphEditor({
   const dir = readField<string>(subgraph.data, 'dir');
 
   return (
-    <div className="subgraph-editor" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>子图编辑</h4>
+    <div className="subgraph-editor" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <h4 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>子图编辑</h4>
 
       {/* 标题 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>标题</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>标题</span>
         <input
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={handleTitleCommit}
           onKeyDown={(e) => e.key === 'Enter' && handleTitleCommit()}
-          style={{ padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', fontSize: '13px' }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)' }}
         />
       </label>
 
       {/* 方向 */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>方向</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>方向</span>
         <select
           value={dir ?? ''}
           onChange={(e) => handleDirectionChange(e.target.value)}
-          style={{ padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', fontSize: '13px' }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)' }}
         >
           {DIRECTION_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -134,19 +134,19 @@ export const SubgraphEditor = memo(function SubgraphEditor({
       </label>
 
       {/* 成员节点列表 */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>包含节点 ({memberNodes.length})</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>包含节点 ({memberNodes.length})</span>
         <div style={{
-          padding: '8px',
-          border: '1px solid #d9d9d9',
-          borderRadius: '4px',
-          fontSize: '12px',
-          backgroundColor: '#fafafa',
+          padding: 'var(--space-2)',
+          border: '1px solid var(--color-border)',
+          borderRadius: 'var(--radius-sm)',
+          fontSize: 'var(--text-xs)',
+          backgroundColor: 'var(--color-bg-muted)',
           maxHeight: '120px',
           overflowY: 'auto',
         }}>
           {memberNodes.length === 0
-            ? <span style={{ color: '#999' }}>无子节点</span>
+            ? <span style={{ color: 'var(--color-text-muted)' }}>无子节点</span>
             : memberNodes.map((node) => (
               <div
                 key={node.id}
@@ -163,12 +163,12 @@ export const SubgraphEditor = memo(function SubgraphEditor({
                     onClick={() => handleMoveOut(node.id)}
                     style={{
                       padding: '0 6px',
-                      border: '1px solid #d9d9d9',
+                      border: '1px solid var(--color-border)',
                       borderRadius: '3px',
-                      backgroundColor: '#fff',
+                      backgroundColor: 'var(--color-bg)',
                       cursor: 'pointer',
                       fontSize: '11px',
-                      color: '#ff4d4f',
+                      color: 'var(--color-destructive)',
                     }}
                   >
                     移出
@@ -182,14 +182,14 @@ export const SubgraphEditor = memo(function SubgraphEditor({
 
       {/* 可移入节点列表 */}
       {onMoveToSubgraph && availableNodes.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>可移入节点 ({availableNodes.length})</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>可移入节点 ({availableNodes.length})</span>
           <div style={{
-            padding: '8px',
-            border: '1px solid #d9d9d9',
-            borderRadius: '4px',
-            fontSize: '12px',
-            backgroundColor: '#fafafa',
+            padding: 'var(--space-2)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: 'var(--text-xs)',
+            backgroundColor: 'var(--color-bg-muted)',
             maxHeight: '120px',
             overflowY: 'auto',
           }}>
@@ -208,12 +208,12 @@ export const SubgraphEditor = memo(function SubgraphEditor({
                   onClick={() => handleMoveIn(node.id)}
                   style={{
                     padding: '0 6px',
-                    border: '1px solid #1890ff',
+                    border: '1px solid var(--color-info)',
                     borderRadius: '3px',
-                    backgroundColor: '#fff',
+                    backgroundColor: 'var(--color-bg)',
                     cursor: 'pointer',
                     fontSize: '11px',
-                    color: '#1890ff',
+                    color: 'var(--color-info)',
                   }}
                 >
                   移入
@@ -229,18 +229,18 @@ export const SubgraphEditor = memo(function SubgraphEditor({
         const classNames = readField<string[]>(subgraph.data, 'classNames');
         if (!classNames || classNames.length === 0) return null;
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ fontSize: '12px', color: '#666' }}>应用样式类</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>应用样式类</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
               {classNames.map((cls) => (
                 <span
                   key={cls}
                   style={{
                     padding: '2px 8px',
-                    backgroundColor: '#e6f7ff',
-                    border: '1px solid #91d5ff',
+                    backgroundColor: 'var(--color-bg-muted)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: '10px',
-                    fontSize: '12px',
+                    fontSize: 'var(--text-xs)',
                   }}
                 >
                   {cls}
@@ -255,13 +255,13 @@ export const SubgraphEditor = memo(function SubgraphEditor({
       <button
         onClick={onDelete}
         style={{
-          padding: '4px 12px',
-          border: '1px solid #ff4d4f',
-          borderRadius: '4px',
-          backgroundColor: '#fff',
-          color: '#ff4d4f',
+          padding: 'var(--space-2) var(--space-4)',
+          border: '1px solid var(--color-destructive)',
+          borderRadius: 'var(--radius-sm)',
+          backgroundColor: 'var(--color-bg)',
+          color: 'var(--color-destructive)',
           cursor: 'pointer',
-          fontSize: '13px',
+          fontSize: 'var(--text-sm)',
         }}
       >
         删除子图

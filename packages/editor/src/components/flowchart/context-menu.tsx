@@ -131,37 +131,12 @@ export const ContextMenu = memo(function ContextMenu({
       tabIndex={-1}
       onBlur={handleBlur}
       className="context-menu"
-      style={{
-        position: 'fixed',
-        left: position.x,
-        top: position.y,
-        minWidth: '160px',
-        backgroundColor: '#fff',
-        border: '1px solid #d9d9d9',
-        borderRadius: '4px',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-        zIndex: 1000,
-        padding: '4px 0',
-        fontSize: '13px',
-        outline: 'none',
-      }}
+      style={{ position: 'fixed', left: position.x, top: position.y, zIndex: 1000 }}
     >
       {/* 创建 Subgraph */}
       <button
         onClick={handleCreateSubgraph}
-        style={{
-          display: 'block',
-          width: '100%',
-          padding: '6px 16px',
-          border: 'none',
-          backgroundColor: 'transparent',
-          textAlign: 'left',
-          cursor: 'pointer',
-          fontSize: '13px',
-          color: '#333',
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e6f7ff'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+        className="context-menu-item"
       >
         {hasSelection ? `创建子图 (含 ${selectedNodeIds.length} 个节点)` : '创建子图'}
       </button>
@@ -169,23 +144,11 @@ export const ContextMenu = memo(function ContextMenu({
       {/* 分隔线 + 删除选项 */}
       {(canDeleteNode || canDeleteSubgraph) && (
         <>
-          <div style={{ height: '1px', backgroundColor: '#e8e8e8', margin: '4px 0' }} />
+          <div className="context-menu-separator" />
           {canDeleteSubgraph && (
             <button
               onClick={handleDeleteSubgraph}
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: '6px 16px',
-                border: 'none',
-                backgroundColor: 'transparent',
-                textAlign: 'left',
-                cursor: 'pointer',
-                fontSize: '13px',
-                color: '#ff4d4f',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fff1f0'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+              className="context-menu-item context-menu-item-danger"
             >
               删除子图
             </button>
@@ -193,19 +156,7 @@ export const ContextMenu = memo(function ContextMenu({
           {canDeleteNode && (
             <button
               onClick={handleDeleteNode}
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: '6px 16px',
-                border: 'none',
-                backgroundColor: 'transparent',
-                textAlign: 'left',
-                cursor: 'pointer',
-                fontSize: '13px',
-                color: '#ff4d4f',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fff1f0'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+              className="context-menu-item context-menu-item-danger"
             >
               {selectedNodeIds.length > 1 ? `删除 ${selectedNodeIds.length} 个节点` : '删除节点'}
             </button>
@@ -216,25 +167,13 @@ export const ContextMenu = memo(function ContextMenu({
       {/* 分隔线 */}
       {hasSelection && onSwitchShape && (
         <>
-          <div style={{ height: '1px', backgroundColor: '#e8e8e8', margin: '4px 0' }} />
-          <div style={{ padding: '4px 16px', fontSize: '12px', color: '#999' }}>切换形状</div>
+          <div className="context-menu-separator" />
+          <div className="context-menu-label">切换形状</div>
           {QUICK_SHAPES.map((shape) => (
             <button
               key={shape.value}
               onClick={() => handleSwitchShape(shape.value)}
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: '6px 16px 6px 24px',
-                border: 'none',
-                backgroundColor: 'transparent',
-                textAlign: 'left',
-                cursor: 'pointer',
-                fontSize: '13px',
-                color: '#333',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e6f7ff'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+              className="context-menu-item"
             >
               {shape.label}
             </button>

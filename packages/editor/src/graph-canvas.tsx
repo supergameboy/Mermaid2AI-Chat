@@ -52,7 +52,7 @@ import { getNodeTypes, DirectionContext, ConnectionModeContext, type ConnectionM
 import { getEdgeTypes } from './edges/index.js';
 import { FlowchartEdgeMarkers } from './edges/flowchart/index.js';
 import { getLayoutFn } from './layouts/index.js';
-import { recalculateSubgraphSizes, recalculateEdgePaths, SUBGRAPH_TITLE_HEIGHT } from './layouts/dagre-layout.js';
+import { recalculateSubgraphSizes, markSelfLoopEdges, SUBGRAPH_TITLE_HEIGHT } from './layouts/dagre-layout.js';
 import {
   sortNodesByParentOrder,
   mapNodeTypeForFlowchart,
@@ -167,6 +167,13 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>('direction');
 
+  // 面板折叠/调整宽度状态
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [leftWidth, setLeftWidth] = useState(220);
+  const [rightWidth, setRightWidth] = useState(280);
+  const [resizing, setResizing] = useState<'left' | 'right' | null>(null);
+
   // 根据 diagramType 选择节点/边类型和布局函数
   const nodeTypes = useMemo(() => getNodeTypes(diagramType), [diagramType]);
   const edgeTypes = useMemo(() => getEdgeTypes(diagramType), [diagramType]);
@@ -183,6 +190,41 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     },
     [setEdges, updateNodeInternals]
   );
+
+  // 面板拖拽调整宽度
+  const handleResizeStart = useCallback((panel: 'left' | 'right') => (e: React.MouseEvent) => {
+    e.preventDefault();
+    setResizing(panel);
+    const startX = e.clientX;
+    const startWidth = panel === 'left' ? leftWidth : rightWidth;
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const delta = panel === 'left'
+        ? moveEvent.clientX - startX
+        : startX - moveEvent.clientX;
+      const minWidth = 180;
+      const maxWidth = 400;
+      const newWidth = Math.min(maxWidth, Math.max(minWidth, startWidth + delta));
+      if (panel === 'left') {
+        setLeftWidth(newWidth);
+      } else {
+        setRightWidth(newWidth);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setResizing(null);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  }, [leftWidth, rightWidth]);
 
   const isApplyingRemoteViewport = useRef(false);
 
@@ -302,7 +344,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         newNodes = recalculateSubgraphSizes(newNodes);
       }
       if (rec.edges && diagramType === 'flowchart') {
-        newEdges = recalculateEdgePaths(newNodes, currentEdges, directionRef.current);
+        newEdges = markSelfLoopEdges(currentEdges);
       }
     }
 
@@ -1578,6 +1620,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         connectionMode={connectionMode}
         onConnectionModeChange={handleConnectionModeChange}
         onDiagramTypeChange={onDiagramTypeChange}
+        darkMode={props.darkMode}
+        onDarkModeToggle={props.onDarkModeToggle}
         onDirectionChange={(dir) => {
           setLocalDirection(dir);
           directionRef.current = dir;
@@ -1590,7 +1634,26 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       />
 
       <div className="main-content">
-        <div className="left-panel">
+        <div
+          className={`left-panel ${leftCollapsed ? 'collapsed' : ''}`}
+          style={{ position: 'relative', width: leftCollapsed ? 0 : leftWidth, transition: resizing ? 'none' : 'width var(--transition-normal)' }}
+        >
+          {/* 拖拽调整宽度手柄 */}
+          {!leftCollapsed && (
+            <div
+              className={`panel-resize-handle panel-resize-handle-left ${resizing === 'left' ? 'active' : ''}`}
+              onMouseDown={handleResizeStart('left')}
+            />
+          )}
+          {/* 折叠按钮 */}
+          <button
+            className={`panel-collapse-btn panel-collapse-btn-left`}
+            onClick={() => setLeftCollapsed(!leftCollapsed)}
+            title={leftCollapsed ? '展开面板' : '折叠面板'}
+            style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', right: leftCollapsed ? -16 : -16 }}
+          >
+            {leftCollapsed ? '›' : '‹'}
+          </button>
           <NodeLibrary diagramType={diagramType} onAddNode={addNodeFromLibrary} />
           {diagramType === 'mindmap' && (
             <MindmapTreePanel
@@ -1761,17 +1824,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           {editingNode && (
             <div
               className="inline-editor-overlay"
-              style={{
-                position: 'absolute',
-                top: 50,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 1000,
-                background: '#fff',
-                padding: '8px',
-                borderRadius: '4px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              }}
+              style={{ position: 'absolute', top: 50, left: '50%', transform: 'translateX(-50%)', zIndex: 1000 }}
             >
               <InlineEditor
                 value={editingNode.data.label}
@@ -1784,17 +1837,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           {editingEdge && (
             <div
               className="inline-editor-overlay"
-              style={{
-                position: 'absolute',
-                top: 50,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 1000,
-                background: '#fff',
-                padding: '8px',
-                borderRadius: '4px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              }}
+              style={{ position: 'absolute', top: 50, left: '50%', transform: 'translateX(-50%)', zIndex: 1000 }}
             >
               <InlineEditor
                 value={editingEdge.data.label ?? ''}
@@ -1814,7 +1857,26 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           <ConnectionStatus status={connectionStatus} />
         </div>
 
-        <div className="right-panel">
+        <div
+          className={`right-panel ${rightCollapsed ? 'collapsed' : ''}`}
+          style={{ position: 'relative', width: rightCollapsed ? 0 : rightWidth, transition: resizing ? 'none' : 'width var(--transition-normal)' }}
+        >
+          {/* 拖拽调整宽度手柄 */}
+          {!rightCollapsed && (
+            <div
+              className={`panel-resize-handle panel-resize-handle-right ${resizing === 'right' ? 'active' : ''}`}
+              onMouseDown={handleResizeStart('right')}
+            />
+          )}
+          {/* 折叠按钮 */}
+          <button
+            className="panel-collapse-btn panel-collapse-btn-right"
+            onClick={() => setRightCollapsed(!rightCollapsed)}
+            title={rightCollapsed ? '展开面板' : '折叠面板'}
+            style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: -16 }}
+          >
+            {rightCollapsed ? '‹' : '›'}
+          </button>
           <CodeEditor
             code={mermaidCode}
             onCodeChange={handleCodeChange}
@@ -1842,80 +1904,39 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
         {deleteGroupConfirm && (
           <div
-            className="delete-group-confirm-modal"
-            style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(0, 0, 0, 0.5)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 2000,
-            }}
+            className="tab-modal-overlay"
+            onClick={() => setDeleteGroupConfirm(null)}
           >
-            <div
-              style={{
-                background: '#fff',
-                padding: 20,
-                borderRadius: 8,
-                minWidth: 360,
-                maxWidth: 480,
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
-              }}
-            >
-              <h3 style={{ margin: '0 0 12px 0', fontSize: 16, fontWeight: 600 }}>
+            <div className="tab-modal">
+              <h3 className="type-switch-title">
                 删除分组「{deleteGroupConfirm.groupName}」
               </h3>
-              <p style={{ margin: '0 0 16px 0', fontSize: 13, color: '#555' }}>
+              <p className="type-switch-message">
                 该分组下有子节点，请选择删除方式：
               </p>
               <ul style={{ margin: '0 0 16px 0', fontSize: 13, color: '#555', paddingLeft: 20 }}>
                 <li>递归删除：删除分组及其所有子节点</li>
                 <li>保留子节点：仅删除分组，子节点提升为顶层</li>
               </ul>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <div className="tab-modal-actions">
                 <button
                   type="button"
+                  className="tab-modal-btn tab-modal-cancel"
                   onClick={() => setDeleteGroupConfirm(null)}
-                  style={{
-                    padding: '6px 12px',
-                    border: '1px solid #ddd',
-                    borderRadius: 4,
-                    background: '#fff',
-                    color: '#333',
-                    cursor: 'pointer',
-                  }}
                 >
                   取消
                 </button>
                 <button
                   type="button"
+                  className="tab-modal-btn tab-modal-confirm"
                   onClick={() => handleDeleteNodeRecursive(deleteGroupConfirm.groupId, { recursive: false })}
-                  style={{
-                    padding: '6px 12px',
-                    border: '1px solid #1677ff',
-                    borderRadius: 4,
-                    background: '#1677ff',
-                    color: '#fff',
-                    cursor: 'pointer',
-                  }}
                 >
                   保留子节点
                 </button>
                 <button
                   type="button"
+                  className="tab-modal-btn tab-modal-confirm"
                   onClick={() => handleDeleteNodeRecursive(deleteGroupConfirm.groupId, { recursive: true })}
-                  style={{
-                    padding: '6px 12px',
-                    border: '1px solid #ff4d4f',
-                    borderRadius: 4,
-                    background: '#ff4d4f',
-                    color: '#fff',
-                    cursor: 'pointer',
-                  }}
                 >
                   递归删除
                 </button>

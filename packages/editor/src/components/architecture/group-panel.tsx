@@ -75,23 +75,23 @@ export function ArchitectureGroupPanel({
   const availableParentGroups = groups.filter((g) => g.id !== group.id && !descendantIds.has(g.id));
 
   return (
-    <div className="arch-group-panel" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Group 属性</h3>
+    <div className="arch-group-panel" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <h3 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>Group 属性</h3>
 
       {/* ID（只读） */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>ID</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>ID</span>
         <input
           type="text"
           value={group.id}
           readOnly
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4, background: '#f5f5f5' }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', background: 'var(--color-bg-muted)' }}
         />
       </label>
 
       {/* icon 选择（v4 根因修复 + M0: 使用 IconPicker 替代 select，存储在 node.data.archIcon） */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>Icon</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>Icon</span>
         <IconPicker
           diagramType="architecture"
           value={(groupNode?.data.archIcon as string) || null}
@@ -112,8 +112,8 @@ export function ArchitectureGroupPanel({
       </div>
 
       {/* title 编辑（v4 根因修复：存储在 node.data.label） */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>标题</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>标题</span>
         <input
           type="text"
           value={title}
@@ -123,13 +123,13 @@ export function ArchitectureGroupPanel({
               onUpdateNode(group.id, { label: e.target.value });
             }
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         />
       </label>
 
       {/* 父 group 选择（v4 根因修复：存储在 node.parentId） */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>父分组（嵌套）</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>父分组（嵌套）</span>
         <select
           value={parentId ?? ''}
           onChange={(e) => {
@@ -137,7 +137,7 @@ export function ArchitectureGroupPanel({
             const value = e.target.value;
             onMoveToGroup(group.id, value || null);
           }}
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
         >
           <option value="">（顶层）</option>
           {availableParentGroups.map((g) => {
@@ -154,14 +154,14 @@ export function ArchitectureGroupPanel({
       </label>
 
       {/* 成员列表（v4：通过 parentId 派生） */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>成员（{members.length}）</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', marginTop: 'var(--space-2)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>成员（{members.length}）</span>
         {members.length === 0 ? (
-          <div style={{ fontSize: 12, color: '#999', padding: '4px 0' }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', padding: 'var(--space-1) 0' }}>
             暂无成员，可通过树形面板或拖拽服务节点到 group 内添加成员。
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             {members.map((member) => {
               const data = member.data as MermaidNodeData & { archIcon?: string };
               return (
@@ -177,7 +177,7 @@ export function ArchitectureGroupPanel({
                     background: '#fafafa',
                   }}
                 >
-                  <span style={{ fontSize: 12 }}>
+                  <span style={{ fontSize: 'var(--text-xs)' }}>
                     {data.archIcon ? `[${data.archIcon}] ` : ''}{member.id}
                   </span>
                   <button
@@ -186,10 +186,10 @@ export function ArchitectureGroupPanel({
                     title="移出分组（保留为顶层节点）"
                     style={{
                       padding: '2px 6px',
-                      border: '1px solid #ff4d4f',
+                      border: '1px solid var(--color-destructive)',
                       borderRadius: 2,
-                      background: '#fff',
-                      color: '#ff4d4f',
+                      background: 'var(--color-bg)',
+                      color: 'var(--color-destructive)',
                       cursor: 'pointer',
                       fontSize: 11,
                     }}
@@ -208,13 +208,13 @@ export function ArchitectureGroupPanel({
         type="button"
         onClick={onDelete}
         style={{
-          padding: '6px 12px',
-          border: '1px solid #ff4d4f',
-          borderRadius: 4,
-          background: '#fff',
-          color: '#ff4d4f',
+          padding: '6px var(--space-4)',
+          border: '1px solid var(--color-destructive)',
+          borderRadius: 'var(--radius-sm)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-destructive)',
           cursor: 'pointer',
-          marginTop: 8,
+          marginTop: 'var(--space-2)',
         }}
       >
         删除 Group

@@ -1,18 +1,74 @@
 {
   "canvas": {
     "diagramType": "flowchart",
-    "nodes": [],
-    "edges": [],
-    "direction": "TD"
+    "nodes": [
+      {
+        "id": "node_1782393434665_0",
+        "type": "default",
+        "position": {
+          "x": 38,
+          "y": 188
+        },
+        "data": {
+          "label": "识别第一行",
+          "shape": "rect",
+          "_sourceLine": 2
+        },
+        "width": 108,
+        "height": 48,
+        "measured": {
+          "width": 108,
+          "height": 48
+        }
+      },
+      {
+        "id": "node_1782393435781_1",
+        "type": "default",
+        "position": {
+          "x": 20,
+          "y": 20
+        },
+        "data": {
+          "label": "输入Mermaid 代码",
+          "shape": "rounded",
+          "_sourceLine": 3
+        },
+        "width": 144,
+        "height": 48,
+        "measured": {
+          "width": 144,
+          "height": 48
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "Lnode_1782393435781_1node_1782393434665_00",
+        "source": "node_1782393435781_1",
+        "target": "node_1782393434665_0",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1,
+          "_sourceLine": 4
+        },
+        "markerEnd": {
+          "type": "arrow",
+          "marker": "arrow_point"
+        }
+      }
+    ],
+    "direction": "TD",
+    "needsLayout": false,
+    "rawCode": "flowchart TD\n\nnode_1782393434665_0[识别第一行]\nnode_1782393435781_1(输入Mermaid 代码)\nnode_1782393435781_1 --> node_1782393434665_0\n"
   },
   "consumed": {
     "consumed": false,
     "lastConsumedAt": null,
-    "canvasSource": null
+    "canvasSource": "user"
   },
   "viewport": {
-    "x": 0,
-    "y": 0,
-    "zoom": 1
+    "x": 19.08063518084367,
+    "y": 231.64111538351452,
+    "zoom": 0.659753955386447
   }
 }

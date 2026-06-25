@@ -71,38 +71,38 @@ export const ArchitectureLayoutPanel = memo(function ArchitectureLayoutPanel({
   };
 
   return (
-    <div className="arch-layout-panel" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Layout Hints</h3>
-      <p style={{ margin: 0, fontSize: 12, color: '#666' }}>
+    <div className="arch-layout-panel" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <h3 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>Layout Hints</h3>
+      <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
         布局提示用于约束节点排列（row 水平排列 / column 垂直排列）
       </p>
 
       {/* 现有 layout hints 列表 */}
       {layoutHints.length === 0 ? (
-        <div style={{ fontSize: 12, color: '#999', padding: '4px 0' }}>
+        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', padding: 'var(--space-1) 0' }}>
           暂无 layout hints，可从下方添加。
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {layoutHints.map((hint, index) => (
             <div
               key={index}
               style={{
-                border: '1px solid #eee',
-                borderRadius: 4,
-                padding: 8,
-                background: '#fafafa',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-sm)',
+                padding: 'var(--space-2)',
+                background: 'var(--color-bg-muted)',
               }}
             >
               {/* 方向选择 + 删除 */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
                 <select
                   value={hint.direction}
                   onChange={(e) => {
                     const value = e.target.value as 'row' | 'column';
                     onUpdateLayoutHint(index, { direction: value });
                   }}
-                  style={{ padding: '2px 6px', border: '1px solid #ddd', borderRadius: 2 }}
+                  style={{ padding: '2px 6px', border: '1px solid var(--color-border)', borderRadius: 2 }}
                 >
                   <option value="row">row（水平）</option>
                   <option value="column">column（垂直）</option>
@@ -112,12 +112,12 @@ export const ArchitectureLayoutPanel = memo(function ArchitectureLayoutPanel({
                   onClick={() => onDeleteLayoutHint(index)}
                   style={{
                     padding: '2px 6px',
-                    border: '1px solid #ff4d4f',
+                    border: '1px solid var(--color-destructive)',
                     borderRadius: 2,
-                    background: '#fff',
-                    color: '#ff4d4f',
+                    background: 'var(--color-bg)',
+                    color: 'var(--color-destructive)',
                     cursor: 'pointer',
-                    fontSize: 11,
+                    fontSize: 'var(--text-xs)',
                   }}
                 >
                   删除
@@ -125,7 +125,7 @@ export const ArchitectureLayoutPanel = memo(function ArchitectureLayoutPanel({
               </div>
 
               {/* 成员列表 */}
-              <div style={{ fontSize: 12, color: '#666', marginBottom: 4 }}>成员（{hint.members.length}）</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-1)' }}>成员（{hint.members.length}）</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {nodes.map((node) => {
                   const isMember = hint.members.includes(node.id);
@@ -158,18 +158,18 @@ export const ArchitectureLayoutPanel = memo(function ArchitectureLayoutPanel({
       {/* 添加新 layout hint */}
       <div
         style={{
-          border: '1px dashed #ddd',
-          borderRadius: 4,
-          padding: 8,
-          marginTop: 8,
+          border: '1px dashed var(--color-border)',
+          borderRadius: 'var(--radius-sm)',
+          padding: 'var(--space-2)',
+          marginTop: 'var(--space-2)',
         }}
       >
-        <div style={{ fontSize: 12, color: '#666', marginBottom: 4 }}>添加新 layout hint</div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
+        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-1)' }}>添加新 layout hint</div>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
           <select
             value={newDirection}
             onChange={(e) => setNewDirection(e.target.value as 'row' | 'column')}
-            style={{ padding: '2px 6px', border: '1px solid #ddd', borderRadius: 2 }}
+            style={{ padding: '2px 6px', border: '1px solid var(--color-border)', borderRadius: 2 }}
           >
             <option value="row">row（水平）</option>
             <option value="column">column（垂直）</option>
@@ -180,12 +180,12 @@ export const ArchitectureLayoutPanel = memo(function ArchitectureLayoutPanel({
             disabled={newMembers.length === 0}
             style={{
               padding: '2px 8px',
-              border: '1px solid #1677ff',
+              border: '1px solid var(--color-info)',
               borderRadius: 2,
-              background: newMembers.length === 0 ? '#f5f5f5' : '#1677ff',
-              color: newMembers.length === 0 ? '#999' : '#fff',
+              background: newMembers.length === 0 ? 'var(--color-bg-muted)' : 'var(--color-info)',
+              color: newMembers.length === 0 ? 'var(--color-text-muted)' : 'var(--color-bg)',
               cursor: newMembers.length === 0 ? 'not-allowed' : 'pointer',
-              fontSize: 12,
+              fontSize: 'var(--text-xs)',
             }}
           >
             添加

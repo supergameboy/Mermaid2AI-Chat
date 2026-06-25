@@ -89,7 +89,7 @@ export const NamespaceEditor = memo(function NamespaceEditor({
 
       {/* 命名空间列表 */}
       {namespaces.length === 0 && (
-        <span style={{ fontSize: 12, color: '#999' }}>暂无命名空间</span>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>暂无命名空间</span>
       )}
 
       {namespaces.map((ns) => {
@@ -107,7 +107,7 @@ export const NamespaceEditor = memo(function NamespaceEditor({
             {/* 命名空间名称 */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
               {editingName === ns.name ? (
-                <div style={{ display: 'flex', gap: '4px', flex: 1 }}>
+                <div style={{ display: 'flex', gap: 'var(--space-1)', flex: 1 }}>
                   <input
                     className="panel-input"
                     type="text"
@@ -121,8 +121,8 @@ export const NamespaceEditor = memo(function NamespaceEditor({
                 </div>
               ) : (
                 <>
-                  <span style={{ fontSize: 13, fontWeight: 500 }}>{ns.name}</span>
-                  <div style={{ display: 'flex', gap: '4px' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{ns.name}</span>
+                  <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
                     <button
                       type="button"
                       className="panel-reset-btn"
@@ -134,7 +134,7 @@ export const NamespaceEditor = memo(function NamespaceEditor({
                       type="button"
                       className="panel-reset-btn"
                       onClick={() => onDelete(ns.name)}
-                      style={{ color: '#ff4d4f', borderColor: '#ff4d4f' }}
+                      style={{ color: 'var(--color-destructive)', borderColor: 'var(--color-destructive)' }}
                     >
                       删除
                     </button>
@@ -144,21 +144,21 @@ export const NamespaceEditor = memo(function NamespaceEditor({
             </div>
 
             {/* 命名空间内的类 */}
-            <div style={{ fontSize: 12, color: '#666' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
               包含类 ({nsClasses.length}):
               {nsClasses.length === 0 ? (
-                <span style={{ color: '#999' }}> 无</span>
+                <span style={{ color: 'var(--color-text-muted)' }}> 无</span>
               ) : (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
                   {nsClasses.map((c) => (
                     <span
                       key={c.id}
                       style={{
                         padding: '2px 8px',
-                        backgroundColor: '#e6f7ff',
-                        border: '1px solid #91d5ff',
+                        backgroundColor: 'var(--color-bg-muted)',
+                        border: '1px solid var(--color-border)',
                         borderRadius: '10px',
-                        fontSize: 11,
+                        fontSize: 'var(--text-xs)',
                       }}
                     >
                       {c.data.label}

@@ -44,10 +44,10 @@ export interface ShapeComponentProps {
 // 常量
 // ============================================================
 
-/** 默认样式 */
-const DEFAULT_STROKE = '#333333';
-const DEFAULT_FILL = '#ffffff';
-const DEFAULT_COLOR = '#333333';
+/** 默认样式 — 空字符串表示不设置 inline style，由 CSS class 控制 */
+const DEFAULT_STROKE = '';
+const DEFAULT_FILL = '';
+const DEFAULT_COLOR = '';
 const DEFAULT_FONT_SIZE = 14;
 const DEFAULT_LINE_HEIGHT = 18;
 
@@ -142,7 +142,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({
   const fill = style?.fill ?? DEFAULT_FILL;
   const color = style?.color ?? DEFAULT_COLOR;
   const strokeWidth = selected ? Math.max(3, (style?.strokeWidth ?? 2) + 1) : (style?.strokeWidth ?? 2);
-  const strokeColor = selected ? '#1890ff' : stroke;
+  const strokeColor = selected ? 'var(--node-selected-stroke)' : stroke;
 
   // 解析 label 中的 fa:fa-xxx 图标语法（如 fa:fa-car Car）
   const { cleanLabel, faIcons } = parseLabelIcons(label, icon);
@@ -170,7 +170,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({
     <div
       className="mermaid-shape-label"
       style={{
-        color,
+        ...(color ? { color } : {}),
         fontSize: DEFAULT_FONT_SIZE,
         lineHeight: `${DEFAULT_LINE_HEIGHT}px`,
         ...extraLabelStyle,
@@ -221,7 +221,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({
           {pathD && (
             <path
               d={pathD}
-              fill={fill}
+              {...(fill ? { fill } : {})}
               stroke={strokeColor}
               strokeWidth={strokeWidth}
               fillRule={effectiveDefinition.evenodd ? 'evenodd' : 'nonzero'}

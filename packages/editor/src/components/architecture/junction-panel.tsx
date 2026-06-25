@@ -18,21 +18,21 @@ export interface ArchitectureJunctionPanelProps {
 /** Architecture Junction 属性面板 */
 export function ArchitectureJunctionPanel({ node, onDelete }: ArchitectureJunctionPanelProps) {
   return (
-    <div className="arch-junction-panel" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Junction 属性</h3>
+    <div className="arch-junction-panel" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <h3 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>Junction 属性</h3>
 
       {/* ID（只读） */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: '#666' }}>ID</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>ID</span>
         <input
           type="text"
           value={node.id}
           readOnly
-          style={{ padding: '4px 8px', border: '1px solid #ddd', borderRadius: 4, background: '#f5f5f5' }}
+          style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', background: 'var(--color-bg-muted)' }}
         />
       </label>
 
-      <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
+      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', marginTop: 'var(--space-1)' }}>
         Junction 是连接汇聚点，用于多条边的交汇。
       </div>
 
@@ -41,13 +41,13 @@ export function ArchitectureJunctionPanel({ node, onDelete }: ArchitectureJuncti
         type="button"
         onClick={onDelete}
         style={{
-          padding: '6px 12px',
-          border: '1px solid #ff4d4f',
-          borderRadius: 4,
-          background: '#fff',
-          color: '#ff4d4f',
+          padding: '6px var(--space-4)',
+          border: '1px solid var(--color-destructive)',
+          borderRadius: 'var(--radius-sm)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-destructive)',
           cursor: 'pointer',
-          marginTop: 8,
+          marginTop: 'var(--space-2)',
         }}
       >
         删除 Junction

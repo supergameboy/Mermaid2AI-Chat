@@ -72,30 +72,22 @@ export const StyleEditor = memo(function StyleEditor({
   };
 
   return (
-    <div className="style-editor" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>节点样式</h4>
+    <div className="style-editor">
+      <h4 className="editor-title">节点样式</h4>
 
       {/* Inline Style */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>Inline 样式 (style)</span>
+        <span className="editor-section-label">Inline 样式 (style)</span>
         <input
           type="text"
           placeholder="如: fill:#f9f,stroke:#333"
           value={styleText}
           onChange={(e) => setStyleText(e.target.value)}
-          style={{ padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', fontSize: '13px' }}
+          className="editor-input"
         />
         <button
           onClick={handleSaveStyle}
-          style={{
-            padding: '4px 12px',
-            border: '1px solid #1890ff',
-            borderRadius: '4px',
-            backgroundColor: '#1890ff',
-            color: '#fff',
-            cursor: 'pointer',
-            fontSize: '13px',
-          }}
+          className="editor-btn-primary"
         >
           应用样式
         </button>
@@ -104,24 +96,14 @@ export const StyleEditor = memo(function StyleEditor({
       {/* ClassDef 应用 */}
       {availableClasses.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: '#666' }}>样式类 (class)</span>
+          <span className="editor-section-label">样式类 (class)</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             {availableClasses.map((cls) => {
               const applied = classes.includes(cls.id);
               return (
                 <label
                   key={cls.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '4px 8px',
-                    border: '1px solid #d9d9d9',
-                    borderRadius: '4px',
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    backgroundColor: applied ? '#e6f7ff' : '#fff',
-                  }}
+                  className={`classdef-item ${applied ? 'classdef-item-applied' : ''}`}
                 >
                   <input
                     type="checkbox"
@@ -129,7 +111,7 @@ export const StyleEditor = memo(function StyleEditor({
                     onChange={() => handleToggleClass(cls.id)}
                   />
                   <span>{cls.id}</span>
-                  <span style={{ color: '#999', fontSize: '11px' }}>
+                  <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}>
                     ({cls.styles.join(',')})
                   </span>
                 </label>

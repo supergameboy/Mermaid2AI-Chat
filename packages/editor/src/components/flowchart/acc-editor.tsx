@@ -55,12 +55,12 @@ export const AccEditor = memo(function AccEditor({
   };
 
   return (
-    <div className="acc-editor" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>无障碍设置</h4>
+    <div className="acc-editor" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <h4 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 600 }}>无障碍设置</h4>
 
       {/* accTitle */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>无障碍标题 (accTitle)</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>无障碍标题 (accTitle)</span>
         <input
           type="text"
           placeholder="图表标题"
@@ -71,8 +71,8 @@ export const AccEditor = memo(function AccEditor({
       </label>
 
       {/* accDescription */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '12px', color: '#666' }}>无障碍描述 (accDescr)</span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>无障碍描述 (accDescr)</span>
         <textarea
           placeholder="图表描述"
           value={description}
@@ -85,13 +85,13 @@ export const AccEditor = memo(function AccEditor({
       <button
         onClick={handleSave}
         style={{
-          padding: '4px 12px',
-          border: '1px solid #1890ff',
-          borderRadius: '4px',
-          backgroundColor: '#1890ff',
-          color: '#fff',
+          padding: 'var(--space-2) var(--space-4)',
+          border: '1px solid var(--color-info)',
+          borderRadius: 'var(--radius-sm)',
+          backgroundColor: 'var(--color-info)',
+          color: 'var(--color-bg)',
           cursor: 'pointer',
-          fontSize: '13px',
+          fontSize: 'var(--text-sm)',
         }}
       >
         保存
@@ -105,8 +105,8 @@ export const AccEditor = memo(function AccEditor({
 // ============================================================
 
 const inputStyle: React.CSSProperties = {
-  padding: '4px 8px',
-  border: '1px solid #d9d9d9',
-  borderRadius: '4px',
-  fontSize: '13px',
+  padding: 'var(--space-2) var(--space-3)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius-sm)',
+  fontSize: 'var(--text-sm)',
 };

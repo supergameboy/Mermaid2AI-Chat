@@ -68,7 +68,7 @@ export const StateRelationEditor = memo(function StateRelationEditor({
       </label>
 
       {/* 格式说明 */}
-      <div className="panel-hint" style={{ fontSize: 11, color: '#999', marginTop: 4 }}>
+      <div className="panel-hint" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', marginTop: 'var(--space-1)' }}>
         格式: event[guard]/action（各部分可选）
       </div>
 

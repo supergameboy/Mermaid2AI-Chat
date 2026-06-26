@@ -166,8 +166,8 @@ export function layoutWithDagre(
   const subgraphSizeMap = new Map<string, { width: number; height: number }>();
 
   for (const node of subgraphNodes) {
-    const dagreNode = g.node(node.id);
-    if (!dagreNode) continue;
+    // 仅遍历存在于 dagre 图中的子图节点（防止孤儿 parentId 导致崩溃）
+    if (!g.hasNode(node.id)) continue;
 
     // 只遍历直接子节点（relativePositions 是相对于直接父节点的坐标）
     // 嵌套子图的 subgraphSizeMap 已包含其自身所有后代的尺寸，无需重复遍历
@@ -191,9 +191,8 @@ export function layoutWithDagre(
       const childPos = relativePositions.get(child.id);
       if (!childPos) continue;
 
-      // 如果子节点是子图且已有计算尺寸，使用计算尺寸；否则用 getNodeSize
-      const computedSize = subgraphSizeMap.get(child.id);
-      const childSize = computedSize ?? getNodeSize(child);
+      // 统一调用 getChildSize：子图用 subgraphSizeMap / child.width，普通节点用 getNodeSize
+      const childSize = getChildSize(child, subgraphSizeMap);
 
       minX = Math.min(minX, childPos.x);
       minY = Math.min(minY, childPos.y);
@@ -204,18 +203,41 @@ export function layoutWithDagre(
     const contentWidth = Number.isFinite(minX) ? maxX - minX : 0;
     const contentHeight = Number.isFinite(minY) ? maxY - minY : 0;
 
-    const width = Math.max(
-      SUBGRAPH_MIN_WIDTH,
-      contentWidth + SUBGRAPH_HORIZONTAL_PADDING * 2,
-      dagreNode.width,
-    );
-    const height = Math.max(
-      SUBGRAPH_MIN_HEIGHT,
-      contentHeight + SUBGRAPH_VERTICAL_PADDING * 2 + SUBGRAPH_TITLE_HEIGHT,
-      dagreNode.height + SUBGRAPH_TITLE_HEIGHT,
-    );
+    // 统一调用 calculateSubgraphSize：不再使用 dagreNode.width/height 作为下限
+    // dagre 内部 padding 已通过 SUBGRAPH_HORIZONTAL_PADDING / SUBGRAPH_VERTICAL_PADDING 反映
+    const { width, height } = calculateSubgraphSize(contentWidth, contentHeight);
 
     subgraphSizeMap.set(node.id, { width, height });
+
+    // 调整子图位置和子节点相对位置（与 recalculateSubgraphSizes 统一）
+    // dagre 算的子节点位置基于 dagreNode.height 居中分布，与 calculateSubgraphSize 算出的子图尺寸不匹配
+    // 通过平移子图原点和反向平移子节点相对坐标，使子节点在子图内按 padding 对称分布
+    // 子节点绝对位置（subgraph.position + child.position）保持不变
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) continue;
+
+    const offsetX = minX - SUBGRAPH_HORIZONTAL_PADDING;
+    const offsetY = minY - SUBGRAPH_TITLE_HEIGHT - SUBGRAPH_VERTICAL_PADDING;
+
+    // 更新子图位置（相对父 subgraph 或绝对位置）
+    const subgraphPos = relativePositions.get(node.id);
+    if (subgraphPos) {
+      relativePositions.set(node.id, {
+        ...subgraphPos,
+        x: subgraphPos.x + offsetX,
+        y: subgraphPos.y + offsetY,
+      });
+    }
+
+    // 同步反向调整所有直接子节点的相对坐标
+    for (const child of directChildren) {
+      const childPos = relativePositions.get(child.id);
+      if (!childPos) continue;
+      relativePositions.set(child.id, {
+        ...childPos,
+        x: childPos.x - offsetX,
+        y: childPos.y - offsetY,
+      });
+    }
   }
 
   // 4. 映射回 MermaidNode
@@ -293,6 +315,68 @@ function getNodeSize(node: MermaidNode): { width: number; height: number } {
   const shape = readNodeDataField<MermaidShapeType>(node, 'shape') ?? 'rect';
   const label = readNodeDataField<string>(node, 'label') ?? '';
   return computeNodeSize(shape, label);
+}
+
+// ============================================================
+// 子图尺寸/子节点尺寸 共享计算（layoutWithDagre 与 recalculateSubgraphSizes 共用）
+// ============================================================
+
+/**
+ * 计算子图尺寸（统一算法）
+ *
+ * 算法：基于子节点包围盒 + 标准安全距离
+ * - 水平：2 × SUBGRAPH_HORIZONTAL_PADDING（≈ NODE_SEP * 0.75，与 dagre 左右间距一致）
+ * - 垂直：2 × SUBGRAPH_VERTICAL_PADDING + SUBGRAPH_TITLE_HEIGHT（≈ RANK_SEP + 标题栏）
+ *
+ * 不再使用 dagreNode.width/height 作为下限：
+ * dagre compound 模式自动扩展父节点尺寸时含 marginx/marginy/ranksep 等内部 padding，
+ * 通过 SUBGRAPH_HORIZONTAL_PADDING/SUBGRAPH_VERTICAL_PADDING 实测反推已能反映 dagre 主项间距，
+ * 直接使用 dagreNode 会导致重绘路径与拖动重算路径尺寸不一致。
+ *
+ * @param contentWidth - 子节点包围盒宽度
+ * @param contentHeight - 子节点包围盒高度
+ * @returns 子图宽高（与 SUBGRAPH_MIN_WIDTH/HEIGHT 取 max）
+ */
+function calculateSubgraphSize(
+  contentWidth: number,
+  contentHeight: number,
+): { width: number; height: number } {
+  return {
+    width: Math.max(
+      SUBGRAPH_MIN_WIDTH,
+      contentWidth + SUBGRAPH_HORIZONTAL_PADDING * 2,
+    ),
+    height: Math.max(
+      SUBGRAPH_MIN_HEIGHT,
+      contentHeight + SUBGRAPH_VERTICAL_PADDING * 2 + SUBGRAPH_TITLE_HEIGHT,
+    ),
+  };
+}
+
+/**
+ * 读取子节点尺寸（统一算法）
+ *
+ * - 子图节点：优先使用已计算尺寸（subgraphSizeMap → child.width/height → 默认尺寸）
+ * - 普通节点：使用 getNodeSize
+ *
+ * @param child - 子节点
+ * @param subgraphSizeMap - 已计算的子图尺寸映射（layoutWithDagre 自底向上计算时传入）
+ *                          recalculateSubgraphSizes 不传，直接读 child.width/height
+ */
+function getChildSize(
+  child: MermaidNode,
+  subgraphSizeMap?: Map<string, { width: number; height: number }>,
+): { width: number; height: number } {
+  if (isSubgraph(child)) {
+    // 优先使用本次循环已计算的尺寸，其次使用节点上保留的尺寸，最后用默认尺寸
+    const computed = subgraphSizeMap?.get(child.id);
+    if (computed) return computed;
+    return {
+      width: child.width ?? SUBGRAPH_DEFAULT_WIDTH,
+      height: child.height ?? SUBGRAPH_DEFAULT_HEIGHT,
+    };
+  }
+  return getNodeSize(child);
 }
 
 /**
@@ -400,10 +484,8 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
       const child = nodeMap.get(childId);
       if (!child) continue;
 
-      // 如果子节点是子图，使用已计算的尺寸；否则使用 node.width/height 或 getNodeSize
-      const childSize = isSubgraph(child)
-        ? { width: child.width ?? SUBGRAPH_DEFAULT_WIDTH, height: child.height ?? SUBGRAPH_DEFAULT_HEIGHT }
-        : getNodeSize(child);
+      // 统一调用 getChildSize：子图用 child.width/height，普通节点用 getNodeSize
+      const childSize = getChildSize(child);
 
       minX = Math.min(minX, child.position.x);
       minY = Math.min(minY, child.position.y);
@@ -439,15 +521,8 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
       };
     }
 
-    // 基于原始内容区尺寸重新计算子图尺寸
-    const width = Math.max(
-      SUBGRAPH_MIN_WIDTH,
-      contentWidth + SUBGRAPH_HORIZONTAL_PADDING * 2,
-    );
-    const height = Math.max(
-      SUBGRAPH_MIN_HEIGHT,
-      contentHeight + SUBGRAPH_VERTICAL_PADDING * 2 + SUBGRAPH_TITLE_HEIGHT,
-    );
+    // 统一调用 calculateSubgraphSize：与 layoutWithDagre 共用同一算法
+    const { width, height } = calculateSubgraphSize(contentWidth, contentHeight);
 
     subgraph.width = width;
     subgraph.height = height;

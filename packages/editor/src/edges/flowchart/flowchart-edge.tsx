@@ -27,7 +27,6 @@ import {
 } from '@xyflow/react';
 import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
-import { routeEdge } from '../routing/index.js';
 
 // ============================================================
 // 类型
@@ -118,9 +117,9 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
 
-  // 边界连接点计算 + A* 路由
+  // 边界连接点计算
   const edgeResult = useMemo(() => {
-    // 自环边：走 React Flow 内置自环渲染，跳过 A*
+    // 自环边：走 React Flow 内置自环渲染
     if (source === target) return null;
 
     if (!sourceNode || !targetNode) return null;
@@ -131,35 +130,7 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
     const sourceConn = getBoundaryConnectionPoint(sourceNode, targetCenter);
     const targetConn = getBoundaryConnectionPoint(targetNode, sourceCenter);
 
-    // 收集障碍物节点包围盒（排除 source/target）
-    const allNodes = getNodes();
-    const obstacles = allNodes
-      .filter((n) => n.id !== source && n.id !== target)
-      .map((n) => ({
-        x: n.position.x,
-        y: n.position.y,
-        width: n.measured?.width ?? n.width ?? 0,
-        height: n.measured?.height ?? n.height ?? 0,
-      }));
-
-    // A* 路径规划
-    const route = routeEdge(
-      { x: sourceConn.x, y: sourceConn.y },
-      { x: targetConn.x, y: targetConn.y },
-      obstacles,
-    );
-
-    if (route) {
-      // A* 成功：使用正交路由路径
-      return {
-        type: 'routed' as const,
-        path: route.svgPath,
-        labelX: route.labelX,
-        labelY: route.labelY,
-      };
-    }
-
-    // A* 失败：回退 Bezier
+    // 使用 Bezier 曲线直连
     return {
       type: 'bezier' as const,
       sourceX: sourceConn.x,
@@ -210,11 +181,7 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   let labelX = 0;
   let labelY = 0;
 
-  if (edgeResult && edgeResult.type === 'routed') {
-    edgePath = edgeResult.path;
-    labelX = edgeResult.labelX;
-    labelY = edgeResult.labelY;
-  } else if (edgeResult && edgeResult.type === 'bezier') {
+  if (edgeResult && edgeResult.type === 'bezier') {
     [edgePath, labelX, labelY] = getCurvePath(interpolate, {
       sourceX: edgeResult.sourceX,
       sourceY: edgeResult.sourceY,

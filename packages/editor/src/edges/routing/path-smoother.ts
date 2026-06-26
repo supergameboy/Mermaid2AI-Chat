@@ -110,20 +110,25 @@ export function smoothPath(
       // 中间转角：缩进 + Q 贝塞尔圆角
       const radius = Math.min(CORNER_RADIUS, dist(prev, curr) / 2, dist(curr, next) / 2);
 
-      // 进入转角前的缩进点
-      const inPoint = {
-        x: curr.x - Math.sign(curr.x - prev.x) * radius,
-        y: curr.y - Math.sign(curr.y - prev.y) * radius,
-      };
+      if (radius <= 0) {
+        // 相邻段太短，无法产生圆角，直接连线到拐点
+        commands.push(`L ${round(curr.x)} ${round(curr.y)}`);
+      } else {
+        // 进入转角前的缩进点
+        const inPoint = {
+          x: curr.x - Math.sign(curr.x - prev.x) * radius,
+          y: curr.y - Math.sign(curr.y - prev.y) * radius,
+        };
 
-      // 转角后的缩进点
-      const outPoint = {
-        x: curr.x + Math.sign(next.x - curr.x) * radius,
-        y: curr.y + Math.sign(next.y - curr.y) * radius,
-      };
+        // 转角后的缩进点
+        const outPoint = {
+          x: curr.x + Math.sign(next.x - curr.x) * radius,
+          y: curr.y + Math.sign(next.y - curr.y) * radius,
+        };
 
-      commands.push(`L ${round(inPoint.x)} ${round(inPoint.y)}`);
-      commands.push(`Q ${round(curr.x)} ${round(curr.y)} ${round(outPoint.x)} ${round(outPoint.y)}`);
+        commands.push(`L ${round(inPoint.x)} ${round(inPoint.y)}`);
+        commands.push(`Q ${round(curr.x)} ${round(curr.y)} ${round(outPoint.x)} ${round(outPoint.y)}`);
+      }
     }
   }
 

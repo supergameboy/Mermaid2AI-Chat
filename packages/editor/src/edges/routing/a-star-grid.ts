@@ -34,12 +34,12 @@ export interface NodeBBox {
 // 常量
 // ============================================================
 
-const CELL_SIZE = 20;
+const DEFAULT_CELL_SIZE = 60;
 const OBSTACLE_PADDING = 5;
 /** 栅格外扩边距（确保路径可绕过最外层节点） */
-const GRID_MARGIN = 200;
+const DEFAULT_GRID_MARGIN = 50;
 /** A* 最大迭代次数（防止极端情况卡死） */
-const MAX_ITERATIONS = 100_000;
+const DEFAULT_MAX_ITERATIONS = 2_000;
 
 // ============================================================
 // 栅格构建
@@ -61,8 +61,8 @@ export function buildGrid(
   if (nodes.length === 0) {
     return {
       grid: [[false]],
-      origin: { x: -GRID_MARGIN, y: -GRID_MARGIN },
-      cellSize: CELL_SIZE,
+      origin: { x: -DEFAULT_GRID_MARGIN, y: -DEFAULT_GRID_MARGIN },
+      cellSize: DEFAULT_CELL_SIZE,
     };
   }
 
@@ -79,13 +79,13 @@ export function buildGrid(
     maxY = Math.max(maxY, node.y + node.height + OBSTACLE_PADDING);
   }
 
-  minX -= GRID_MARGIN;
-  minY -= GRID_MARGIN;
-  maxX += GRID_MARGIN;
-  maxY += GRID_MARGIN;
+  minX -= DEFAULT_GRID_MARGIN;
+  minY -= DEFAULT_GRID_MARGIN;
+  maxX += DEFAULT_GRID_MARGIN;
+  maxY += DEFAULT_GRID_MARGIN;
 
-  const cols = Math.ceil((maxX - minX) / CELL_SIZE);
-  const rows = Math.ceil((maxY - minY) / CELL_SIZE);
+  const cols = Math.ceil((maxX - minX) / DEFAULT_CELL_SIZE);
+  const rows = Math.ceil((maxY - minY) / DEFAULT_CELL_SIZE);
 
   // 初始化栅格（全 false = 可通行）
   const grid: boolean[][] = Array.from({ length: rows }, () =>
@@ -99,10 +99,10 @@ export function buildGrid(
     const x1 = node.x + node.width + OBSTACLE_PADDING;
     const y1 = node.y + node.height + OBSTACLE_PADDING;
 
-    const startCol = Math.floor((x0 - minX) / CELL_SIZE);
-    const startRow = Math.floor((y0 - minY) / CELL_SIZE);
-    const endCol = Math.floor((x1 - minX) / CELL_SIZE);
-    const endRow = Math.floor((y1 - minY) / CELL_SIZE);
+    const startCol = Math.floor((x0 - minX) / DEFAULT_CELL_SIZE);
+    const startRow = Math.floor((y0 - minY) / DEFAULT_CELL_SIZE);
+    const endCol = Math.floor((x1 - minX) / DEFAULT_CELL_SIZE);
+    const endRow = Math.floor((y1 - minY) / DEFAULT_CELL_SIZE);
 
     for (let r = Math.max(0, startRow); r <= Math.min(rows - 1, endRow); r++) {
       for (let c = Math.max(0, startCol); c <= Math.min(cols - 1, endCol); c++) {
@@ -114,7 +114,7 @@ export function buildGrid(
   return {
     grid,
     origin: { x: minX, y: minY },
-    cellSize: CELL_SIZE,
+    cellSize: DEFAULT_CELL_SIZE,
   };
 }
 
@@ -236,7 +236,7 @@ export function aStarSearch(
   let iterations = 0;
 
   while (openSet.length > 0) {
-    if (++iterations > MAX_ITERATIONS) {
+    if (++iterations > DEFAULT_MAX_ITERATIONS) {
       return null;
     }
 

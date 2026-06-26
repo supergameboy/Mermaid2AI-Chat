@@ -28,6 +28,7 @@ import {
 import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
 import { routeEdge } from '../routing/index.js';
+import { useIsDragging } from '../drag-context.js';
 
 // ============================================================
 // 类型
@@ -117,11 +118,16 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const { getNodes } = useReactFlow();
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
+  const isDragging = useIsDragging();
 
   // 边界连接点计算 + A* 路由
   const edgeResult = useMemo(() => {
     // 自环边：走 React Flow 内置自环渲染，跳过 A*
     if (source === target) return null;
+
+    // 拖动期间跳过 A* 路由：使用 React Flow 默认坐标走 Bezier 回退
+    // 拖动结束后 isDragging 变 false 自动触发 A* 重算
+    if (isDragging) return null;
 
     if (!sourceNode || !targetNode) return null;
 
@@ -169,7 +175,7 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
       targetY: targetConn.y,
       targetPosition: targetConn.position,
     };
-  }, [getNodes, source, target, sourceNode, targetNode]);
+  }, [getNodes, source, target, sourceNode, targetNode, isDragging]);
 
   // 不可见线 — 仅布局占位，不渲染视觉元素
   if (config.stroke === 'invisible') {

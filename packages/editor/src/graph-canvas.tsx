@@ -73,6 +73,7 @@ import { CodeEditor } from './components/code-editor.js';
 import { MindmapTreePanel, collectDescendantIds } from './components/mindmap/index.js';
 import { ArchitectureTreePanel } from './components/architecture/architecture-tree-panel.js';
 import { ArchitectureLayoutPanel } from './components/architecture/architecture-layout-panel.js';
+import { DragContext } from './edges/drag-context.js';
 // M0: 触发 architecture icon 自动注册到 IconRegistry
 import './components/architecture-icon-registration.js';
 import './styles.css';
@@ -127,6 +128,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [editingEdgeId, setEditingEdgeId] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
+  /**
+   * 拖动状态标记 — 拖动期间跳过 mermaidCode 序列化计算
+   *
+   * 设计原因：拖动只改变 position，position 不参与序列化（hasNodePropertyChanged 不检查 position）。
+   * 但 mermaidCode useMemo 依赖 nodes，拖动时 nodes 引用每次 mousemove 都变化，
+   * 会触发 applyIncrementalChanges 的 O(N²) 计算（即使最终结果不变）。
+   * 嵌套子图节点数量多时，每秒 60 次 O(N²) 累计导致明显卡顿。
+   *
+   * 拖动结束后 isDragging 变 false 自动触发 mermaidCode 重新计算，保证一致性。
+   */
+  const [isDragging, setIsDragging] = useState(false);
   /** v4：architecture 选中状态联合类型（替代 selectedGroupId） */
   const [archSelectedId, setArchSelectedId] = useState<SelectedId>(null);
   /** v4：architecture 删除 group 确认对话框状态 */
@@ -178,6 +190,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   const nodeTypes = useMemo(() => getNodeTypes(diagramType), [diagramType]);
   const edgeTypes = useMemo(() => getEdgeTypes(diagramType), [diagramType]);
   const layoutFn = useMemo(() => getLayoutFn(diagramType), [diagramType]);
+  // 避免每次渲染创建新对象引用，破坏 ReactFlow 内部 memoization
+  const defaultEdgeOptions = useMemo(
+    () => ({ type: connectionMode === 'nearest' ? 'floating' : 'smoothstep' }),
+    [connectionMode]
+  );
 
   const handleConnectionModeChange = useCallback(
     (mode: ConnectionMode) => {
@@ -404,15 +421,35 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     [onNodesChange]
   );
 
+  /** 拖动开始 — 标记拖动状态，mermaidCode useMemo 据此跳过 O(N²) 序列化计算 */
+  const handleNodeDrag = useCallback(() => {
+    setIsDragging(true);
+  }, []);
+
   /** 拖拽结束后重算子图尺寸和位置 */
   const handleNodeDragStop = useCallback(
     (_event: MouseEvent | TouchEvent, node: Node) => {
+      setIsDragging(false);
       const draggedNode = node as MermaidNode;
       // 只有子节点（有 parentId）拖拽才需要重算父图尺寸
       if (!draggedNode.parentId) return;
       applyCanvasChange({ nodes: nodesRef.current, recalculate: { subgraph: true, edges: true } });
     },
     [applyCanvasChange]
+  );
+
+  /** Toolbar 方向变更 — 重布局 + 更新所有节点 internals */
+  const handleToolbarDirectionChange = useCallback(
+    (dir: FlowchartDirection) => {
+      setLocalDirection(dir);
+      directionRef.current = dir;
+      onDirectionChange(dir);
+      applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, recalculate: { layout: true } });
+      setTimeout(() => {
+        nodesRef.current.forEach((node) => updateNodeInternals(node.id));
+      }, 0);
+    },
+    [applyCanvasChange, onDirectionChange, updateNodeInternals]
   );
 
   const handleEdgesChange = useCallback(
@@ -1571,6 +1608,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
    * - 全量序列化后存储全量序列化结果
    */
   const mermaidCode = useMemo(() => {
+    // 拖动期间跳过序列化：position 变化不影响代码，避免 O(N²) 序列化计算
+    // 拖动结束后 isDragging 变 false 自动触发重新计算
+    if (isDragging) return rawCodeRef.current ?? '';
+
     const canvas: GraphCanvasState = {
       diagramType,
       nodes,
@@ -1609,7 +1650,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     rawCodeRef.current = result.mermaid;
     previousCanvasRef.current = canvas;
     return result.mermaid;
-  }, [diagramType, nodes, edges, localDirection, metadata]);
+  }, [diagramType, nodes, edges, localDirection, metadata, isDragging]);
 
   return (
     <div className="app-container">
@@ -1622,15 +1663,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         onDiagramTypeChange={onDiagramTypeChange}
         darkMode={props.darkMode}
         onDarkModeToggle={props.onDarkModeToggle}
-        onDirectionChange={(dir) => {
-          setLocalDirection(dir);
-          directionRef.current = dir;
-          onDirectionChange(dir);
-          applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, recalculate: { layout: true } });
-          setTimeout(() => {
-            nodesRef.current.forEach((node) => updateNodeInternals(node.id));
-          }, 0);
-        }}
+        onDirectionChange={handleToolbarDirectionChange}
       />
 
       <div className="main-content">
@@ -1769,34 +1802,35 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           </svg>
           <DirectionContext.Provider value={localDirection}>
             <ConnectionModeContext.Provider value={connectionMode}>
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                onNodesChange={handleNodesChange}
-                onEdgesChange={handleEdgesChange}
-                onConnect={onConnect}
-                onNodeDoubleClick={onNodeDoubleClick}
-                onEdgeDoubleClick={onEdgeDoubleClick}
-                onSelectionChange={onSelectionChange}
-                onMove={onMove}
-                onDrop={onDrop}
-                onDragOver={onDragOver}
-                onNodeContextMenu={handleNodeContextMenu}
-                onPaneContextMenu={handlePaneContextMenu}
-                onNodeDragStop={handleNodeDragStop}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                deleteKeyCode={null}
-                zoomOnDoubleClick={false}
-                fitView
-                defaultEdgeOptions={{
-                  type: connectionMode === 'nearest' ? 'floating' : 'smoothstep',
-                }}
-              >
-                <Background />
-                <Controls />
-                <MiniMap />
-              </ReactFlow>
+              <DragContext.Provider value={isDragging}>
+                <ReactFlow
+                  nodes={nodes}
+                  edges={edges}
+                  onNodesChange={handleNodesChange}
+                  onEdgesChange={handleEdgesChange}
+                  onConnect={onConnect}
+                  onNodeDoubleClick={onNodeDoubleClick}
+                  onEdgeDoubleClick={onEdgeDoubleClick}
+                  onSelectionChange={onSelectionChange}
+                  onMove={onMove}
+                  onDrop={onDrop}
+                  onDragOver={onDragOver}
+                  onNodeContextMenu={handleNodeContextMenu}
+                  onPaneContextMenu={handlePaneContextMenu}
+                  onNodeDrag={handleNodeDrag}
+                  onNodeDragStop={handleNodeDragStop}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  deleteKeyCode={null}
+                  zoomOnDoubleClick={false}
+                  fitView
+                  defaultEdgeOptions={defaultEdgeOptions}
+                >
+                  <Background />
+                  <Controls />
+                  {!isDragging && <MiniMap />}
+                </ReactFlow>
+              </DragContext.Provider>
             </ConnectionModeContext.Provider>
           </DirectionContext.Provider>
 

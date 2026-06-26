@@ -7,7 +7,7 @@
  *   - 图类型识别提示：当代码检测到的类型与当前类型不一致时显示提示
  *   - diagramType 显示：在标题栏显示当前图表类型
  */
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, memo } from 'react';
 import { detectDiagramType, type DiagramType } from '@mermaid2aichat/serializer';
 
 interface CodeEditorProps {
@@ -37,7 +37,7 @@ const DIAGRAM_TYPE_LABELS: Record<DiagramType, string> = {
   xychart: '坐标图',
 };
 
-export function CodeEditor({ code, onCodeChange, error, diagramType }: CodeEditorProps) {
+export const CodeEditor = memo(function CodeEditor({ code, onCodeChange, error, diagramType }: CodeEditorProps) {
   const [localCode, setLocalCode] = useState(code || '');
   const [isFocused, setIsFocused] = useState(false);
   const userEditedRef = useRef(false);
@@ -109,4 +109,4 @@ export function CodeEditor({ code, onCodeChange, error, diagramType }: CodeEdito
       {error && <div className="code-editor-error">{error}</div>}
     </div>
   );
-}
+});

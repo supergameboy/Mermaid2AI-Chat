@@ -71,15 +71,18 @@ export function isIncrementalChange(
   }
 
   // subgraph 结构变更（parentId 变更）→ 结构级
+  // O(N) 构建 Map 替代循环内 find（原 O(N²)）
+  const prevNodesMap = new Map(previousCanvas.nodes.map((n) => [n.id, n]));
+  const prevEdgesMap = new Map(previousCanvas.edges.map((e) => [e.id, e]));
   for (const node of canvas.nodes) {
-    const prevNode = previousCanvas.nodes.find((n) => n.id === node.id);
+    const prevNode = prevNodesMap.get(node.id);
     if (!prevNode) return false;
     if (node.parentId !== prevNode.parentId) return false;
   }
 
   // 边的 source/target 变更 → 结构级
   for (const edge of canvas.edges) {
-    const prevEdge = previousCanvas.edges.find((e) => e.id === edge.id);
+    const prevEdge = prevEdgesMap.get(edge.id);
     if (!prevEdge) return false;
     if (edge.source !== prevEdge.source || edge.target !== prevEdge.target) return false;
   }
@@ -104,6 +107,15 @@ export function applyIncrementalChanges(
   previousCanvas: GraphCanvasState | undefined,
 ): string | null {
   if (!previousCanvas) return null;
+
+  // 构建 id → node/edge 映射，O(N) → 后续查找 O(1)，替代循环内 find（原 O(N²)）
+  const prevNodesMap = new Map(previousCanvas.nodes.map((n) => [n.id, n]));
+  const prevEdgesMap = new Map(previousCanvas.edges.map((e) => [e.id, e]));
+  const currentNodesMap = new Map(canvas.nodes.map((n) => [n.id, n]));
+  const currentNodeIds = new Set(canvas.nodes.map((n) => n.id));
+  const currentEdgeIds = new Set(canvas.edges.map((e) => e.id));
+  // id → 在 canvas.nodes 中的索引，用于行替换后按索引更新节点 _sourceLine
+  const currentNodeIndexMap = new Map(canvas.nodes.map((n, i) => [n.id, i]));
 
   let lines = rawCode.split('\n');
   let modified = false;
@@ -131,9 +143,7 @@ export function applyIncrementalChanges(
   const isIncremental = isIncrementalChange(canvas, previousCanvas);
 
   // Bug7: 处理节点新增 — 追加顶点定义行到 rawCode
-  const addedNodes = canvas.nodes.filter(
-    (n) => !previousCanvas.nodes.some((p) => p.id === n.id),
-  );
+  const addedNodes = canvas.nodes.filter((n) => !prevNodesMap.has(n.id));
   // Bug7: 收集所有待删除行号，统一按降序删除，避免行号偏移导致后续删除定位错误
   const linesToDelete = new Set<number>();
   for (const node of addedNodes) {
@@ -143,9 +153,7 @@ export function applyIncrementalChanges(
   }
 
   // Bug7: 处理节点删除 — 收集待删除行号
-  const removedNodes = previousCanvas.nodes.filter(
-    (n) => !canvas.nodes.some((c) => c.id === n.id),
-  );
+  const removedNodes = previousCanvas.nodes.filter((n) => !currentNodeIds.has(n.id));
   // 子图删除时需要删除整块 subgraph ... end，此处先收集被删除的子图块范围
   const subgraphBlockRanges: Array<{ start: number; end: number }> = [];
   for (const node of removedNodes) {
@@ -190,9 +198,7 @@ export function applyIncrementalChanges(
   }
 
   // Bug7: 处理边新增 — 追加边定义行到 rawCode
-  const addedEdges = canvas.edges.filter(
-    (e) => !previousCanvas.edges.some((p) => p.id === e.id),
-  );
+  const addedEdges = canvas.edges.filter((e) => !prevEdgesMap.has(e.id));
   for (const edge of addedEdges) {
     const edgeCode = serializeEdge(edge);
     lines.push(edgeCode);
@@ -200,9 +206,7 @@ export function applyIncrementalChanges(
   }
 
   // Bug9: 处理边删除 — 收集待删除行号，同时保留行内幸存的顶点定义
-  const removedEdges = previousCanvas.edges.filter(
-    (e) => !canvas.edges.some((c) => c.id === e.id),
-  );
+  const removedEdges = previousCanvas.edges.filter((e) => !currentEdgeIds.has(e.id));
   const removedNodeIds = new Set(removedNodes.map((n) => n.id));
   // 边行替换：原行被删除，但行内若包含仍存在的顶点定义，需要保留这些顶点
   const lineReplacements = new Map<number, Array<{ nodeId: string; code: string }>>();
@@ -225,7 +229,7 @@ export function applyIncrementalChanges(
     for (const nodeId of vertexIds) {
       // 节点本身被删除，其定义无需保留
       if (removedNodeIds.has(nodeId)) continue;
-      const node = canvas.nodes.find((n) => n.id === nodeId);
+      const node = currentNodesMap.get(nodeId);
       if (!node) continue;
       const nodeSourceLine = readField<number>(node.data, '_sourceLine');
       // 该行为节点定义行的条件：
@@ -281,8 +285,8 @@ export function applyIncrementalChanges(
     if (baseNewLine === undefined) continue;
     for (let r = 0; r < replacements.length; r++) {
       const { nodeId } = replacements[r];
-      const nodeIndex = canvas.nodes.findIndex((n) => n.id === nodeId);
-      if (nodeIndex < 0) continue;
+      const nodeIndex = currentNodeIndexMap.get(nodeId);
+      if (nodeIndex === undefined) continue;
       if (!updatedCanvasNodes) {
         updatedCanvasNodes = [...canvas.nodes];
       }
@@ -307,11 +311,11 @@ export function applyIncrementalChanges(
   if (!isIncremental && modified) {
     // 检查是否还有未处理的结构变更（subgraph 归属变更、边 source/target 变更）
     const hasSubgraphChange = canvas.nodes.some((n) => {
-      const prev = previousCanvas.nodes.find((p) => p.id === n.id);
+      const prev = prevNodesMap.get(n.id);
       return prev && n.parentId !== prev.parentId;
     });
     const hasEdgeEndpointChange = canvas.edges.some((e) => {
-      const prev = previousCanvas.edges.find((p) => p.id === e.id);
+      const prev = prevEdgesMap.get(e.id);
       return prev && (e.source !== prev.source || e.target !== prev.target);
     });
     if (hasSubgraphChange || hasEdgeEndpointChange) {
@@ -325,7 +329,7 @@ export function applyIncrementalChanges(
   // 处理节点属性变更
   // Bug7: 跳过新增节点（已在前面追加顶点定义行，无 prevNode 可比较）
   for (const node of canvas.nodes) {
-    const prevNode = previousCanvas.nodes.find((n) => n.id === node.id);
+    const prevNode = prevNodesMap.get(node.id);
     if (!prevNode) continue; // 新增节点，跳过属性变更检测
 
     if (!hasNodePropertyChanged(node, prevNode)) continue;
@@ -393,7 +397,7 @@ export function applyIncrementalChanges(
   // 处理边属性变更
   // Bug7: 跳过新增边（已在前面追加边定义行，无 prevEdge 可比较）
   for (const edge of canvas.edges) {
-    const prevEdge = previousCanvas.edges.find((e) => e.id === edge.id);
+    const prevEdge = prevEdgesMap.get(edge.id);
     if (!prevEdge) continue; // 新增边，跳过属性变更检测
 
     if (!hasEdgePropertyChanged(edge, prevEdge)) continue;

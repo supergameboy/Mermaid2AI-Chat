@@ -5,7 +5,7 @@
  * 使用 useInternalNode 获取节点位置和尺寸，根据节点中心点相对位置选择最近方向。
  * 复用 flowchart/edge-markers 的样式逻辑（getEdgeStyleConfig、toMarkerUrl）。
  */
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -17,6 +17,7 @@ import {
 } from '@xyflow/react';
 import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './flowchart/edge-markers.js';
+import { useIsDragging } from './drag-context.js';
 
 /** 计算节点的中心点（绝对坐标） */
 function getNodeCenter(node: InternalNode): { x: number; y: number } {
@@ -115,11 +116,18 @@ export const FloatingEdgeComponent = memo(({
   id,
   source,
   target,
+  sourceX,
+  sourceY,
+  sourcePosition,
+  targetX,
+  targetY,
+  targetPosition,
   data,
   selected,
 }: EdgeProps) => {
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
+  const isDragging = useIsDragging();
 
   // 节点未挂载或未测量时，不渲染边（避免初始渲染异常）
   if (!sourceNode || !targetNode) return null;
@@ -143,7 +151,30 @@ export const FloatingEdgeComponent = memo(({
   const markerEnd = toMarkerUrl(config.markerEnd);
   const markerStart = toMarkerUrl(config.markerStart);
 
-  const { sx, sy, sourcePos, tx, ty, targetPos } = getEdgeParams(sourceNode, targetNode);
+  // 拖动期间跳过 getEdgeParams 计算，使用 React Flow 默认坐标
+  // 拖动结束后 isDragging 变 false 自动触发 getEdgeParams 重算
+  const edgeParams = useMemo(() => {
+    if (isDragging) return null;
+    return getEdgeParams(sourceNode, targetNode);
+  }, [isDragging, sourceNode, targetNode]);
+
+  let sx: number, sy: number, sourcePos: Position, tx: number, ty: number, targetPos: Position;
+  if (edgeParams) {
+    sx = edgeParams.sx;
+    sy = edgeParams.sy;
+    sourcePos = edgeParams.sourcePos;
+    tx = edgeParams.tx;
+    ty = edgeParams.ty;
+    targetPos = edgeParams.targetPos;
+  } else {
+    // 拖动期间回退到 React Flow 默认坐标
+    sx = sourceX;
+    sy = sourceY;
+    sourcePos = sourcePosition as Position;
+    tx = targetX;
+    ty = targetY;
+    targetPos = targetPosition as Position;
+  }
 
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX: sx,

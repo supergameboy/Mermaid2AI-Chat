@@ -232,6 +232,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   }, [leftWidth, rightWidth]);
 
   const isApplyingRemoteViewport = useRef(false);
+  /** 记录上一次 syncViewport 的值，防止本地 viewport 回传触发的重复 setViewport */
+  const prevSyncViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
 
 
 
@@ -269,11 +271,26 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   useEffect(() => {
     if (syncViewport === null) return;
+    // 防止本地 viewport 回传触发的循环：
+    // onMove → onViewportChange → sendViewportEdit → store.setViewportSync
+    // → syncViewport 变化 → setViewport → onMove（循环）
+    // 如果新值与上次应用的值相同，跳过 setViewport
+    const prev = prevSyncViewportRef.current;
+    if (
+      prev !== null &&
+      prev.x === syncViewport.x &&
+      prev.y === syncViewport.y &&
+      prev.zoom === syncViewport.zoom
+    ) {
+      return;
+    }
+    prevSyncViewportRef.current = { x: syncViewport.x, y: syncViewport.y, zoom: syncViewport.zoom };
     isApplyingRemoteViewport.current = true;
     reactFlow.setViewport({ x: syncViewport.x, y: syncViewport.y, zoom: syncViewport.zoom });
-    requestAnimationFrame(() => {
+    // setTimeout(0) 确保 onMove 回调在同一个事件循环中被守卫拦截
+    setTimeout(() => {
       isApplyingRemoteViewport.current = false;
-    });
+    }, 0);
   }, [syncViewport, reactFlow]);
 
   const getCanvasSnapshot = useCallback((): CanvasSnapshot => {

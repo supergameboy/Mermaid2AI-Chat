@@ -86,7 +86,7 @@
       "id": "b760c173-3f64-440b-9249-2fdb662a938a",
       "title": null,
       "createdAt": 1782393851195,
-      "updatedAt": 1782492140239,
+      "updatedAt": 1782493183977,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -97,8 +97,8 @@
             "id": "FinalValidate",
             "type": "subgraph",
             "position": {
-              "x": -205.3574849765597,
-              "y": 6804.328183693232
+              "x": 76.14807108719867,
+              "y": 6070.559150121504
             },
             "data": {
               "label": "最终批量验证（使用子Agent）",
@@ -112,11 +112,11 @@
               ],
               "_sourceLine": 109
             },
-            "width": 831.7167378594701,
-            "height": 663.3702714147375,
+            "width": 588.4004422210949,
+            "height": 354.28394201548053,
             "measured": {
-              "width": 692,
-              "height": 844
+              "width": 588,
+              "height": 336
             },
             "selected": false,
             "dragging": false
@@ -125,8 +125,8 @@
             "id": "DocGen",
             "type": "subgraph",
             "position": {
-              "x": -53.778902144007674,
-              "y": 5189.536495111047
+              "x": 820.0466946831732,
+              "y": 4835.710898283866
             },
             "data": {
               "label": "标准设计文档集生成",
@@ -155,8 +155,8 @@
             "id": "Validate",
             "type": "subgraph",
             "position": {
-              "x": 317,
-              "y": 4246
+              "x": 170.74750536625118,
+              "y": 4071.889887340775
             },
             "data": {
               "label": "验证流程（使用子Agent）",
@@ -172,12 +172,14 @@
               ],
               "_sourceLine": 80
             },
-            "width": 409.421417167448,
-            "height": 1533.094299399063,
+            "width": 540.7065356803087,
+            "height": 1196,
             "measured": {
-              "width": 409,
-              "height": 1533
-            }
+              "width": 541,
+              "height": 1196
+            },
+            "selected": false,
+            "dragging": false
           },
           {
             "id": "L2_L3",
@@ -209,8 +211,8 @@
             "id": "L1",
             "type": "subgraph",
             "position": {
-              "x": 949,
-              "y": 2358
+              "x": 985,
+              "y": 2016
             },
             "data": {
               "label": "L1 功能模块级（宏观级-顺序执行）",
@@ -1135,8 +1137,8 @@
             "id": "S",
             "type": "default",
             "position": {
-              "x": 256.421417167448,
-              "y": 1425.094299399063
+              "x": 387.70653568030866,
+              "y": 1085.49424825191
             },
             "data": {
               "label": "额外验证流程",
@@ -1279,7 +1281,7 @@
             "id": "U",
             "type": "default",
             "position": {
-              "x": 300.40170454775813,
+              "x": 329.6419032088772,
               "y": 88
             },
             "data": {
@@ -1294,7 +1296,7 @@
               "width": 128,
               "height": 48
             },
-            "selected": false,
+            "selected": true,
             "dragging": true
           },
           {
@@ -1302,7 +1304,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 389.38305785291504
+              "y": 146.25995336182314
             },
             "data": {
               "label": "全部通过?",
@@ -1323,8 +1325,8 @@
             "id": "W",
             "type": "default",
             "position": {
-              "x": 357.25952291708137,
-              "y": 555.3702714147375
+              "x": 188.0970586746149,
+              "y": 246.28394201548053
             },
             "data": {
               "label": "完成✓",
@@ -1345,8 +1347,8 @@
             "id": "X",
             "type": "default",
             "position": {
-              "x": 678.7167378594701,
-              "y": 156.5402749016339
+              "x": 435.40044222109486,
+              "y": 197.31451415401898
             },
             "data": {
               "label": "修正+额外验证",
@@ -1360,7 +1362,7 @@
               "width": 108,
               "height": 48
             },
-            "selected": true,
+            "selected": false,
             "dragging": true
           }
         ],
@@ -2085,7 +2087,7 @@
           }
         ],
         "direction": "TD",
-        "rawCode": "flowchart TD\n\nsubgraph Start[开始]\n  A[获取当前时间]\n  B[收集用户初步想法]\n  A --> B\nend\n\nsubgraph L0[L0 初步想法（概念级）]\n  C[识别设计决策点]\n  D{提供三套设计方案}\n  E[AskUserQuestion 用户选择]\n  F[记录决策到需求规格说明书]\n  G[推荐L1模块划分]\n  H[询问用户确认]\n  C --> D\n  D --> E\n  E --> F\n  F --> G\n  G --> H\nend\n\nsubgraph L1[L1 功能模块级（宏观级-顺序执行）]\n  subgraph ModuleA[模块A完整流程]\n    I1[模块A设计]\n    MA1[创建模块文档]\n    MA2[L1设计分析]\n    MA3{三套设计方案}\n    MA4[AskUserQuestion选择]\n    MA5[记录决策]\n    MA6[用户交互设计]\n    MA7[数据流转设计]\n    MA8[推荐L2划分]\n    MA9[写入文档+总结检验]\n    I1 --> MA1\n    MA1 --> MA2\n    MA2 --> MA3\n    MA3 --> MA4\n    MA4 --> MA5\n    MA5 --> MA6\n    MA6 --> MA7\n    MA7 --> MA8\n    MA8 --> MA9\n  end\n  subgraph ModuleB[模块B完整流程]\n    I2[模块B设计]\n    MB1[创建模块文档]\n    MB2[L1设计分析]\n    MB3{三套设计方案}\n    MB4[AskUserQuestion选择]\n    MB5[记录决策]\n    MB6[用户交互设计]\n    MB7[数据流转设计]\n    MB8[推荐L2划分]\n    MB9[写入文档+总结检验]\n    I2 --> MB1\n    MB1 --> MB2\n    MB2 --> MB3\n    MB3 --> MB4\n    MB4 --> MB5\n    MB5 --> MB6\n    MB6 --> MB7\n    MB7 --> MB8\n    MB8 --> MB9\n  end\n  I3[模块C设计]\n  IN[模块N设计]\n  I3 --> IN\nend\n\nsubgraph L2_L3[L2-L4 递归细化（中观/微观/原子级）]\n  J[L2子功能级-顺序执行]\n  K[L3组件级-顺序执行]\n  LL[L4实现级-可选]\n  LM[L5+持续细化-可选]\n  J --> K\n  K --> LL\n  LL --> LM\nend\n\nsubgraph Validate[验证流程（使用子Agent）]\n  N[准备验证任务]\n  O[调用验证子Agent]\n  P{验证通过?}\n  Q[进入文档集生成]\n  R[修正错误]\n  S[额外验证流程]\n  N --> O\n  O --> P\n  P -->|是| Q\n  P -->|否| R\n  R --> S\n  S --> O\nend\n\nsubgraph DocGen[标准设计文档集生成]\n  T1[需求类文档]\n  T2[设计类文档]\n  T3[测试类文档]\n  T4[部署运维文档]\n  T5[项目管理文档]\n  T6[其他文档]\n  T1 --> T2\n  T2 --> T3\n  T3 --> T4\n  T4 --> T5\n  T5 --> T6\nend\n\nsubgraph FinalValidate[最终批量验证（使用子Agent）]\n  U[批量验证子Agent]\n  V{全部通过?}\n  W[完成✓]\n  X[修正+额外验证]\n  U --> V\n  V -->|是| W\n  V -->|否| X\n  X --> U\nend\n\nB --> C\nH --> I1\nI1 --> I2\nI2 --> I3\nIN --> J\nLM --> N\nQ --> T1\nT6 --> U\n",
+        "rawCode": "flowchart TD\n\nsubgraph FinalValidate[最终批量验证（使用子Agent）]\n  U[批量验证子Agent]\n  V{全部通过?}\n  W[完成✓]\n  X[修正+额外验证]\n  U --> V\n  V -->|是| W\n  V -->|否| X\n  X --> U\nend\n\nsubgraph DocGen[标准设计文档集生成]\n  T1[需求类文档]\n  T2[设计类文档]\n  T3[测试类文档]\n  T4[部署运维文档]\n  T5[项目管理文档]\n  T6[其他文档]\n  T1 --> T2\n  T2 --> T3\n  T3 --> T4\n  T4 --> T5\n  T5 --> T6\nend\n\nsubgraph Validate[验证流程（使用子Agent）]\n  N[准备验证任务]\n  O[调用验证子Agent]\n  P{验证通过?}\n  Q[进入文档集生成]\n  R[修正错误]\n  S[额外验证流程]\n  N --> O\n  O --> P\n  P -->|是| Q\n  P -->|否| R\n  R --> S\n  S --> O\nend\n\nsubgraph L2_L3[L2-L4 递归细化（中观/微观/原子级）]\n  J[L2子功能级-顺序执行]\n  K[L3组件级-顺序执行]\n  LL[L4实现级-可选]\n  LM[L5+持续细化-可选]\n  J --> K\n  K --> LL\n  LL --> LM\nend\n\nsubgraph L1[L1 功能模块级（宏观级-顺序执行）]\n  subgraph ModuleB[模块B完整流程]\n    I2[模块B设计]\n    MB1[创建模块文档]\n    MB2[L1设计分析]\n    MB3{三套设计方案}\n    MB4[AskUserQuestion选择]\n    MB5[记录决策]\n    MB6[用户交互设计]\n    MB7[数据流转设计]\n    MB8[推荐L2划分]\n    MB9[写入文档+总结检验]\n    I2 --> MB1\n    MB1 --> MB2\n    MB2 --> MB3\n    MB3 --> MB4\n    MB4 --> MB5\n    MB5 --> MB6\n    MB6 --> MB7\n    MB7 --> MB8\n    MB8 --> MB9\n  end\n  subgraph ModuleA[模块A完整流程]\n    I1[模块A设计]\n    MA1[创建模块文档]\n    MA2[L1设计分析]\n    MA3{三套设计方案}\n    MA4[AskUserQuestion选择]\n    MA5[记录决策]\n    MA6[用户交互设计]\n    MA7[数据流转设计]\n    MA8[推荐L2划分]\n    MA9[写入文档+总结检验]\n    I1 --> MA1\n    MA1 --> MA2\n    MA2 --> MA3\n    MA3 --> MA4\n    MA4 --> MA5\n    MA5 --> MA6\n    MA6 --> MA7\n    MA7 --> MA8\n    MA8 --> MA9\n  end\n  I3[模块C设计]\n  IN[模块N设计]\n  I3 --> IN\nend\n\nsubgraph L0[L0 初步想法（概念级）]\n  C[识别设计决策点]\n  D{提供三套设计方案}\n  E[AskUserQuestion 用户选择]\n  F[记录决策到需求规格说明书]\n  G[推荐L1模块划分]\n  H[询问用户确认]\n  C --> D\n  D --> E\n  E --> F\n  F --> G\n  G --> H\nend\n\nsubgraph Start[开始]\n  A[获取当前时间]\n  B[收集用户初步想法]\n  A --> B\nend\n\nB --> C\nH --> I1\nI1 --> I2\nI2 --> I3\nIN --> J\nLM --> N\nQ --> T1\nT6 --> U\n",
         "needsLayout": false
       },
       "consumed": {
@@ -2094,9 +2096,9 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": -88.85845013237622,
-        "y": -750.433191508291,
-        "zoom": 0.5
+        "x": 186.65033651213656,
+        "y": -2605.49743384319,
+        "zoom": 0.5743491774985175
       }
     }
   ],

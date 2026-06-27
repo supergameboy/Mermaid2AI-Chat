@@ -4,14 +4,15 @@
  * 单一职责：根据 MermaidShapeType 渲染小的 SVG 形状预览（用于节点库图标）
  *
  * 复用 ShapeGeometry 统一模型，确保预览与画布渲染一致：
- *   - 预览使用固定尺寸（不基于 label 计算）
- *   - path 充满容器（pad=0），所有形状统一处理
+ *   - 通过 computeSize 用模拟 bbox 计算形状实际尺寸（与画布相同流程）
+ *   - SVG viewBox 适配形状真实比例，preserveAspectRatio 居中缩放
  *   - 装饰元素（如 subroutine 竖线、cylinder 顶部椭圆）正确渲染 stroke/fill
  *
  * 数据流:
  *   MermaidShapeType → getShapeGeometry → ShapeGeometry
- *     → generatePath(size, size) → SVG <path d="...">
- *     → generateDecorations(size, size) → 装饰元素
+ *     → computeSize(mockBbox) → 真实尺寸 (width, height)
+ *     → generatePath(width, height) → SVG <path d="...">
+ *     → generateDecorations(width, height) → 装饰元素
  */
 
 import type { ReactElement } from 'react';
@@ -42,6 +43,9 @@ const DEFAULT_COLOR = '#333';
 const DEFAULT_FILL = 'none';
 const DEFAULT_STROKE_WIDTH = 1.5;
 
+/** 模拟文本 bbox（宽度 > 高度，模拟典型双字标签的比例） */
+const MOCK_BBOX = { width: 48, height: 20 };
+
 // ============================================================
 // 组件实现
 // ============================================================
@@ -49,8 +53,9 @@ const DEFAULT_STROKE_WIDTH = 1.5;
 /**
  * SVG 形状预览组件
  *
- * 使用 ShapeGeometry 统一模型的 generatePath + generateDecorations，
- * 在指定尺寸的 SVG 中渲染形状。预览尺寸固定（非节点实际尺寸），用于节点库图标显示。
+ * 使用 ShapeGeometry 统一模型的 computeSize + generatePath + generateDecorations，
+ * 通过模拟 bbox 计算形状真实尺寸，确保缩略图比例与画布渲染完全一致。
+ * SVG viewBox 适配形状真实尺寸，通过 preserveAspectRatio="xMidYMid meet" 居中缩放到指定 size。
  */
 export function ShapePreview({
   shape,
@@ -79,14 +84,17 @@ export function ShapePreview({
   }
 
   const geometry = getShapeGeometry(shape);
-  const pathD = geometry.generatePath(size, size);
-  const decorations = geometry.generateDecorations?.(size, size) ?? [];
+  // 用模拟 bbox 走 computeSize，确保缩略图比例与画布渲染一致
+  const { width, height } = geometry.computeSize(MOCK_BBOX);
+  const pathD = geometry.generatePath(width, height);
+  const decorations = geometry.generateDecorations?.(width, height) ?? [];
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="xMidYMid meet"
       style={{ overflow: 'visible' }}
     >
       {pathD && (

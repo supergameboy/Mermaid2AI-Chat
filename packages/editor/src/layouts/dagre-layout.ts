@@ -294,7 +294,14 @@ function toDagreRankDir(direction: FlowchartDirection): string {
 
 /**
  * 获取节点尺寸（动态尺寸）
- * 优先级: node.width/height → 根据 label/shape 计算 → subgraph 默认尺寸
+ *
+ * 非 subgraph 节点：始终用 computeNodeSize 重新计算
+ *   - computeNodeSize 是 ShapeRenderer 渲染尺寸的单一数据源
+ *   - 忽略 node.width/height 旧值，避免容器尺寸与形状尺寸不一致
+ *     （不一致会导致边起终点偏离形状边缘）
+ *
+ * subgraph 节点：使用 node.width/height 或默认尺寸
+ *   - subgraph 尺寸由 calculateSubgraphSize 计算，需保留
  */
 function getNodeSize(node: MermaidNode): { width: number; height: number } {
   // subgraph 节点需要更大尺寸以容纳子节点
@@ -306,12 +313,8 @@ function getNodeSize(node: MermaidNode): { width: number; height: number } {
     };
   }
 
-  // 若节点已有显式尺寸，直接复用
-  if (node.width !== undefined && node.height !== undefined) {
-    return { width: node.width, height: node.height };
-  }
-
-  // 根据形状类型和标签文本计算真实渲染尺寸
+  // 非 subgraph 节点：始终用 computeNodeSize 重新计算
+  // 确保 node.width/height 与 ShapeRenderer 的渲染尺寸一致
   const shape = readNodeDataField<MermaidShapeType>(node, 'shape') ?? 'rect';
   const label = readNodeDataField<string>(node, 'label') ?? '';
   return computeNodeSize(shape, label);

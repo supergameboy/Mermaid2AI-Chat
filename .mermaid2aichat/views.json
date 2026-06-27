@@ -86,7 +86,7 @@
       "id": "b760c173-3f64-440b-9249-2fdb662a938a",
       "title": null,
       "createdAt": 1782393851195,
-      "updatedAt": 1782545872338,
+      "updatedAt": 1782586725753,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -113,11 +113,11 @@
               ],
               "_sourceLine": 71
             },
-            "width": 366,
-            "height": 548,
+            "width": 350,
+            "height": 572,
             "measured": {
-              "width": 366,
-              "height": 548
+              "width": 350,
+              "height": 572
             }
           },
           {
@@ -143,10 +143,10 @@
               "_sourceLine": 62
             },
             "width": 200,
-            "height": 1196,
+            "height": 1220,
             "measured": {
               "width": 200,
-              "height": 1196
+              "height": 1220
             }
           },
           {
@@ -154,7 +154,7 @@
             "type": "subgraph",
             "position": {
               "x": 317,
-              "y": 4246
+              "y": 4239.123537092392
             },
             "data": {
               "label": "验证流程（使用子Agent）",
@@ -171,11 +171,11 @@
               ],
               "_sourceLine": 52
             },
-            "width": 455.26572941241386,
-            "height": 1196,
+            "width": 439.26572941241386,
+            "height": 1226.8764629076077,
             "measured": {
-              "width": 455,
-              "height": 1196
+              "width": 439,
+              "height": 1227
             },
             "selected": false
           },
@@ -199,11 +199,11 @@
               ],
               "_sourceLine": 45
             },
-            "width": 226,
-            "height": 708,
+            "width": 210,
+            "height": 732,
             "measured": {
-              "width": 226,
-              "height": 708
+              "width": 210,
+              "height": 732
             },
             "selected": false,
             "dragging": false
@@ -228,11 +228,11 @@
               ],
               "_sourceLine": 14
             },
-            "width": 783.0829525353627,
-            "height": 2856.082952535363,
+            "width": 767.0829525353627,
+            "height": 2880.082952535363,
             "measured": {
-              "width": 783,
-              "height": 2856
+              "width": 767,
+              "height": 2880
             },
             "selected": false,
             "dragging": false
@@ -241,7 +241,7 @@
             "id": "ModuleB",
             "type": "subgraph",
             "position": {
-              "x": 188,
+              "x": 152.81816427942033,
               "y": 408.0829525353629
             },
             "data": {
@@ -264,12 +264,13 @@
               "_sourceLine": 32
             },
             "parentId": "L1",
-            "width": 274,
-            "height": 2388,
+            "width": 362.85920455530004,
+            "height": 2412,
             "measured": {
-              "width": 274,
-              "height": 2388
-            }
+              "width": 363,
+              "height": 2412
+            },
+            "selected": false
           },
           {
             "id": "ModuleA",
@@ -298,11 +299,11 @@
               "_sourceLine": 20
             },
             "parentId": "L1",
-            "width": 274,
-            "height": 2380,
+            "width": 258,
+            "height": 2404,
             "measured": {
-              "width": 274,
-              "height": 2380
+              "width": 258,
+              "height": 2404
             },
             "selected": false,
             "dragging": true
@@ -329,11 +330,11 @@
               ],
               "_sourceLine": 5
             },
-            "width": 298,
-            "height": 1052,
+            "width": 282,
+            "height": 1076,
             "measured": {
-              "width": 298,
-              "height": 1052
+              "width": 282,
+              "height": 1076
             }
           },
           {
@@ -354,11 +355,11 @@
               ],
               "_sourceLine": 1
             },
-            "width": 216.68049208922707,
-            "height": 361.2780316430915,
+            "width": 200.68049208922707,
+            "height": 385.2780316430915,
             "measured": {
-              "width": 217,
-              "height": 361
+              "width": 201,
+              "height": 385
             },
             "selected": false,
             "dragging": false
@@ -376,11 +377,11 @@
               "_sourceLine": 2
             },
             "parentId": "Start",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             },
             "selected": false,
             "dragging": true
@@ -397,11 +398,11 @@
               "shape": "rect"
             },
             "parentId": "Start",
-            "width": 112,
-            "height": 48,
+            "width": 96,
+            "height": 72,
             "measured": {
-              "width": 112,
-              "height": 48
+              "width": 96,
+              "height": 72
             }
           },
           {
@@ -416,11 +417,11 @@
               "shape": "rect"
             },
             "parentId": "L0",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -435,11 +436,11 @@
               "shape": "diamond"
             },
             "parentId": "L0",
-            "width": 128,
-            "height": 64,
+            "width": 112,
+            "height": 112,
             "measured": {
-              "width": 128,
-              "height": 64
+              "width": 112,
+              "height": 112
             }
           },
           {
@@ -454,11 +455,11 @@
               "shape": "rect"
             },
             "parentId": "L0",
-            "width": 208,
-            "height": 48,
+            "width": 192,
+            "height": 72,
             "measured": {
-              "width": 208,
-              "height": 48
+              "width": 192,
+              "height": 72
             }
           },
           {
@@ -473,11 +474,11 @@
               "shape": "rect"
             },
             "parentId": "L0",
-            "width": 144,
-            "height": 48,
+            "width": 128,
+            "height": 72,
             "measured": {
-              "width": 144,
-              "height": 48
+              "width": 128,
+              "height": 72
             }
           },
           {
@@ -492,11 +493,11 @@
               "shape": "rect"
             },
             "parentId": "L0",
-            "width": 112,
-            "height": 48,
+            "width": 96,
+            "height": 72,
             "measured": {
-              "width": 112,
-              "height": 48
+              "width": 96,
+              "height": 72
             }
           },
           {
@@ -511,11 +512,11 @@
               "shape": "rect"
             },
             "parentId": "L0",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -530,18 +531,18 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
             "id": "I2",
             "type": "default",
             "position": {
-              "x": 73,
+              "x": 108.18183572057967,
               "y": 88
             },
             "data": {
@@ -549,11 +550,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -568,11 +569,11 @@
               "shape": "rect"
             },
             "parentId": "L1",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -587,11 +588,11 @@
               "shape": "rect"
             },
             "parentId": "L1",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -606,11 +607,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -625,11 +626,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -644,11 +645,11 @@
               "shape": "diamond"
             },
             "parentId": "ModuleA",
-            "width": 124,
-            "height": 64,
+            "width": 108,
+            "height": 108,
             "measured": {
-              "width": 124,
-              "height": 64
+              "width": 108,
+              "height": 108
             },
             "selected": false,
             "dragging": true
@@ -665,11 +666,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 184,
-            "height": 48,
+            "width": 168,
+            "height": 72,
             "measured": {
-              "width": 184,
-              "height": 48
+              "width": 168,
+              "height": 72
             }
           },
           {
@@ -684,12 +685,13 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
-            }
+              "width": 92,
+              "height": 72
+            },
+            "selected": false
           },
           {
             "id": "MA6",
@@ -703,11 +705,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -722,11 +724,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -741,11 +743,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -760,18 +762,18 @@
               "shape": "rect"
             },
             "parentId": "ModuleA",
-            "width": 120,
-            "height": 48,
+            "width": 104,
+            "height": 72,
             "measured": {
-              "width": 120,
-              "height": 48
+              "width": 104,
+              "height": 72
             }
           },
           {
             "id": "MB1",
             "type": "default",
             "position": {
-              "x": 83,
+              "x": 118.18183572057967,
               "y": 256
             },
             "data": {
@@ -779,18 +781,19 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
-            }
+              "width": 92,
+              "height": 72
+            },
+            "selected": false
           },
           {
             "id": "MB2",
             "type": "default",
             "position": {
-              "x": 83,
+              "x": 118.18183572057967,
               "y": 432
             },
             "data": {
@@ -798,30 +801,31 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
-            }
+              "width": 92,
+              "height": 72
+            },
+            "selected": false
           },
           {
             "id": "MB3",
             "type": "default",
             "position": {
-              "x": 85.55606328618296,
-              "y": 753.4854129814985
+              "x": 45,
+              "y": 755.2265141080907
             },
             "data": {
               "label": "三套设计方案",
               "shape": "diamond"
             },
             "parentId": "ModuleB",
-            "width": 124,
-            "height": 64,
+            "width": 108,
+            "height": 108,
             "measured": {
-              "width": 124,
-              "height": 64
+              "width": 108,
+              "height": 108
             },
             "selected": false,
             "dragging": true
@@ -830,45 +834,49 @@
             "id": "MB4",
             "type": "default",
             "position": {
-              "x": 45,
-              "y": 952
+              "x": 149.85920455530004,
+              "y": 931.6578026190969
             },
             "data": {
               "label": "AskUserQuestion选择",
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 184,
-            "height": 48,
+            "width": 168,
+            "height": 72,
             "measured": {
-              "width": 184,
-              "height": 48
-            }
+              "width": 168,
+              "height": 72
+            },
+            "selected": false,
+            "dragging": true
           },
           {
             "id": "MB5",
             "type": "default",
             "position": {
-              "x": 83,
-              "y": 1120
+              "x": 116.18183572057967,
+              "y": 1128
             },
             "data": {
               "label": "记录决策",
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
-            }
+              "width": 92,
+              "height": 72
+            },
+            "selected": false,
+            "dragging": true
           },
           {
             "id": "MB6",
             "type": "default",
             "position": {
-              "x": 83,
+              "x": 118.18183572057967,
               "y": 1288
             },
             "data": {
@@ -876,18 +884,18 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
             "id": "MB7",
             "type": "default",
             "position": {
-              "x": 83,
+              "x": 118.18183572057967,
               "y": 1776
             },
             "data": {
@@ -895,18 +903,19 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
-            }
+              "width": 92,
+              "height": 72
+            },
+            "selected": false
           },
           {
             "id": "MB8",
             "type": "default",
             "position": {
-              "x": 83,
+              "x": 118.18183572057967,
               "y": 1944
             },
             "data": {
@@ -914,18 +923,18 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
             "id": "MB9",
             "type": "default",
             "position": {
-              "x": 77,
+              "x": 112.18183572057967,
               "y": 2280
             },
             "data": {
@@ -933,11 +942,11 @@
               "shape": "rect"
             },
             "parentId": "ModuleB",
-            "width": 120,
-            "height": 48,
+            "width": 104,
+            "height": 72,
             "measured": {
-              "width": 120,
-              "height": 48
+              "width": 104,
+              "height": 72
             }
           },
           {
@@ -952,11 +961,11 @@
               "shape": "rect"
             },
             "parentId": "L2_L3",
-            "width": 136,
-            "height": 48,
+            "width": 120,
+            "height": 72,
             "measured": {
-              "width": 136,
-              "height": 48
+              "width": 120,
+              "height": 72
             }
           },
           {
@@ -971,11 +980,11 @@
               "shape": "rect"
             },
             "parentId": "L2_L3",
-            "width": 128,
-            "height": 48,
+            "width": 112,
+            "height": 72,
             "measured": {
-              "width": 128,
-              "height": 48
+              "width": 112,
+              "height": 72
             }
           },
           {
@@ -990,11 +999,11 @@
               "shape": "rect"
             },
             "parentId": "L2_L3",
-            "width": 112,
-            "height": 48,
+            "width": 96,
+            "height": 72,
             "measured": {
-              "width": 112,
-              "height": 48
+              "width": 96,
+              "height": 72
             }
           },
           {
@@ -1009,18 +1018,18 @@
               "shape": "rect"
             },
             "parentId": "L2_L3",
-            "width": 128,
-            "height": 48,
+            "width": 112,
+            "height": 72,
             "measured": {
-              "width": 128,
-              "height": 48
+              "width": 112,
+              "height": 72
             }
           },
           {
             "id": "N",
             "type": "default",
             "position": {
-              "x": 180,
+              "x": 155.93237982337257,
               "y": 88
             },
             "data": {
@@ -1028,30 +1037,32 @@
               "shape": "rect"
             },
             "parentId": "Validate",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
-            }
+              "width": 92,
+              "height": 72
+            },
+            "selected": false,
+            "dragging": true
           },
           {
             "id": "O",
             "type": "default",
             "position": {
               "x": 170,
-              "y": 256
+              "y": 262.8764629076077
             },
             "data": {
               "label": "调用验证子Agent",
               "shape": "rect"
             },
             "parentId": "Validate",
-            "width": 128,
-            "height": 48,
+            "width": 112,
+            "height": 72,
             "measured": {
-              "width": 128,
-              "height": 48
+              "width": 112,
+              "height": 72
             }
           },
           {
@@ -1059,18 +1070,18 @@
             "type": "default",
             "position": {
               "x": 102,
-              "y": 595
+              "y": 601.8764629076077
             },
             "data": {
               "label": "验证通过?",
               "shape": "diamond"
             },
             "parentId": "Validate",
-            "width": 124,
-            "height": 64,
+            "width": 108,
+            "height": 108,
             "measured": {
-              "width": 124,
-              "height": 64
+              "width": 108,
+              "height": 108
             },
             "selected": false,
             "dragging": true
@@ -1080,18 +1091,18 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 1088
+              "y": 1094.8764629076077
             },
             "data": {
               "label": "进入文档集生成",
               "shape": "rect"
             },
             "parentId": "Validate",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1099,18 +1110,18 @@
             "type": "default",
             "position": {
               "x": 213,
-              "y": 1088
+              "y": 1094.8764629076077
             },
             "data": {
               "label": "修正错误",
               "shape": "rect"
             },
             "parentId": "Validate",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1118,18 +1129,18 @@
             "type": "default",
             "position": {
               "x": 302.26572941241386,
-              "y": 657.2829513055867
+              "y": 664.1594142131944
             },
             "data": {
               "label": "额外验证流程",
               "shape": "rect"
             },
             "parentId": "Validate",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             },
             "selected": false,
             "dragging": true
@@ -1146,11 +1157,11 @@
               "shape": "rect"
             },
             "parentId": "DocGen",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1165,11 +1176,11 @@
               "shape": "rect"
             },
             "parentId": "DocGen",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1184,11 +1195,11 @@
               "shape": "rect"
             },
             "parentId": "DocGen",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1203,11 +1214,11 @@
               "shape": "rect"
             },
             "parentId": "DocGen",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1222,11 +1233,11 @@
               "shape": "rect"
             },
             "parentId": "DocGen",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1241,11 +1252,11 @@
               "shape": "rect"
             },
             "parentId": "DocGen",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1260,11 +1271,11 @@
               "shape": "rect"
             },
             "parentId": "FinalValidate",
-            "width": 128,
-            "height": 48,
+            "width": 112,
+            "height": 72,
             "measured": {
-              "width": 128,
-              "height": 48
+              "width": 112,
+              "height": 72
             }
           },
           {
@@ -1279,11 +1290,11 @@
               "shape": "diamond"
             },
             "parentId": "FinalValidate",
-            "width": 124,
-            "height": 64,
+            "width": 108,
+            "height": 108,
             "measured": {
-              "width": 124,
-              "height": 64
+              "width": 108,
+              "height": 108
             }
           },
           {
@@ -1298,11 +1309,11 @@
               "shape": "rect"
             },
             "parentId": "FinalValidate",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1317,11 +1328,11 @@
               "shape": "rect"
             },
             "parentId": "FinalValidate",
-            "width": 108,
-            "height": 48,
+            "width": 92,
+            "height": 72,
             "measured": {
-              "width": 108,
-              "height": 48
+              "width": 92,
+              "height": 72
             }
           },
           {
@@ -1336,10 +1347,12 @@
               "shape": "rect"
             },
             "measured": {
-              "width": 150,
-              "height": 76
+              "width": 92,
+              "height": 72
             },
-            "selected": false
+            "selected": false,
+            "width": 92,
+            "height": 72
           },
           {
             "id": "node_1782504391446_1",
@@ -1353,11 +1366,13 @@
               "shape": "rounded"
             },
             "measured": {
-              "width": 150,
-              "height": 76
+              "width": 92,
+              "height": 72
             },
             "selected": false,
-            "dragging": false
+            "dragging": false,
+            "width": 92,
+            "height": 72
           },
           {
             "id": "node_1782504394304_2",
@@ -1371,9 +1386,11 @@
               "shape": "ellipse"
             },
             "measured": {
-              "width": 150,
-              "height": 76
-            }
+              "width": 92,
+              "height": 72
+            },
+            "width": 92,
+            "height": 72
           },
           {
             "id": "node_1782504395369_3",
@@ -1387,33 +1404,37 @@
               "shape": "cylinder"
             },
             "measured": {
-              "width": 150,
-              "height": 86
+              "width": 84,
+              "height": 82
             },
             "selected": false,
-            "dragging": false
+            "dragging": false,
+            "width": 84,
+            "height": 82.04784688995215
           },
           {
             "id": "node_1782545857108_0",
-            "type": "ellipse",
+            "type": "default",
             "position": {
-              "x": -80.4296597217844,
-              "y": 3666.7831298816054
+              "x": -196.46492741589358,
+              "y": 3924.4007501295887
             },
             "data": {
               "label": "新节点",
-              "shape": "ellipse"
+              "shape": "diamond"
             },
             "measured": {
-              "width": 150,
-              "height": 76
+              "width": 92,
+              "height": 72
             },
             "selected": false,
-            "dragging": false
+            "dragging": false,
+            "width": 108,
+            "height": 108
           },
           {
             "id": "node_1782545861529_1",
-            "type": "stadium",
+            "type": "default",
             "position": {
               "x": -23.532040137937393,
               "y": 3505.9861687192365
@@ -1423,27 +1444,91 @@
               "shape": "stadium"
             },
             "measured": {
-              "width": 150,
-              "height": 76
+              "width": 118,
+              "height": 72
             },
-            "selected": false
+            "selected": false,
+            "width": 118,
+            "height": 72
           },
           {
             "id": "node_1782545866514_2",
-            "type": "circle",
+            "type": "default",
             "position": {
-              "x": -64.65066006792999,
-              "y": 3840.2510760530986
+              "x": -149.23164006639126,
+              "y": 4119.223106010834
             },
             "data": {
               "label": "新节点",
               "shape": "circle"
             },
             "measured": {
-              "width": 150,
-              "height": 128
+              "width": 124,
+              "height": 124
             },
-            "selected": true,
+            "selected": false,
+            "dragging": false,
+            "width": 124,
+            "height": 124
+          },
+          {
+            "id": "node_1782548085656_0",
+            "type": "default",
+            "position": {
+              "x": 77.41904159590672,
+              "y": 3547.079086207848
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "triangle"
+            },
+            "width": 108,
+            "height": 93.53074360871936,
+            "measured": {
+              "width": 108,
+              "height": 108
+            },
+            "selected": false,
+            "dragging": false
+          },
+          {
+            "id": "node_1782549335247_1",
+            "type": "default",
+            "position": {
+              "x": 295.75732679088,
+              "y": 3996.7481575524357
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "diamond"
+            },
+            "measured": {
+              "width": 108,
+              "height": 108
+            },
+            "width": 108,
+            "height": 108,
+            "selected": false,
+            "dragging": false
+          },
+          {
+            "id": "node_1782549460018_2",
+            "type": "default",
+            "position": {
+              "x": 275.9135241912359,
+              "y": 3656.445172184872
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "card"
+            },
+            "measured": {
+              "width": 116,
+              "height": 96
+            },
+            "width": 116,
+            "height": 96,
+            "selected": false,
             "dragging": false
           }
         ],
@@ -1917,12 +2002,14 @@
             "data": {
               "edgeStyle": "arrow",
               "length": 1,
-              "_sourceLine": 53
+              "_sourceLine": 53,
+              "interpolate": ""
             },
             "markerEnd": {
               "type": "arrow",
               "marker": "arrow_point"
-            }
+            },
+            "selected": false
           },
           {
             "id": "LNO0",
@@ -2201,10 +2288,37 @@
             "data": {
               "edgeStyle": "arrow"
             }
+          },
+          {
+            "type": "smoothstep",
+            "source": "MB2",
+            "target": "MB4",
+            "id": "edge_1782547157168",
+            "data": {
+              "edgeStyle": "arrow"
+            }
+          },
+          {
+            "type": "smoothstep",
+            "source": "node_1782548085656_0",
+            "target": "node_1782549460018_2",
+            "id": "edge_1782550049602",
+            "data": {
+              "edgeStyle": "arrow"
+            }
+          },
+          {
+            "type": "smoothstep",
+            "source": "node_1782545866514_2",
+            "target": "node_1782549335247_1",
+            "id": "edge_1782550563164",
+            "data": {
+              "edgeStyle": "arrow"
+            }
           }
         ],
         "direction": "TD",
-        "rawCode": "flowchart TD\n\nsubgraph FinalValidate[最终批量验证（使用子Agent）]\n  U[批量验证子Agent]\n  V{全部通过?}\n  W[完成✓]\n  X[修正+额外验证]\n  U --> V\n  V -->|是| W\n  V -->|否| X\n  X --> U\nend\n\nsubgraph DocGen[标准设计文档集生成]\n  T1[需求类文档]\n  T2[设计类文档]\n  T3[测试类文档]\n  T4[部署运维文档]\n  T5[项目管理文档]\n  T6[其他文档]\n  T1 --> T2\n  T2 --> T3\n  T3 --> T4\n  T4 --> T5\n  T5 --> T6\nend\n\nsubgraph Validate[验证流程（使用子Agent）]\n  N[准备验证任务]\n  O[调用验证子Agent]\n  P{验证通过?}\n  Q[进入文档集生成]\n  R[修正错误]\n  S[额外验证流程]\n  N --> O\n  O --> P\n  P -->|是| Q\n  P -->|否| R\n  R --> S\n  S --> O\nend\n\nsubgraph L2_L3[L2-L4 递归细化（中观/微观/原子级）]\n  J[L2子功能级-顺序执行]\n  K[L3组件级-顺序执行]\n  LL[L4实现级-可选]\n  LM[L5+持续细化-可选]\n  J --> K\n  K --> LL\n  LL --> LM\nend\n\nsubgraph L1[L1 功能模块级（宏观级-顺序执行）]\n  subgraph ModuleB[模块B完整流程]\n    I2[模块B设计]\n    MB1[创建模块文档]\n    MB2[L1设计分析]\n    MB3{三套设计方案}\n    MB4[AskUserQuestion选择]\n    MB5[记录决策]\n    MB6[用户交互设计]\n    MB7[数据流转设计]\n    MB8[推荐L2划分]\n    MB9[写入文档+总结检验]\n    I2 --> MB1\n    MB1 --> MB2\n    MB2 --> MB3\n    MB3 --> MB4\n    MB4 --> MB5\n    MB5 --> MB6\n    MB6 --> MB7\n    MB7 --> MB8\n    MB8 --> MB9\n  end\n  subgraph ModuleA[模块A完整流程]\n    I1[模块A设计]\n    MA1[创建模块文档]\n    MA2[L1设计分析]\n    MA3{三套设计方案}\n    MA4[AskUserQuestion选择]\n    MA5[记录决策]\n    MA6[用户交互设计]\n    MA7[数据流转设计]\n    MA8[推荐L2划分]\n    MA9[写入文档+总结检验]\n    I1 --> MA1\n    MA1 --> MA2\n    MA2 --> MA3\n    MA3 --> MA4\n    MA4 --> MA5\n    MA5 --> MA6\n    MA6 --> MA7\n    MA7 --> MA8\n    MA8 --> MA9\n  end\n  I3[模块C设计]\n  IN[模块N设计]\n  I3 --> IN\nend\n\nsubgraph L0[L0 初步想法（概念级）]\n  C[识别设计决策点]\n  D{提供三套设计方案}\n  E[AskUserQuestion 用户选择]\n  F[记录决策到需求规格说明书]\n  G[推荐L1模块划分]\n  H[询问用户确认]\n  C --> D\n  D --> E\n  E --> F\n  F --> G\n  G --> H\nend\n\nsubgraph Start[开始]\n  A[获取当前时间]\n  B[收集用户初步想法]\n  A --> B\nend\n\nnode_1782504389730_0[新节点]\nnode_1782504391446_1(新节点)\nnode_1782504394304_2(-新节点-)\nnode_1782504395369_3[(新节点)]\nB --> C\nH --> I1\nI1 --> I2\nI2 --> I3\nIN --> J\nLM --> N\nQ --> T1\nT6 --> U\nnode_1782504389730_0 --> node_1782504391446_1\nnode_1782504391446_1 --> node_1782504395369_3\nnode_1782504395369_3 --> node_1782504394304_2\n\nnode_1782545857108_0(-新节点-)\nnode_1782545861529_1([新节点])\nnode_1782545866514_2((新节点))\nnode_1782545857108_0 --> node_1782545866514_2",
+        "rawCode": "flowchart TD\n\nsubgraph FinalValidate[最终批量验证（使用子Agent）]\n  U[批量验证子Agent]\n  V{全部通过?}\n  W[完成✓]\n  X[修正+额外验证]\n  U --> V\n  V -->|是| W\n  V -->|否| X\n  X --> U\nend\n\nsubgraph DocGen[标准设计文档集生成]\n  T1[需求类文档]\n  T2[设计类文档]\n  T3[测试类文档]\n  T4[部署运维文档]\n  T5[项目管理文档]\n  T6[其他文档]\n  T1 --> T2\n  T2 --> T3\n  T3 --> T4\n  T4 --> T5\n  T5 --> T6\nend\n\nsubgraph Validate[验证流程（使用子Agent）]\n  N[准备验证任务]\n  O[调用验证子Agent]\n  P{验证通过?}\n  Q[进入文档集生成]\n  R[修正错误]\n  S[额外验证流程]\n  N --> O\n  O --> P\n  P -->|是| Q\n  P -->|否| R\n  R --> S\n  S --> O\nend\n\nsubgraph L2_L3[L2-L4 递归细化（中观/微观/原子级）]\n  J[L2子功能级-顺序执行]\n  K[L3组件级-顺序执行]\n  LL[L4实现级-可选]\n  LM[L5+持续细化-可选]\n  J --> K\n  K --> LL\n  LL --> LM\nend\n\nsubgraph L1[L1 功能模块级（宏观级-顺序执行）]\n  subgraph ModuleB[模块B完整流程]\n    I2[模块B设计]\n    MB1[创建模块文档]\n    MB2[L1设计分析]\n    MB3{三套设计方案}\n    MB4[AskUserQuestion选择]\n    MB5[记录决策]\n    MB6[用户交互设计]\n    MB7[数据流转设计]\n    MB8[推荐L2划分]\n    MB9[写入文档+总结检验]\n    I2 --> MB1\n    MB1 --> MB2\n    MB2 --> MB3\n    MB3 --> MB4\n    MB4 --> MB5\n    MB5 --> MB6\n    MB6 --> MB7\n    MB7 --> MB8\n    MB8 --> MB9\n    MB2 --> MB4\n  end\n  subgraph ModuleA[模块A完整流程]\n    I1[模块A设计]\n    MA1[创建模块文档]\n    MA2[L1设计分析]\n    MA3{三套设计方案}\n    MA4[AskUserQuestion选择]\n    MA5[记录决策]\n    MA6[用户交互设计]\n    MA7[数据流转设计]\n    MA8[推荐L2划分]\n    MA9[写入文档+总结检验]\n    I1 --> MA1\n    MA1 --> MA2\n    MA2 --> MA3\n    MA3 --> MA4\n    MA4 --> MA5\n    MA5 --> MA6\n    MA6 --> MA7\n    MA7 --> MA8\n    MA8 --> MA9\n  end\n  I3[模块C设计]\n  IN[模块N设计]\n  I3 --> IN\nend\n\nsubgraph L0[L0 初步想法（概念级）]\n  C[识别设计决策点]\n  D{提供三套设计方案}\n  E[AskUserQuestion 用户选择]\n  F[记录决策到需求规格说明书]\n  G[推荐L1模块划分]\n  H[询问用户确认]\n  C --> D\n  D --> E\n  E --> F\n  F --> G\n  G --> H\nend\n\nsubgraph Start[开始]\n  A[获取当前时间]\n  B[收集用户初步想法]\n  A --> B\nend\n\nnode_1782504389730_0[新节点]\nnode_1782504391446_1(新节点)\nnode_1782504394304_2(-新节点-)\nnode_1782504395369_3[(新节点)]\nnode_1782545857108_0{新节点}\nnode_1782545861529_1([新节点])\nnode_1782545866514_2((新节点))\nnode_1782548085656_0@{ shape: triangle, label: \"新节点\" }\nnode_1782549335247_1{新节点}\nnode_1782549460018_2@{ shape: card, label: \"新节点\" }\nB --> C\nH --> I1\nI1 --> I2\nI2 --> I3\nIN --> J\nLM --> N\nQ --> T1\nT6 --> U\nnode_1782504389730_0 --> node_1782504391446_1\nnode_1782504391446_1 --> node_1782504395369_3\nnode_1782504395369_3 --> node_1782504394304_2\nnode_1782545857108_0 --> node_1782545866514_2\nnode_1782548085656_0 --> node_1782549460018_2\nnode_1782545866514_2 --> node_1782549335247_1\n",
         "needsLayout": false
       },
       "consumed": {
@@ -2213,9 +2327,9 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": -67.61011590199166,
-        "y": -1557.5395431039246,
-        "zoom": 0.5000000000000001
+        "x": 244.57255372269617,
+        "y": -3270.204736419203,
+        "zoom": 1.0000000000000007
       }
     }
   ],

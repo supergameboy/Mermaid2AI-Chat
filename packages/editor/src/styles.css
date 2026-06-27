@@ -469,6 +469,15 @@ html, body, #root {
   cursor: move;
 }
 
+/* 确保节点始终在边之上：edges 和 nodes 容器各自创建独立 stacking context，
+   这样 edge svg 的 z-index 只在 edges 容器内生效，不会覆盖 nodes 容器中的节点 */
+.react-flow__edges {
+  z-index: 0;
+}
+.react-flow__nodes {
+  z-index: 1;
+}
+
 /* 移除 React Flow 默认节点类型的多余外框（边框、背景、padding）
    flowchart 使用 SVG 形状渲染，不需要 React Flow 的默认矩形框 */
 .react-flow__node-default,
@@ -482,6 +491,19 @@ html, body, #root {
   color: inherit !important;
   line-height: normal !important;
   overflow: visible !important;
+}
+
+/* subgraph 节点容器：pointer-events: none 让点击穿透到 edges 容器，
+   使子图内的边可点击。子节点（普通 .react-flow__node-default）保持默认
+   pointer-events: all，不受影响（子节点是 React Flow 平铺渲染，不嵌套在 subgraph DOM 内）。
+   标题栏单独设置 pointer-events: auto 保留 subgraph 选择/拖拽能力。
+   !important 用于覆盖 React Flow 在 .react-flow__node 上设置的 inline style pointer-events: all */
+.react-flow__node-subgraph {
+  pointer-events: none !important;
+}
+
+.mermaid-subgraph-title {
+  pointer-events: auto !important;
 }
 
 /* 注意: .mermaid-node.selected 不再使用 box-shadow（对非矩形形状显示为矩形外框）

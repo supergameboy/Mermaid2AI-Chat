@@ -78,6 +78,12 @@ export function isSubgraphNode(node: MermaidNode): boolean {
  * 将 CanvasState 中的 subgraph 节点映射为 React Flow 'subgraph' 类型
  * 解析器输出的 subgraph 节点 type 为 'rect'，data.isSubgraph 为 true
  * React Flow 需要单独的 'subgraph' 节点类型才能使用 SubgraphNodeComponent 渲染
+ *
+ * 同时对非 subgraph 节点重新计算 width/height：
+ * - computeNodeSize 是 ShapeRenderer 渲染尺寸的单一数据源
+ * - 服务端发来的 node.width/height 可能是旧值或布局算法的产物
+ * - 若不重算，React Flow 容器尺寸（.react-flow__node inline style）与
+ *   ShapeRenderer 渲染尺寸（.mermaid-shape）会不一致，导致边起终点偏离形状边缘
  */
 export function mapNodeTypeForFlowchart(node: MermaidNode): MermaidNode {
   const isSubgraph = readField<boolean>(node.data, 'isSubgraph');
@@ -85,7 +91,10 @@ export function mapNodeTypeForFlowchart(node: MermaidNode): MermaidNode {
     return { ...node, type: 'subgraph' };
   }
   // 普通节点：type 设为 'default'，由 FlowchartNodeComponent 根据 data.shape 分发
-  return { ...node, type: 'default' };
+  const shape = readField<MermaidShapeType>(node.data, 'shape') ?? 'rect';
+  const label = readField<string>(node.data, 'label') ?? '';
+  const { width, height } = computeNodeSize(shape, label);
+  return { ...node, type: 'default', width, height };
 }
 
 /** 安全读取 MermaidNodeData 的扩展字段 */

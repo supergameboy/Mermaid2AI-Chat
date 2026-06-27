@@ -54,6 +54,12 @@ export interface ShapeDecoration {
   attrs: Record<string, string | number>;
 }
 
+/** 二维点 */
+export interface Point {
+  x: number;
+  y: number;
+}
+
 /** 形状分类 — 决定渲染策略和 handle 偏移 */
 export type ShapeCategory =
   | 'rect'        // 矩形类（path 充满容器，handle 偏移 0）
@@ -78,6 +84,11 @@ export interface ShapeGeometry {
   generateDecorations?: (pathWidth: number, pathHeight: number) => ShapeDecoration[];
   /** 计算 Handle 偏移量（相对于容器边缘默认位置） */
   getHandleOffsets: (width: number, height: number) => HandleOffsets;
+  /**
+   * 多边形顶点（基于 pathWidth/pathHeight，本地坐标）— 仅 polygon/diamond/hexagon 类形状需提供
+   * 用于与射线求交计算边界连接点，使边端点贴合实际形状边缘
+   */
+  getPolygonPoints?: (pathWidth: number, pathHeight: number) => Point[];
 }
 
 // ============================================================
@@ -211,6 +222,12 @@ function makeDiamond(padding: number): ShapeGeometry {
       return `M ${cx} 0 L ${w} ${cy} L ${cx} ${h} L 0 ${cy} Z`;
     },
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: w / 2, y: 0 },
+      { x: w, y: h / 2 },
+      { x: w / 2, y: h },
+      { x: 0, y: h / 2 },
+    ],
   };
 }
 
@@ -232,6 +249,17 @@ function makeHexagon(paddingX: number, paddingY: number, f: number): ShapeGeomet
       return `M ${m} 0 L ${w - m} 0 L ${w} ${h / 2} L ${w - m} ${h} L ${m} ${h} L 0 ${h / 2} Z`;
     },
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => {
+      const m = h / f;
+      return [
+        { x: m, y: 0 },
+        { x: w - m, y: 0 },
+        { x: w, y: h / 2 },
+        { x: w - m, y: h },
+        { x: m, y: h },
+        { x: 0, y: h / 2 },
+      ];
+    },
   };
 }
 
@@ -357,78 +385,140 @@ function makeOdd(paddingX: number, paddingY: number): ShapeGeometry {
       return `M ${notch} 0 L 0 ${h / 2} L ${notch} ${h} L ${w} ${h} L ${w} 0 Z`;
     },
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => {
+      const notch = h / 4;
+      return [
+        { x: notch, y: 0 },
+        { x: 0, y: h / 2 },
+        { x: notch, y: h },
+        { x: w, y: h },
+        { x: w, y: 0 },
+      ];
+    },
   };
 }
 
-/** 梯形 path（上宽下窄，对齐官方 trapezoid） */
+/** 梯形 path（上宽下窄，对齐官方 trapezoid: 顶部比底部宽 h） */
 function makeTrapezoid(paddingX: number, paddingY: number): ShapeGeometry {
   return {
     category: 'polygon',
     computeSize: (bbox) => {
       const h = bbox.height + paddingY * 2;
-      const w = bbox.width + paddingX * 2;
+      // 容器宽度比 bbox 宽 h，留给梯形斜边（确保 w > h，顶部宽度 = w - h > 0）
+      const w = bbox.width + h + paddingX * 2;
       return { width: w, height: h, pathWidth: w, pathHeight: h, pad: 0 };
     },
     generatePath: (w, h) => {
       const offset = h / 2;
-      // 上宽下窄：左下向外偏移 offset
-      return `M 0 ${h} L ${offset} 0 L ${w - offset} 0 L ${w} ${h} Z`;
+      // 上宽下窄：顶部充满容器，底部缩窄 offset
+      return `M 0 0 L ${w} 0 L ${w - offset} ${h} L ${offset} ${h} Z`;
     },
-    getHandleOffsets: () => ZERO_OFFSETS,
+    getHandleOffsets: (_w, h) => {
+      // 左/右边在 y=h/2 处的 x 偏移 = offset/2 = h/4
+      const dx = h / 4;
+      return { ...ZERO_OFFSETS, left: { x: dx, y: 0 }, right: { x: -dx, y: 0 } };
+    },
+    getPolygonPoints: (w, h) => {
+      const offset = h / 2;
+      return [
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w - offset, y: h },
+        { x: offset, y: h },
+      ];
+    },
   };
 }
 
-/** 倒梯形 path（上窄下宽，对齐官方 inv_trapezoid） */
+/** 倒梯形 path（上窄下宽，对齐官方 inv_trapezoid: 底部比顶部宽 h） */
 function makeTrapezoidReverse(paddingX: number, paddingY: number): ShapeGeometry {
   return {
     category: 'polygon',
     computeSize: (bbox) => {
-      const h = bbox.height + paddingY * 4; // 官方 inv_trapezoid 用 *2，这里对齐
-      const w = bbox.width + paddingX * 4;
+      const h = bbox.height + paddingY * 2;
+      // 容器宽度比 bbox 宽 h，留给梯形斜边（确保 w > h，底部宽度 = w > 0）
+      const w = bbox.width + h + paddingX * 2;
       return { width: w, height: h, pathWidth: w, pathHeight: h, pad: 0 };
     },
     generatePath: (w, h) => {
       const offset = h / 2;
-      // 上窄下宽：左上向内偏移 offset
-      return `M 0 0 L ${w} 0 L ${w - offset} ${h} L ${offset} ${h} Z`;
+      // 上窄下宽：顶部缩窄 offset，底部充满容器
+      return `M ${offset} 0 L ${w - offset} 0 L ${w} ${h} L 0 ${h} Z`;
     },
-    getHandleOffsets: () => ZERO_OFFSETS,
+    getHandleOffsets: (_w, h) => {
+      const dx = h / 4;
+      return { ...ZERO_OFFSETS, left: { x: dx, y: 0 }, right: { x: -dx, y: 0 } };
+    },
+    getPolygonPoints: (w, h) => {
+      const offset = h / 2;
+      return [
+        { x: offset, y: 0 },
+        { x: w - offset, y: 0 },
+        { x: w, y: h },
+        { x: 0, y: h },
+      ];
+    },
   };
 }
 
-/** 右倾斜 path（平行四边形，对齐官方 lean_right） */
+/** 右倾斜 path（平行四边形，对齐官方 lean_right: 顶部右移，底部左移） */
 function makeLeanRight(paddingX: number, paddingY: number): ShapeGeometry {
   return {
     category: 'polygon',
     computeSize: (bbox) => {
       const h = bbox.height + paddingY * 2;
-      const w = bbox.width + paddingX * 2;
+      // 容器宽度比 bbox 宽 h，留给平行四边形斜边（确保 w > h）
+      const w = bbox.width + h + paddingX * 2;
       return { width: w, height: h, pathWidth: w, pathHeight: h, pad: 0 };
     },
     generatePath: (w, h) => {
       const offset = h / 2;
-      // 向右倾斜：左下向左偏移，右上向右偏移
-      return `M 0 ${h} L ${offset} 0 L ${w + offset} 0 L ${w} ${h} Z`;
+      // 右倾斜：顶部右移 offset，底部左移 offset（不超出容器）
+      return `M ${offset} 0 L ${w} 0 L ${w - offset} ${h} L 0 ${h} Z`;
     },
-    getHandleOffsets: () => ZERO_OFFSETS,
+    getHandleOffsets: (_w, h) => {
+      const dx = h / 4;
+      return { ...ZERO_OFFSETS, left: { x: dx, y: 0 }, right: { x: -dx, y: 0 } };
+    },
+    getPolygonPoints: (w, h) => {
+      const offset = h / 2;
+      return [
+        { x: offset, y: 0 },
+        { x: w, y: 0 },
+        { x: w - offset, y: h },
+        { x: 0, y: h },
+      ];
+    },
   };
 }
 
-/** 左倾斜 path（平行四边形，对齐官方 lean_left） */
+/** 左倾斜 path（平行四边形，对齐官方 lean_left: 顶部左移，底部右移） */
 function makeLeanLeft(paddingX: number, paddingY: number): ShapeGeometry {
   return {
     category: 'polygon',
     computeSize: (bbox) => {
       const h = bbox.height + paddingY * 2;
-      const w = bbox.width + paddingX * 2;
+      const w = bbox.width + h + paddingX * 2;
       return { width: w, height: h, pathWidth: w, pathHeight: h, pad: 0 };
     },
     generatePath: (w, h) => {
       const offset = h / 2;
-      // 向左倾斜：右下向右偏移，左上向左偏移
-      return `M 0 0 L ${w + offset} 0 L ${w} ${h} L ${offset} ${h} Z`;
+      // 左倾斜：顶部左移，底部右移（不超出容器）
+      return `M 0 0 L ${w - offset} 0 L ${w} ${h} L ${offset} ${h} Z`;
     },
-    getHandleOffsets: () => ZERO_OFFSETS,
+    getHandleOffsets: (_w, h) => {
+      const dx = h / 4;
+      return { ...ZERO_OFFSETS, left: { x: dx, y: 0 }, right: { x: -dx, y: 0 } };
+    },
+    getPolygonPoints: (w, h) => {
+      const offset = h / 2;
+      return [
+        { x: 0, y: 0 },
+        { x: w - offset, y: 0 },
+        { x: w, y: h },
+        { x: offset, y: h },
+      ];
+    },
   };
 }
 
@@ -459,31 +549,56 @@ function makeDocument(paddingX: number, paddingY: number): ShapeGeometry {
   };
 }
 
-/** 三角形 path（向上，对齐官方 triangle） */
+/**
+ * 三角形 path（向上，等边三角形）
+ *
+ * 等边三角形几何：底边 = base，高度 = base × √3/2，底角 60°，顶角 60°
+ * 底边 = bbox.width + bbox.height + padding，确保三角形足够大容纳文本
+ *
+ * 注：官方 mermaid triangle 用等腰直角三角形（底边=高度），视觉上偏高，
+ * 用户反馈要求等边三角形（正三角），故偏离官方公式。
+ */
+const SQRT3_HALF = Math.sqrt(3) / 2;
+
 function makeTriangle(paddingX: number): ShapeGeometry {
   return {
     category: 'polygon',
     computeSize: (bbox) => {
-      const w = bbox.width + paddingX;
-      const h = w + bbox.height;
-      return { width: w, height: h, pathWidth: w, pathHeight: h, pad: 0 };
+      // 等边三角形：底边 = base，高度 = base × √3/2
+      // 底边 = 文本宽度 + 文本高度 + padding，确保三角形足够大
+      const base = bbox.width + bbox.height + paddingX;
+      const height = base * SQRT3_HALF;
+      return { width: base, height, pathWidth: base, pathHeight: height, pad: 0 };
     },
     generatePath: (w, h) => `M ${w / 2} 0 L ${w} ${h} L 0 ${h} Z`,
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: w / 2, y: 0 },
+      { x: w, y: h },
+      { x: 0, y: h },
+    ],
   };
 }
 
-/** 倒三角 path（向下，对齐官方 flippedTriangle） */
+/**
+ * 倒三角 path（向下，等边三角形）
+ * 同 triangle：底边 = base，高度 = base × √3/2
+ */
 function makeFlippedTriangle(paddingX: number): ShapeGeometry {
   return {
     category: 'polygon',
     computeSize: (bbox) => {
-      const w = bbox.width + paddingX;
-      const h = w + bbox.height;
-      return { width: w, height: h, pathWidth: w, pathHeight: h, pad: 0 };
+      const base = bbox.width + bbox.height + paddingX;
+      const height = base * SQRT3_HALF;
+      return { width: base, height, pathWidth: base, pathHeight: height, pad: 0 };
     },
     generatePath: (w, h) => `M 0 0 L ${w} 0 L ${w / 2} ${h} Z`,
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: 0, y: 0 },
+      { x: w, y: 0 },
+      { x: w / 2, y: h },
+    ],
   };
 }
 
@@ -497,6 +612,12 @@ function makeHourglass(): ShapeGeometry {
     },
     generatePath: (w, h) => `M 0 0 L ${w} 0 L 0 ${h} L ${w} ${h} Z`,
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: 0, y: 0 },
+      { x: w, y: 0 },
+      { x: 0, y: h },
+      { x: w, y: h },
+    ],
   };
 }
 
@@ -514,6 +635,13 @@ function makeCard(paddingX: number, paddingY: number, notchSize: number): ShapeG
       return `M ${notchSize} 0 L ${w} 0 L ${w} ${h} L 0 ${h} L 0 ${h - notchSize} L ${notchSize} 0 Z`;
     },
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: notchSize, y: 0 },
+      { x: w, y: 0 },
+      { x: w, y: h },
+      { x: 0, y: h },
+      { x: 0, y: h - notchSize },
+    ],
   };
 }
 
@@ -758,6 +886,14 @@ function makeNotchedPentagon(paddingX: number, paddingY: number): ShapeGeometry 
       return `M ${-w / 2 * 0.8 + w / 2} 0 L ${w / 2 * 0.8 + w / 2 - w / 2} 0 L ${w} ${h / 2 * 0.6} L ${w} ${h} L 0 ${h} L 0 ${h / 2 * 0.6} Z`;
     },
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: -w / 2 * 0.8 + w / 2, y: 0 },
+      { x: w / 2 * 0.8 + w / 2 - w / 2, y: 0 },
+      { x: w, y: h / 2 * 0.6 },
+      { x: w, y: h },
+      { x: 0, y: h },
+      { x: 0, y: h / 2 * 0.6 },
+    ],
   };
 }
 
@@ -775,6 +911,12 @@ function makeSlopedRectangle(paddingX: number, paddingY: number): ShapeGeometry 
       return `M 0 ${h} L 0 0 L ${w} 0 L ${w} ${h / 2} Z`;
     },
     getHandleOffsets: () => ZERO_OFFSETS,
+    getPolygonPoints: (w, h) => [
+      { x: 0, y: h },
+      { x: 0, y: 0 },
+      { x: w, y: 0 },
+      { x: w, y: h / 2 },
+    ],
   };
 }
 
@@ -1163,7 +1305,7 @@ export const shapeGeometryRegistry: Partial<Record<MermaidShapeType, ShapeGeomet
   datastore: makeDatastore(16, 12),
   document: makeDocument(16, 12),
   note: makeRectLike(8, 8, rectPath), // 官方 note 是普通矩形
-  triangle: makeTriangle(32),
+  triangle: makeTriangle(0),
   'fork-join': makeForkJoin(),
   hourglass: makeHourglass(),
   'lightning-bolt': makeLightningBolt(),
@@ -1185,7 +1327,7 @@ export const shapeGeometryRegistry: Partial<Record<MermaidShapeType, ShapeGeomet
   'window-pane': makeWindowPane(16, 12, 10),
   'filled-circle': makeFilledCircle(7),
   'notched-pentagon': makeNotchedPentagon(16, 12),
-  'flipped-triangle': makeFlippedTriangle(32),
+  'flipped-triangle': makeFlippedTriangle(0),
   'sloped-rectangle': makeSlopedRectangle(16, 12),
   'stacked-document': makeStackedDocument(16, 12, 10),
   'stacked-rectangle': makeStackedRectangle(16, 12, 10),
@@ -1214,4 +1356,224 @@ export function getShapeGeometry(shape: MermaidShapeType): ShapeGeometry {
  */
 export function isShapeGeometryRegistered(shape: MermaidShapeType): boolean {
   return shape in shapeGeometryRegistry;
+}
+
+// ============================================================
+// 形状射线求交 — 对齐官方 intersect.polygon / intersect.ellipse
+// ============================================================
+
+/**
+ * 判断两个数是否同号（用于线段求交的同侧判断）
+ */
+function sameSign(r1: number, r2: number): boolean {
+  return r1 * r2 > 0;
+}
+
+/**
+ * 线段求交（对齐官方 intersect-line.js，Graphics Gems 算法）
+ *
+ * 返回 p1-p2 与 q1-q2 两条线段的交点，无交点返回 undefined
+ *
+ * 注：官方实现含 `offset = denom/2` 的整数四舍五入逻辑（为 C 整数运算设计），
+ * JavaScript 浮点除法不需要此补偿，直接用精确除法避免 0.5px 偏差。
+ */
+function intersectLine(p1: Point, p2: Point, q1: Point, q2: Point): Point | undefined {
+  // 计算 p1-p2 直线方程系数: a1·x + b1·y + c1 = 0
+  const a1 = p2.y - p1.y;
+  const b1 = p1.x - p2.x;
+  const c1 = p2.x * p1.y - p1.x * p2.y;
+
+  // 计算 q1 在 p 直线的符号 r3，q2 的符号 r4
+  const r3 = a1 * q1.x + b1 * q1.y + c1;
+  const r4 = a1 * q2.x + b1 * q2.y + c1;
+
+  const epsilon = 1e-6;
+
+  // r3 和 r4 同号 → q1、q2 在 p 直线同侧，无交点
+  if (r3 !== 0 && r4 !== 0 && sameSign(r3, r4)) {
+    return undefined;
+  }
+
+  // 计算 q1-q2 直线方程系数: a2·x + b2·y + c2 = 0
+  const a2 = q2.y - q1.y;
+  const b2 = q1.x - q2.x;
+  const c2 = q2.x * q1.y - q1.x * q2.y;
+
+  // 计算 p1、p2 在 q 直线的符号
+  const r1 = a2 * p1.x + b2 * p1.y + c2;
+  const r2 = a2 * p2.x + b2 * p2.y + c2;
+
+  if (Math.abs(r1) < epsilon && Math.abs(r2) < epsilon && sameSign(r1, r2)) {
+    return undefined;
+  }
+
+  // 计算交点坐标（精确浮点除法，无四舍五入）
+  const denom = a1 * b2 - a2 * b1;
+  if (denom === 0) {
+    return undefined; // 共线
+  }
+
+  const numX = b1 * c2 - b2 * c1;
+  const numY = a2 * c1 - a1 * c2;
+
+  return { x: numX / denom, y: numY / denom };
+}
+
+/**
+ * 射线与多边形求交（对齐官方 intersect-polygon.js）
+ *
+ * 从中心向 target 发出射线，返回射线与多边形最近的交点
+ *
+ * @param center 形状中心点（绝对坐标）
+ * @param target 射线方向的目标点（绝对坐标）
+ * @param width 形状宽度
+ * @param height 形状高度
+ * @param points 多边形顶点（本地坐标，相对于左上角）
+ */
+function intersectRayWithPolygon(
+  center: Point,
+  target: Point,
+  width: number,
+  height: number,
+  points: Point[],
+): Point {
+  // 多边形顶点本地坐标 → 绝对坐标（以 center 为中心）
+  const left = center.x - width / 2;
+  const top = center.y - height / 2;
+  const absPoints = points.map((p) => ({ x: left + p.x, y: top + p.y }));
+
+  const intersections: Point[] = [];
+
+  for (let i = 0; i < absPoints.length; i++) {
+    const p1 = absPoints[i];
+    const p2 = absPoints[i < absPoints.length - 1 ? i + 1 : 0];
+    const hit = intersectLine(center, target, p1, p2);
+    if (hit) {
+      intersections.push(hit);
+    }
+  }
+
+  if (intersections.length === 0) {
+    return center;
+  }
+
+  // 多个交点时，选离 target 最近的
+  if (intersections.length > 1) {
+    intersections.sort((p, q) => {
+      const pdx = p.x - target.x;
+      const pdy = p.y - target.y;
+      const distp = Math.sqrt(pdx * pdx + pdy * pdy);
+      const qdx = q.x - target.x;
+      const qdy = q.y - target.y;
+      const distq = Math.sqrt(qdx * qdx + qdy * qdy);
+      return distp < distq ? -1 : distp === distq ? 0 : 1;
+    });
+  }
+  return intersections[0];
+}
+
+/**
+ * 射线与椭圆求交（对齐官方 intersect-ellipse.js）
+ *
+ * 从椭圆中心向 target 发出射线，返回射线与椭圆的交点
+ *
+ * @param center 椭圆中心（绝对坐标）
+ * @param target 射线方向的目标点（绝对坐标）
+ * @param rx x 方向半径
+ * @param ry y 方向半径
+ */
+function intersectRayWithEllipse(
+  center: Point,
+  target: Point,
+  rx: number,
+  ry: number,
+): Point {
+  const cx = center.x;
+  const cy = center.y;
+  const px = cx - target.x;
+  const py = cy - target.y;
+
+  const det = Math.sqrt(rx * rx * py * py + ry * ry * px * px);
+  if (det === 0) {
+    return center;
+  }
+
+  let dx = Math.abs((rx * ry * px) / det);
+  if (target.x < cx) {
+    dx = -dx;
+  }
+  let dy = Math.abs((rx * ry * py) / det);
+  if (target.y < cy) {
+    dy = -dy;
+  }
+
+  return { x: cx + dx, y: cy + dy };
+}
+
+/**
+ * 射线与矩形包围盒求交（fallback，用于未提供 getPolygonPoints 的形状）
+ *
+ * 从中心向 target 发出射线，返回射线与矩形包围盒的交点
+ */
+function intersectRayWithRect(
+  center: Point,
+  target: Point,
+  width: number,
+  height: number,
+): Point {
+  const dx = target.x - center.x;
+  const dy = target.y - center.y;
+
+  if (dx === 0 && dy === 0) {
+    return center;
+  }
+
+  const halfWidth = width / 2;
+  const halfHeight = height / 2;
+  const tx = dx > 0 ? halfWidth / dx : dx < 0 ? -halfWidth / dx : Infinity;
+  const ty = dy > 0 ? halfHeight / dy : dy < 0 ? -halfHeight / dy : Infinity;
+  const t = Math.min(tx, ty);
+
+  return { x: center.x + dx * t, y: center.y + dy * t };
+}
+
+/**
+ * 计算射线与形状边缘的交点（统一入口）
+ *
+ * 根据形状类型选择求交算法：
+ * - ellipse/circle: 解析公式（精确）
+ * - 提供了 getPolygonPoints 的形状（diamond/hexagon/triangle/polygon 等）: 多边形求交
+ * - 其他形状（rect/stadium/cylinder/custom 等）: 矩形包围盒求交（fallback，对边端点贴合无影响因为容器=形状边界）
+ *
+ * @param shape 形状类型
+ * @param width 形状宽度（节点 measured.width）
+ * @param height 形状高度（节点 measured.height）
+ * @param center 形状中心点（绝对坐标）
+ * @param target 射线方向的目标点（绝对坐标）
+ */
+export function intersectShapeRay(
+  shape: MermaidShapeType,
+  width: number,
+  height: number,
+  center: Point,
+  target: Point,
+): Point {
+  const geometry = getShapeGeometry(shape);
+
+  // 椭圆/圆形：解析公式
+  if (geometry.category === 'ellipse' || geometry.category === 'circle') {
+    const rx = width / 2;
+    const ry = height / 2;
+    return intersectRayWithEllipse(center, target, rx, ry);
+  }
+
+  // 多边形：用 getPolygonPoints 与射线求交
+  if (geometry.getPolygonPoints) {
+    const points = geometry.getPolygonPoints(width, height);
+    return intersectRayWithPolygon(center, target, width, height, points);
+  }
+
+  // 其他形状（rect/stadium/cylinder/custom 等）：矩形包围盒求交
+  // 这些形状的容器边界 = 形状边界（path 充满容器），矩形求交结果与形状边缘一致
+  return intersectRayWithRect(center, target, width, height);
 }

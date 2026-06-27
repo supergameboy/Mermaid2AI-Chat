@@ -25,8 +25,9 @@ import {
   type EdgeProps,
   type InternalNode,
 } from '@xyflow/react';
-import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
+import type { MermaidEdgeData, MermaidEdgeStyle, MermaidShapeType } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
+import { intersectShapeRay } from '../../nodes/flowchart/shapes/shape-geometry.js';
 
 // ============================================================
 // 类型
@@ -259,8 +260,13 @@ function getNodeCenter(node: InternalNode): { x: number; y: number } {
 /**
  * 计算节点边界上、沿指定方向的连接点
  *
- * 从节点中心向 `towards` 点发出射线，返回射线与节点包围盒的交点，
+ * 从节点中心向 `towards` 点发出射线，返回射线与节点形状边缘的交点，
  * 以及该边界对应的 Position（用于 Bezier/SmoothStep 控制方向）。
+ *
+ * 根据节点形状调用不同的求交算法：
+ * - 椭圆/圆形：解析公式（精确）
+ * - 多边形（菱形/三角形/六边形/梯形等）：多边形求交
+ * - 矩形类：矩形包围盒求交（容器=形状边界）
  */
 function getBoundaryConnectionPoint(
   node: InternalNode,
@@ -279,17 +285,21 @@ function getBoundaryConnectionPoint(
     return { x: center.x, y: nodeY + height, position: Position.Bottom };
   }
 
-  const halfWidth = width / 2;
-  const halfHeight = height / 2;
-  const tx = dx > 0 ? halfWidth / dx : dx < 0 ? -halfWidth / dx : Infinity;
-  const ty = dy > 0 ? halfHeight / dy : dy < 0 ? -halfHeight / dy : Infinity;
-  const t = Math.min(tx, ty);
+  // 从 node.data 读取形状类型
+  const data = (node.data ?? {}) as Record<string, unknown>;
+  const shape = (data.shape as MermaidShapeType | undefined) ?? 'rect';
 
-  const position = t === tx
-    ? (dx > 0 ? Position.Right : Position.Left)
-    : (dy > 0 ? Position.Bottom : Position.Top);
+  // 与实际形状边缘求交
+  const hit = intersectShapeRay(shape, width, height, center, towards);
 
-  return { x: center.x + dx * t, y: center.y + dy * t, position };
+  // 根据交点相对中心的方向推断 Position（用于 Bezier 控制方向）
+  const hitDx = hit.x - center.x;
+  const hitDy = hit.y - center.y;
+  const position = Math.abs(hitDx) > Math.abs(hitDy)
+    ? (hitDx > 0 ? Position.Right : Position.Left)
+    : (hitDy > 0 ? Position.Bottom : Position.Top);
+
+  return { x: hit.x, y: hit.y, position };
 }
 
 /** 安全读取扩展字段 */

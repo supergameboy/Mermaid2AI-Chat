@@ -5,10 +5,12 @@
  *
  * 数据流:
  *   React Flow NodeProps → DirectionContext → Handle 位置
+ *     → computeNodeSize + getShapeBoundary → Handle 偏移（style.transform）
  *     → ShapeRenderer(data.shape) → SVG 形状 + 标签
  */
 
 import { createContext, useContext, memo } from 'react';
+import type { CSSProperties } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type {
   FlowchartDirection,
@@ -16,6 +18,12 @@ import type {
   MermaidNodeData,
 } from '@mermaid2aichat/serializer';
 import { ShapeRenderer, handleStyle } from './shapes/shape-component.js';
+import {
+  computeNodeSize,
+  getShapeBoundary,
+  handleOffsetToTransform,
+  type HandleOffsets,
+} from './shapes/index.js';
 
 // ============================================================
 // 类型
@@ -63,6 +71,14 @@ function getHandlePositions(direction: FlowchartDirection): {
 // 节点组件
 // ============================================================
 
+/** Position 枚举值 → HandleOffsets key 映射（Position.Top='top' 等与 HandleOffsets key 一致） */
+const POSITION_TO_OFFSET_KEY: Record<Position, keyof HandleOffsets> = {
+  [Position.Top]: 'top',
+  [Position.Bottom]: 'bottom',
+  [Position.Left]: 'left',
+  [Position.Right]: 'right',
+};
+
 /** flowchart 节点组件 — 根据形状渲染不同 SVG 形状 */
 export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
   data,
@@ -83,12 +99,26 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
   const icon = readField<string>(data, 'icon');
   const img = readField<string>(data, 'img');
 
+  // 计算节点尺寸 + Handle 偏移（与 ShapeRenderer 内部计算逻辑一致，保证 Handle 在形状真实边缘）
+  const { width, height } = computeNodeSize(data.shape, data.label);
+  const { handleOffsets } = getShapeBoundary(data.shape, width, height);
+
+  // 构造 Handle style：在 React Flow 默认居中 transform 基础上叠加形状偏移
+  const makeHandleStyle = (position: Position): CSSProperties => {
+    const key = POSITION_TO_OFFSET_KEY[position];
+    const offset = handleOffsets[key];
+    return {
+      ...handleStyle,
+      transform: handleOffsetToTransform(key, offset),
+    };
+  };
+
   return (
     <div
       className={`mermaid-node${selected ? ' selected' : ''}`}
       style={{ position: 'relative', display: 'inline-block' }}
     >
-      <Handle type="target" position={targetPos} style={handleStyle} />
+      <Handle type="target" position={targetPos} style={makeHandleStyle(targetPos)} />
       <ShapeRenderer
         shape={data.shape}
         label={data.label}
@@ -97,7 +127,7 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
         icon={icon}
         img={img}
       />
-      <Handle type="source" position={sourcePos} style={handleStyle} />
+      <Handle type="source" position={sourcePos} style={makeHandleStyle(sourcePos)} />
     </div>
   );
 });

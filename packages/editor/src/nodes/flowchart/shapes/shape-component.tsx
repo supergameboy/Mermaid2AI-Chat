@@ -1,11 +1,13 @@
 /**
  * 形状渲染组件 — 根据 MermaidShapeType 渲染对应 SVG 形状 + 标签
  *
- * 单一职责：根据形状类型从注册表获取路径生成器，渲染 SVG 形状和 HTML 标签
+ * 单一职责：从 ShapeGeometry 统一模型获取尺寸/path/装饰，渲染 SVG 形状和 HTML 标签
  *
  * 数据流:
- *   MermaidShapeType → shapeRegistry → PathGenerator + Decorations
- *     → SVG <path d="..."> + 装饰元素
+ *   MermaidShapeType → getShapeGeometry → ShapeGeometry
+ *     → computeSize(estimateTextBBox(label)) → { width, height, pathWidth, pathHeight, pad }
+ *     → generatePath(pathWidth, pathHeight) → SVG <path d="...">
+ *     → generateDecorations(pathWidth, pathHeight) → 装饰元素
  *     → HTML 标签（支持 FontAwesome 图标、多行文本）
  */
 
@@ -13,10 +15,10 @@ import { memo } from 'react';
 import type { CSSProperties } from 'react';
 import type { MermaidShapeType, NodeStyle } from '@mermaid2aichat/serializer';
 import {
-  getShapeDefinition,
+  getShapeGeometry,
+  estimateTextBBox,
   type ShapeDecoration,
-} from './path-generators.js';
-import { computeNodeDimensions } from './node-size.js';
+} from './shape-geometry.js';
 
 // ============================================================
 // 类型
@@ -131,11 +133,8 @@ export const ShapeRenderer = memo(function ShapeRenderer({
   icon,
   img,
 }: ShapeComponentProps) {
-  const definition = getShapeDefinition(shape);
-
-  // 未知形状回退为矩形
-  const effectiveShape = definition ? shape : 'rect';
-  const effectiveDefinition = definition ?? getShapeDefinition('rect')!;
+  // 形状几何统一模型（未注册形状由 getShapeGeometry 内部回退为 rect）
+  const geometry = getShapeGeometry(shape);
 
   // 样式
   const stroke = style?.stroke ?? DEFAULT_STROKE;
@@ -150,14 +149,13 @@ export const ShapeRenderer = memo(function ShapeRenderer({
   // 基础矩形尺寸（用于文本布局）
   const lines = cleanLabel.split(/<br\s*\/?>|\n/i);
 
-  // 根据形状类型计算实际 SVG 画布尺寸和 viewBox
-  // 非矩形形状（圆、菱形等）path 内缩 pad，容器加 pad 避免 stroke 裁切
-  const shapeSizing = computeNodeDimensions(effectiveShape, cleanLabel);
-  const { width, height, pathWidth, pathHeight, pad } = shapeSizing;
-
-  // 生成 SVG path
-  const pathD = effectiveDefinition.path(pathWidth, pathHeight);
-  const decorations = effectiveDefinition.decorations?.(pathWidth, pathHeight) ?? [];
+  // 根据形状几何模型计算尺寸 + 生成 path + 装饰
+  // estimateTextBBox 接收原始 label，内部清洗与 parseLabelIcons 一致，
+  // 保证 ShapeRenderer 与 flowchart-node（用 data.label）计算出相同的尺寸
+  const bbox = estimateTextBBox(label);
+  const { width, height, pathWidth, pathHeight, pad } = geometry.computeSize(bbox);
+  const pathD = geometry.generatePath(pathWidth, pathHeight);
+  const decorations = geometry.generateDecorations?.(pathWidth, pathHeight) ?? [];
 
   // 渲染标签（HTML，支持图标、图片和多行文本）
   // 图标/图片与第一行文字在同一行，后续行换行显示
@@ -200,7 +198,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({
   );
 
   // text 形状特殊处理（无边框，仅文本）
-  if (effectiveShape === 'text') {
+  if (shape === 'text') {
     return (
       <div className="mermaid-shape" style={{ width, height }}>
         {renderLabel()}
@@ -224,7 +222,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({
               {...(fill ? { fill } : {})}
               stroke={strokeColor}
               strokeWidth={strokeWidth}
-              fillRule={effectiveDefinition.evenodd ? 'evenodd' : 'nonzero'}
+              fillRule="nonzero"
             />
           )}
           {decorations.map((dec, i) => (

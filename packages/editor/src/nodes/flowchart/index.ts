@@ -10,8 +10,8 @@ export { DirectionContext, ConnectionModeContext } from './flowchart-node.js';
 export type { ConnectionMode } from './flowchart-node.js';
 export { SubgraphNodeComponent } from './subgraph-node.js';
 export type { SubgraphNodeData, SubgraphFlowNode } from './subgraph-node.js';
-export { ShapeRenderer, shapeRegistry, getShapeDefinition, isShapeSupported } from './shapes/index.js';
-export type { ShapeComponentProps, PathGenerator, ShapeDefinition, ShapeDecoration } from './shapes/index.js';
+export { ShapeRenderer } from './shapes/index.js';
+export type { ShapeComponentProps, ShapeDecoration } from './shapes/index.js';
 
 import type { NodeTypes } from '@xyflow/react';
 import { FlowchartNodeComponent } from './flowchart-node.js';

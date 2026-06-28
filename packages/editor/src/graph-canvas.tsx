@@ -349,6 +349,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   /** 统一画布变更入口：所有 flowchart 结构/位置/属性变更都走此函数 */
   const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
     let { nodes: newNodes, edges: newEdges, recalculate } = options;
+    // 统一节点标准化：flowchart 节点必须设置 type='default' 和正确的 width/height
+    // 这样新创建节点、代码解析、服务端同步的渲染路径完全一致
+    if (diagramType === 'flowchart') {
+      newNodes = newNodes.map(mapNodeTypeForFlowchart);
+    }
     // Bug10: parentId 变更后必须保证父节点排在子节点之前，否则 React Flow 无法识别父子关系
     newNodes = sortNodesByParentOrder(newNodes);
     const currentEdges = newEdges ?? edgesRef.current;
@@ -388,17 +393,13 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   // 自动触发 structural 布局，避免 MCP create_view 后节点重叠。
   // 依赖 syncNodes/syncEdges 而非 syncCanvas，防止方向变更等场景误触
   useEffect(() => {
-    // flowchart 类型需要映射 subgraph 节点类型
-    const mappedNodes = diagramType === 'flowchart'
-      ? syncNodes.map(mapNodeTypeForFlowchart)
-      : syncNodes;
-    setNodes(mappedNodes);
+    setNodes(syncNodes);
 
     // 仅在 syncCanvas 显式需要布局时触发，防止覆盖用户手动调整的布局
     if (isGraphCanvasState(syncCanvasRef.current) && syncCanvasRef.current.needsLayout === true) {
-      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, recalculate: { layout: true } });
+      applyCanvasChange({ nodes: syncNodes, edges: syncEdges, recalculate: { layout: true } });
     }
-  }, [syncNodes, setNodes, diagramType, syncEdges, applyCanvasChange]);
+  }, [syncNodes, setNodes, syncEdges, applyCanvasChange]);
 
   useEffect(() => {
     // 需要布局时由 applyCanvasChange 统一设置 edges，避免覆盖布局结果
@@ -411,8 +412,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   const prevDiagramTypeRef = useRef(diagramType);
   useEffect(() => {
     if (prevDiagramTypeRef.current !== diagramType && diagramType === 'flowchart') {
-      const mappedNodes = syncNodes.map(mapNodeTypeForFlowchart);
-      applyCanvasChange({ nodes: mappedNodes, edges: syncEdges, recalculate: { layout: true } });
+      applyCanvasChange({ nodes: syncNodes, edges: syncEdges, recalculate: { layout: true } });
     }
     prevDiagramTypeRef.current = diagramType;
   }, [diagramType, syncNodes, syncEdges, applyCanvasChange]);
@@ -812,11 +812,6 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       // 重置 previousCanvas，使下次 mermaidCode useMemo 跳过增量序列化（解析后画布已与代码一致）
       previousCanvasRef.current = undefined;
 
-      // flowchart 需要映射 subgraph 节点类型
-      const mappedNodes = diagramType === 'flowchart'
-        ? nodes.map(mapNodeTypeForFlowchart)
-        : nodes;
-
       // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 onCanvasEdit
       setLocalDirection(safeDirection);
       directionRef.current = safeDirection;
@@ -825,7 +820,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       }
       setCodeError(null);
 
-      applyCanvasChange({ nodes: mappedNodes, edges, recalculate: { layout: true } });
+      applyCanvasChange({ nodes, edges, recalculate: { layout: true } });
     } else {
       setCodeError('内部错误：类型守卫不匹配');
     }

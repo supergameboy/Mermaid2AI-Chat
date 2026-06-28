@@ -83,6 +83,8 @@ const POSITION_TO_OFFSET_KEY: Record<Position, keyof HandleOffsets> = {
 export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
   data,
   selected,
+  width: nodeWidth,
+  height: nodeHeight,
 }: NodeProps<FlowchartFlowNode>) {
   // 从 Context 获取 direction 和 connectionMode
   const direction = useContext(DirectionContext);
@@ -100,7 +102,10 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
   const img = readField<string>(data, 'img');
 
   // 计算节点尺寸 + Handle 偏移（与 ShapeRenderer 内部计算逻辑一致，保证 Handle 在形状真实边缘）
-  const { width, height } = computeNodeSize(data.shape, data.label);
+  // 优先使用 React Flow 传入的节点尺寸；未传入时按 label 计算
+  const computedSize = computeNodeSize(data.shape, data.label);
+  const width = nodeWidth ?? computedSize.width;
+  const height = nodeHeight ?? computedSize.height;
   const { handleOffsets } = getShapeBoundary(data.shape, width, height);
 
   // 构造 Handle style：在 React Flow 默认居中 transform 基础上叠加形状偏移
@@ -109,7 +114,7 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
     const offset = handleOffsets[key];
     return {
       ...handleStyle,
-      transform: handleOffsetToTransform(key, offset),
+      transform: handleOffsetToTransform(offset),
     };
   };
 

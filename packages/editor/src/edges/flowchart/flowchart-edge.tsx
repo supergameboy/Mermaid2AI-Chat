@@ -1,16 +1,16 @@
 /**
- * flowchart 边组件 — A* 正交栅格路由 + 贝塞尔回退
+ * flowchart 边组件 — 形状边界连接 + 贝塞尔回退
  *
  * 单一职责：
  *   1. 自环边 → React Flow 内置自环渲染
- *   2. 非自环边 → A* 栅格路径规划绕开中间节点
- *   3. A* 失败 → 回退 Bezier/SmoothStep/Straight 直连
+ *   2. 非自环边 → 从节点中心向目标节点发出射线，用 intersectShapeRay 计算与形状边缘的交点，
+ *      再用 Bezier/SmoothStep/Straight 直连
  *
  * 数据流:
- *   allNodes（useReactFlow）→ 收集障碍物包围盒（排除端点）
- *     → routeEdge(sourcePoint, targetPoint, obstacles)
- *     → 成功: 正交路由 SVG path + label point
- *     → 失败: getCurvePath(interpolate) 贝塞尔回退
+ *   sourceNode / targetNode（useInternalNode）
+ *     → getNodeCenter + getBoundaryConnectionPoint
+ *     → 得到 source/target 边界连接点与 Position
+ *     → getCurvePath(interpolate) 生成 SVG path
  */
 import { memo, useMemo } from 'react';
 import {
@@ -21,13 +21,14 @@ import {
   getStraightPath,
   Position,
   useInternalNode,
-  useReactFlow,
   type EdgeProps,
-  type InternalNode,
 } from '@xyflow/react';
-import type { MermaidEdgeData, MermaidEdgeStyle, MermaidShapeType } from '@mermaid2aichat/serializer';
+import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
-import { intersectShapeRay } from '../../nodes/flowchart/shapes/shape-geometry.js';
+import {
+  getBoundaryConnectionPoint,
+  getNodeCenter,
+} from '../../nodes/flowchart/shapes/shape-boundary.js';
 
 // ============================================================
 // 类型
@@ -114,7 +115,6 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const edgeStyle: MermaidEdgeStyle = edgeData?.edgeStyle ?? 'arrow';
   const config = getEdgeStyleConfig(edgeStyle);
 
-  const { getNodes } = useReactFlow();
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
 
@@ -141,7 +141,7 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
       targetY: targetConn.y,
       targetPosition: targetConn.position,
     };
-  }, [getNodes, source, target, sourceNode, targetNode]);
+  }, [source, target, sourceNode, targetNode]);
 
   // 不可见线 — 仅布局占位，不渲染视觉元素
   if (config.stroke === 'invisible') {
@@ -247,60 +247,6 @@ export const flowchartEdgeTypes = {
 // ============================================================
 // 辅助函数
 // ============================================================
-
-/** 计算节点几何中心（绝对坐标） */
-function getNodeCenter(node: InternalNode): { x: number; y: number } {
-  const nodeX = node.internals.positionAbsolute.x;
-  const nodeY = node.internals.positionAbsolute.y;
-  const width = node.measured.width ?? 0;
-  const height = node.measured.height ?? 0;
-  return { x: nodeX + width / 2, y: nodeY + height / 2 };
-}
-
-/**
- * 计算节点边界上、沿指定方向的连接点
- *
- * 从节点中心向 `towards` 点发出射线，返回射线与节点形状边缘的交点，
- * 以及该边界对应的 Position（用于 Bezier/SmoothStep 控制方向）。
- *
- * 根据节点形状调用不同的求交算法：
- * - 椭圆/圆形：解析公式（精确）
- * - 多边形（菱形/三角形/六边形/梯形等）：多边形求交
- * - 矩形类：矩形包围盒求交（容器=形状边界）
- */
-function getBoundaryConnectionPoint(
-  node: InternalNode,
-  towards: { x: number; y: number },
-): { x: number; y: number; position: Position } {
-  const center = getNodeCenter(node);
-  const nodeX = node.internals.positionAbsolute.x;
-  const nodeY = node.internals.positionAbsolute.y;
-  const width = node.measured.width ?? 0;
-  const height = node.measured.height ?? 0;
-
-  const dx = towards.x - center.x;
-  const dy = towards.y - center.y;
-
-  if (dx === 0 && dy === 0) {
-    return { x: center.x, y: nodeY + height, position: Position.Bottom };
-  }
-
-  // 从 node.data 读取形状类型
-  const data = (node.data ?? {}) as Record<string, unknown>;
-  const shape = (data.shape as MermaidShapeType | undefined) ?? 'rect';
-
-  // 与实际形状边缘求交
-  const hit = intersectShapeRay(shape, width, height, center, towards);
-
-  // 根据交点相对中心的方向推断 Position（用于 Bezier 控制方向）
-  const hitDx = hit.x - center.x;
-  const hitDy = hit.y - center.y;
-  const position = Math.abs(hitDx) > Math.abs(hitDy)
-    ? (hitDx > 0 ? Position.Right : Position.Left)
-    : (hitDy > 0 ? Position.Bottom : Position.Top);
-
-  return { x: hit.x, y: hit.y, position };
-}
 
 /** 安全读取扩展字段 */
 function readField<T>(data: Record<string, unknown> | undefined, key: string): T | undefined {

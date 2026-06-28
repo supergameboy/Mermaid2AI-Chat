@@ -3,21 +3,23 @@
  *
  * 单一职责：根据 MermaidShapeType 渲染小的 SVG 形状预览（用于节点库图标）
  *
- * 复用 ShapeGeometry 统一模型，确保预览与画布渲染一致：
- *   - 通过 computeSize 用模拟 bbox 计算形状实际尺寸（与画布相同流程）
- *   - SVG viewBox 适配形状真实比例，preserveAspectRatio 居中缩放
- *   - 装饰元素（如 subroutine 竖线、cylinder 顶部椭圆）正确渲染 stroke/fill
+ * 复用 shape-geometry.ts 统一模型：
+ *   - 尺寸/path/装饰与画布渲染同源，确保预览与实际渲染一致
+ *   - 不再维护独立的 CENTERED_SHAPES 硬编码列表
  *
  * 数据流:
- *   MermaidShapeType → getShapeGeometry → ShapeGeometry
- *     → computeSize(mockBbox) → 真实尺寸 (width, height)
- *     → generatePath(width, height) → SVG <path d="...">
- *     → generateDecorations(width, height) → 装饰元素
+ *   MermaidShapeType → getShapeGeometry → computeSize(defaultLabel) → { width, height }
+ *     → generatePath(previewW, previewH) + generateDecorations
+ *     → SVG <path> + 装饰元素
  */
 
 import type { ReactElement } from 'react';
 import type { MermaidShapeType } from '@mermaid2aichat/serializer';
-import { getShapeGeometry } from '../nodes/flowchart/shapes/shape-geometry.js';
+import {
+  getShapeGeometry,
+  estimateTextBBox,
+  type ShapeDecoration,
+} from '../nodes/flowchart/shapes/shape-geometry.js';
 
 // ============================================================
 // 类型
@@ -28,9 +30,9 @@ export interface ShapePreviewProps {
   shape: MermaidShapeType;
   /** 预览尺寸（宽=高，默认 32） */
   size?: number;
-  /** 边框颜色（默认 #333） */
+  /** 边框颜色（默认 currentColor） */
   color?: string;
-  /** 填充颜色（默认 #fff） */
+  /** 填充颜色（默认 transparent） */
   fill?: string;
 }
 
@@ -39,12 +41,14 @@ export interface ShapePreviewProps {
 // ============================================================
 
 const DEFAULT_SIZE = 32;
-const DEFAULT_COLOR = '#333';
-const DEFAULT_FILL = 'none';
-const DEFAULT_STROKE_WIDTH = 1.5;
+const DEFAULT_COLOR = '';
+const DEFAULT_FILL = '';
 
-/** 模拟文本 bbox（宽度 > 高度，模拟典型双字标签的比例） */
-const MOCK_BBOX = { width: 48, height: 20 };
+/** 小尺寸预览的内边距（避免 stroke 被裁切） */
+const PREVIEW_PAD = 2;
+
+/** 缩略图默认标签，仅用于让 computeSize 返回合理尺寸 */
+const PREVIEW_LABEL = 'A';
 
 // ============================================================
 // 组件实现
@@ -53,9 +57,10 @@ const MOCK_BBOX = { width: 48, height: 20 };
 /**
  * SVG 形状预览组件
  *
- * 使用 ShapeGeometry 统一模型的 computeSize + generatePath + generateDecorations，
- * 通过模拟 bbox 计算形状真实尺寸，确保缩略图比例与画布渲染完全一致。
- * SVG viewBox 适配形状真实尺寸，通过 preserveAspectRatio="xMidYMid meet" 居中缩放到指定 size。
+ * 使用 shape-geometry.ts 的统一模型：
+ * - 先调用 computeSize 获取真实宽高比例
+ * - 在固定 size 的 viewBox 内按比例缩放，保持几何不失真
+ * - 再调用 generatePath / generateDecorations 绘制
  */
 export function ShapePreview({
   shape,
@@ -63,7 +68,9 @@ export function ShapePreview({
   color = DEFAULT_COLOR,
   fill = DEFAULT_FILL,
 }: ShapePreviewProps): ReactElement {
-  // text 形状特殊处理（无边框，仅文本）
+  const geometry = getShapeGeometry(shape);
+
+  // text 形状：渲染文本占位
   if (shape === 'text') {
     return (
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -72,7 +79,7 @@ export function ShapePreview({
           y={size / 2}
           textAnchor="middle"
           dominantBaseline="central"
-          fill={color}
+          {...(color ? { fill: color } : {})}
           fontSize={size * 0.6}
           fontFamily="serif"
           fontStyle="italic"
@@ -83,40 +90,74 @@ export function ShapePreview({
     );
   }
 
-  const geometry = getShapeGeometry(shape);
-  // 用模拟 bbox 走 computeSize，确保缩略图比例与画布渲染一致
-  const { width, height } = geometry.computeSize(MOCK_BBOX);
-  const pathD = geometry.generatePath(width, height);
-  const decorations = geometry.generateDecorations?.(width, height) ?? [];
+  // 使用统一模型计算真实尺寸比例
+  const bbox = estimateTextBBox(PREVIEW_LABEL);
+  const { width: naturalW, height: naturalH } = geometry.computeSize(bbox);
+
+  // 在 size × size 的 viewBox 内留出边距，按自然比例缩放
+  const innerSize = size - PREVIEW_PAD * 2;
+  const scale = Math.min(innerSize / naturalW, innerSize / naturalH);
+  const previewW = naturalW * scale;
+  const previewH = naturalH * scale;
+  const offsetX = (size - previewW) / 2;
+  const offsetY = (size - previewH) / 2;
+
+  const pathD = geometry.generatePath(previewW, previewH);
+  const decorations = geometry.generateDecorations?.(previewW, previewH) ?? [];
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="xMidYMid meet"
-      style={{ overflow: 'visible' }}
-    >
-      {pathD && (
-        <path
-          d={pathD}
-          fill={fill}
-          stroke={color}
-          strokeWidth={DEFAULT_STROKE_WIDTH}
-          fillRule="nonzero"
-        />
-      )}
-      {decorations.map((deco, i) => {
-        const key = `deco-${i}`;
-        const Tag = deco.tag;
-        // 装饰元素继承主形状的 stroke/fill（line 不填充，其他形状填充）
-        const commonAttrs = {
-          stroke: color,
-          strokeWidth: DEFAULT_STROKE_WIDTH,
-          fill: deco.tag === 'line' ? 'none' : fill,
-        };
-        return <Tag key={key} {...commonAttrs} {...deco.attrs} />;
-      })}
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <g transform={`translate(${offsetX}, ${offsetY})`}>
+        {pathD && (
+          <path
+            d={pathD}
+            {...(fill ? { fill } : {})}
+            {...(color ? { stroke: color } : {})}
+            strokeWidth="1.5"
+            fillRule="nonzero"
+          />
+        )}
+        {decorations.map((deco, i) => {
+          const key = `deco-${i}`;
+          return <DecorationElement key={key} decoration={deco} color={color} fill={fill} />;
+        })}
+      </g>
     </svg>
   );
+}
+
+// ============================================================
+// 装饰元素渲染
+// ============================================================
+
+function DecorationElement({
+  decoration,
+  color,
+  fill,
+}: {
+  decoration: ShapeDecoration;
+  color: string;
+  fill: string;
+}): ReactElement | null {
+  const { tag, attrs } = decoration;
+  const commonAttrs = {
+    ...(color ? { stroke: color } : {}),
+    ...(fill ? { fill } : {}),
+    strokeWidth: 1.5,
+  };
+
+  switch (tag) {
+    case 'ellipse':
+      return <ellipse {...commonAttrs} {...attrs} />;
+    case 'line':
+      return <line {...commonAttrs} {...attrs} fill="none" />;
+    case 'rect':
+      return <rect {...commonAttrs} {...attrs} />;
+    case 'circle':
+      return <circle {...commonAttrs} {...attrs} />;
+    case 'path':
+      return <path {...commonAttrs} {...attrs} />;
+    default:
+      return null;
+  }
 }

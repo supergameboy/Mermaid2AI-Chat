@@ -1,0 +1,184 @@
+{
+  "canvas": {
+    "diagramType": "flowchart",
+    "nodes": [
+      {
+        "id": "node_1782611749369_0",
+        "type": "default",
+        "position": {
+          "x": 64,
+          "y": 20
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rect"
+        },
+        "width": 92,
+        "height": 72,
+        "measured": {
+          "width": 92,
+          "height": 72
+        },
+        "selected": true
+      },
+      {
+        "id": "node_1782611753730_1",
+        "type": "default",
+        "position": {
+          "x": 64,
+          "y": 152
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rounded"
+        },
+        "width": 92,
+        "height": 72,
+        "measured": {
+          "width": 92,
+          "height": 72
+        }
+      },
+      {
+        "id": "node_1782611758649_2",
+        "type": "default",
+        "position": {
+          "x": 56,
+          "y": 284
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "diamond"
+        },
+        "width": 108,
+        "height": 108,
+        "measured": {
+          "width": 108,
+          "height": 108
+        }
+      },
+      {
+        "id": "node_1782611759081_3",
+        "type": "default",
+        "position": {
+          "x": 48,
+          "y": 452
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "circle"
+        },
+        "width": 124,
+        "height": 124,
+        "measured": {
+          "width": 124,
+          "height": 124
+        }
+      },
+      {
+        "id": "node_1782611759470_4",
+        "type": "default",
+        "position": {
+          "x": 30.285714285714278,
+          "y": 636
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "hexagon"
+        },
+        "width": 159.42857142857144,
+        "height": 118,
+        "measured": {
+          "width": 159,
+          "height": 118
+        }
+      },
+      {
+        "id": "node_1782611759982_5",
+        "type": "default",
+        "position": {
+          "x": 20,
+          "y": 814
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "trapezoid"
+        },
+        "width": 180,
+        "height": 72,
+        "measured": {
+          "width": 180,
+          "height": 72
+        }
+      },
+      {
+        "id": "node_1782611760392_6",
+        "type": "default",
+        "position": {
+          "x": 68,
+          "y": 946.0000000000001
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "cylinder"
+        },
+        "width": 84,
+        "height": 82.04784688995215,
+        "measured": {
+          "width": 84,
+          "height": 82
+        }
+      },
+      {
+        "id": "node_1782611761537_7",
+        "type": "default",
+        "position": {
+          "x": 56,
+          "y": 1088.047846889952
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "triangle"
+        },
+        "width": 108,
+        "height": 93.53074360871936,
+        "measured": {
+          "width": 108,
+          "height": 94
+        }
+      },
+      {
+        "id": "node_1782611762534_8",
+        "type": "default",
+        "position": {
+          "x": 64,
+          "y": 1241.5785904986715
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "document"
+        },
+        "width": 92,
+        "height": 90,
+        "measured": {
+          "width": 92,
+          "height": 90
+        }
+      }
+    ],
+    "edges": [],
+    "direction": "TD",
+    "rawCode": "flowchart LR\n\nnode_1782611749369_0[新节点]\nnode_1782611753730_1(新节点)\nnode_1782611758649_2{新节点}\nnode_1782611759081_3((新节点))\nnode_1782611759470_4{{新节点}}\nnode_1782611759982_5[/新节点\\]\nnode_1782611760392_6[(新节点)]\nnode_1782611761537_7@{ shape: triangle, label: \"新节点\" }\nnode_1782611762534_8@{ shape: document, label: \"新节点\" }",
+    "needsLayout": false
+  },
+  "consumed": {
+    "consumed": false,
+    "lastConsumedAt": null,
+    "canvasSource": "user"
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

@@ -2,7 +2,8 @@
  * Floating Edge — 就近连接模式的自定义边组件
  *
  * 动态计算 source/target 节点之间最近的连接点，不绑定到固定 Handle。
- * 使用 useInternalNode 获取节点位置和尺寸，根据节点中心点相对位置选择最近方向。
+ * 从节点中心向对端中心发出射线，通过 shape-boundary 的 getBoundaryConnectionPoint
+ * 计算与形状边缘的真实交点，避免按容器 div 计算带来的偏差。
  * 复用 flowchart/edge-markers 的样式逻辑（getEdgeStyleConfig、toMarkerUrl）。
  */
 import { memo } from 'react';
@@ -17,30 +18,20 @@ import {
 } from '@xyflow/react';
 import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './flowchart/edge-markers.js';
-
-/** 计算节点的中心点（绝对坐标） */
-function getNodeCenter(node: InternalNode): { x: number; y: number } {
-  const position = node.internals.positionAbsolute;
-  const width = node.measured.width ?? 0;
-  const height = node.measured.height ?? 0;
-  return {
-    x: position.x + width / 2,
-    y: position.y + height / 2,
-  };
-}
+import {
+  getBoundaryConnectionPoint,
+  getNodeCenter,
+} from '../nodes/flowchart/shapes/shape-boundary.js';
 
 /**
  * 计算两个节点之间最近的连接点和方向
  *
- * 算法：根据两个节点中心点的 dx/dy 比例选择方向
- * - |dx| > |dy|：水平方向连接（Left/Right）
- * - |dx| <= |dy|：垂直方向连接（Top/Bottom）
- *
- * 返回 source/target 的坐标和方向（Position）
+ * 以对方中心为目标点，分别求 source/target 与形状边缘的交点，
+ * 返回 source/target 的坐标和方向（Position）。
  */
 function getEdgeParams(
   source: InternalNode,
-  target: InternalNode
+  target: InternalNode,
 ): {
   sx: number;
   sy: number;
@@ -51,63 +42,18 @@ function getEdgeParams(
 } {
   const sourceCenter = getNodeCenter(source);
   const targetCenter = getNodeCenter(target);
-  const sourcePos = source.internals.positionAbsolute;
-  const targetPos = target.internals.positionAbsolute;
-  const sourceWidth = source.measured.width ?? 0;
-  const sourceHeight = source.measured.height ?? 0;
-  const targetWidth = target.measured.width ?? 0;
-  const targetHeight = target.measured.height ?? 0;
 
-  const dx = targetCenter.x - sourceCenter.x;
-  const dy = targetCenter.y - sourceCenter.y;
+  const sourceConn = getBoundaryConnectionPoint(source, targetCenter);
+  const targetConn = getBoundaryConnectionPoint(target, sourceCenter);
 
-  if (Math.abs(dx) > Math.abs(dy)) {
-    // 水平连接
-    if (dx > 0) {
-      // source 在左，target 在右
-      return {
-        sx: sourcePos.x + sourceWidth,
-        sy: sourceCenter.y,
-        sourcePos: Position.Right,
-        tx: targetPos.x,
-        ty: targetCenter.y,
-        targetPos: Position.Left,
-      };
-    } else {
-      // source 在右，target 在左
-      return {
-        sx: sourcePos.x,
-        sy: sourceCenter.y,
-        sourcePos: Position.Left,
-        tx: targetPos.x + targetWidth,
-        ty: targetCenter.y,
-        targetPos: Position.Right,
-      };
-    }
-  } else {
-    // 垂直连接
-    if (dy > 0) {
-      // source 在上，target 在下
-      return {
-        sx: sourceCenter.x,
-        sy: sourcePos.y + sourceHeight,
-        sourcePos: Position.Bottom,
-        tx: targetCenter.x,
-        ty: targetPos.y,
-        targetPos: Position.Top,
-      };
-    } else {
-      // source 在下，target 在上
-      return {
-        sx: sourceCenter.x,
-        sy: sourcePos.y,
-        sourcePos: Position.Top,
-        tx: targetCenter.x,
-        ty: targetPos.y + targetHeight,
-        targetPos: Position.Bottom,
-      };
-    }
-  }
+  return {
+    sx: sourceConn.x,
+    sy: sourceConn.y,
+    sourcePos: sourceConn.position,
+    tx: targetConn.x,
+    ty: targetConn.y,
+    targetPos: targetConn.position,
+  };
 }
 
 /** Floating Edge 自定义边组件 — 就近连接模式 */

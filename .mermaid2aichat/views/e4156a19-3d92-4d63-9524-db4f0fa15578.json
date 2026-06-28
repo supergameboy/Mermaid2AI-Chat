@@ -14,11 +14,11 @@
           "shape": "rect",
           "_sourceLine": 2
         },
-        "width": 108,
-        "height": 48,
+        "width": 92,
+        "height": 72,
         "measured": {
-          "width": 108,
-          "height": 48
+          "width": 92,
+          "height": 72
         }
       },
       {
@@ -33,12 +33,62 @@
           "shape": "rounded",
           "_sourceLine": 3
         },
-        "width": 144,
-        "height": 48,
+        "width": 128,
+        "height": 72,
         "measured": {
-          "width": 144,
-          "height": 48
+          "width": 128,
+          "height": 72
         }
+      },
+      {
+        "id": "node_1782609804396_0",
+        "type": "default",
+        "position": {
+          "x": -80,
+          "y": 25.75
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "circle"
+        },
+        "width": 124,
+        "height": 124,
+        "measured": {
+          "width": 124,
+          "height": 124
+        }
+      },
+      {
+        "id": "node_1782609819162_1",
+        "type": "default",
+        "position": {
+          "x": -72,
+          "y": 33.75
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "diamond"
+        },
+        "width": 108,
+        "height": 108,
+        "measured": {
+          "width": 108,
+          "height": 108
+        }
+      },
+      {
+        "id": "node_1782609944794_0",
+        "type": "default",
+        "position": {
+          "x": -138,
+          "y": 38.5
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "circle"
+        },
+        "width": 124,
+        "height": 124
       }
     ],
     "edges": [
@@ -59,7 +109,7 @@
     ],
     "direction": "TD",
     "needsLayout": false,
-    "rawCode": "flowchart TD\n\nnode_1782393434665_0[识别第一行]\nnode_1782393435781_1(输入Mermaid 代码)\nnode_1782393435781_1 --> node_1782393434665_0\n"
+    "rawCode": "flowchart TD\n\nnode_1782393434665_0[识别第一行]\nnode_1782393435781_1(输入Mermaid 代码)\nnode_1782393435781_1 --> node_1782393434665_0\n\nnode_1782609804396_0((新节点))\nnode_1782609819162_1{新节点}\nnode_1782609944794_0((新节点))"
   },
   "consumed": {
     "consumed": false,
@@ -67,8 +117,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 19.08063518084367,
-    "y": 231.64111538351452,
-    "zoom": 0.659753955386447
+    "x": 576,
+    "y": 164.5,
+    "zoom": 2
   }
 }

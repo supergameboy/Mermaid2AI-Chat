@@ -1,30 +1,20 @@
 /**
- * 节点尺寸计算 — 兼容封装层
+ * 节点尺寸计算 — 兼容层
  *
- * 单一职责：将 ShapeGeometry.computeSize 包装为 computeNodeDimensions / computeNodeSize API
+ * 单一职责：保留 computeNodeDimensions / computeNodeSize 兼容接口，
+ * 内部委托给 shape-geometry.ts 的统一 ShapeGeometry 模型
  *
- * 真相源：shape-geometry.ts
- * 本文件仅提供向后兼容 API，所有尺寸计算委托给 shapeGeometryRegistry
- *
- * 数据流:
- *   MermaidShapeType + label
- *     → estimateTextBBox(label) → TextBBox
- *     → shapeGeometryRegistry[shape].computeSize(bbox) → NodeSizeResult
+ * 新代码推荐直接使用 getShapeGeometry(shape).computeSize(estimateTextBBox(label))。
  */
 
 import type { MermaidShapeType } from '@mermaid2aichat/serializer';
 import {
-  getShapeGeometry,
   estimateTextBBox,
+  getShapeGeometry,
   type NodeSizeResult,
 } from './shape-geometry.js';
 
-// 重导出类型以保持外部导入路径不变
 export type { NodeSizeResult } from './shape-geometry.js';
-
-// ============================================================
-// 公共 API
-// ============================================================
 
 /**
  * 根据形状类型和标签文本计算节点完整尺寸（含 path 尺寸和 pad）
@@ -37,8 +27,9 @@ export function computeNodeDimensions(
   shape: MermaidShapeType,
   label: string,
 ): NodeSizeResult {
+  const geometry = getShapeGeometry(shape);
   const bbox = estimateTextBBox(label);
-  return getShapeGeometry(shape).computeSize(bbox);
+  return geometry.computeSize(bbox);
 }
 
 /**

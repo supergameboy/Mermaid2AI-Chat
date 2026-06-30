@@ -52,15 +52,6 @@ const IDENTIFICATION_OPTIONS: { value: ERIdentification; label: string }[] = [
   { value: 'non-identifying', label: '非标识关系 (.. 虚线)' },
 ];
 
-/** 安全读取 MermaidEdgeData 的扩展字段 */
-function readField<T>(data: MermaidEdge['data'], key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** 关系编辑面板组件 */
 export const RelationshipEditor = memo(function RelationshipEditor({
   relationshipEdge,
@@ -70,8 +61,8 @@ export const RelationshipEditor = memo(function RelationshipEditor({
   const cardinality = data.cardinality ?? { from: 'only-one' as ERCardinality, to: 'only-one' as ERCardinality };
   const fromCardinality = cardinality.from;
   const toCardinality = cardinality.to;
-  const identification = readField<ERIdentification>(data, 'erIdentification') ?? 'identifying';
-  const role = readField<string>(data, 'erRole') ?? '';
+  const identification = data.erIdentification ?? 'identifying';
+  const role = data.erRole ?? '';
 
   return (
     <div className="panel-content">

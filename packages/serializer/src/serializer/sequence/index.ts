@@ -5,7 +5,6 @@
  */
 
 export { serializeSequence } from './sequence-serializer.js';
-export type { SequenceBoxInfo } from './sequence-serializer.js';
 export { serializeParticipants } from './participant-serializer.js';
 export { serializeMessage, serializeActivate } from './message-serializer.js';
 export { serializeNotes } from './note-serializer.js';

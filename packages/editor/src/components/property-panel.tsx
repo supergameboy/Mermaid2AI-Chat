@@ -241,7 +241,7 @@ function NodePropertyEditor({
 
   // architecture: 根据节点类型使用专用面板
   if (diagramType === 'architecture' && onUpdateNodeFull && onDeleteNode) {
-    const isJunction = (node.data as Record<string, unknown>).archIsJunction === true;
+    const isJunction = node.data.archIsJunction === true;
     if (isJunction) {
       return (
         <div className="property-panel">
@@ -304,7 +304,7 @@ function NodePropertyEditor({
         {/* flowchart: 形状切换器（M1：使用 ShapeSwitcher 替代 inline select） */}
         {diagramType === 'flowchart' && (
           <ShapeSwitcher
-            currentShape={node.data.shape}
+            currentShape={node.data.shape ?? 'rect'}
             onChange={(shape) => onUpdate(node.id, { shape })}
           />
         )}
@@ -684,5 +684,5 @@ function MemberEditor({ members, onChange }: MemberEditorProps) {
 
 /** 判断节点是否为 subgraph 节点 */
 function isSubgraphNode(node: MermaidNode): boolean {
-  return (node.data as Record<string, unknown>).isSubgraph === true;
+  return node.data.isSubgraph === true;
 }

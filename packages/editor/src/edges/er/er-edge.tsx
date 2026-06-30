@@ -33,16 +33,6 @@ import type { MermaidEdgeData, ERCardinality, ERIdentification } from '@mermaid2
 // 辅助函数
 // ============================================================
 
-/** 安全读取 MermaidEdgeData 的扩展字段 */
-function readField<T>(data: MermaidEdgeData | undefined, key: string): T | undefined {
-  if (!data) return undefined;
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** 映射 ER 基数到标记符号
  *
  * 注意：MD_PARENT 使用 'u' 符号（仅 source 端有效，对齐 jison u(?=[\.\-\|]) 语法）
@@ -90,8 +80,8 @@ export const ErEdgeComponent = memo(function ErEdgeComponent({
 }: EdgeProps) {
   const edgeData = data as MermaidEdgeData | undefined;
   const cardinality = edgeData?.cardinality;
-  const identification = readField<ERIdentification>(edgeData, 'erIdentification');
-  const roleLabel = readField<string>(edgeData, 'erRole') ?? edgeData?.label;
+  const identification = edgeData?.erIdentification;
+  const roleLabel = edgeData?.erRole ?? edgeData?.label;
 
   const identStyle = getIdentificationStyle(identification);
   const stroke = selected ? '#1890ff' : '#333';

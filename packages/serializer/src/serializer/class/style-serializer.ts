@@ -14,23 +14,7 @@
  *   MermaidNode.data.styles → style 语句（内联样式）
  */
 
-import type { MermaidNode, GraphMetadata, MermaidNodeData } from '../../types.js';
-
-// ============================================================
-// 类型
-// ============================================================
-
-/**
- * Class 样式类（classDef 定义的样式类）
- *
- * 注意: M0 types.ts 未定义此类型，class 专用，
- * 通过 GraphMetadata 的索引签名 `[key: string]: unknown` 承载
- */
-interface StyleClass {
-  id: string;
-  styles: string[];
-  textStyles: string[];
-}
+import type { MermaidNode, GraphMetadata } from '../../types.js';
 
 // ============================================================
 // 公共 API
@@ -45,7 +29,7 @@ interface StyleClass {
  * @returns classDef 代码行数组（如 `classDef red fill:#f00`）
  */
 export function serializeClassDefs(metadata: GraphMetadata | undefined): string[] {
-  const classes = readField<StyleClass[]>(metadata, 'classStyleClasses');
+  const classes = metadata?.classStyleClasses;
   if (!classes || classes.length === 0) {
     return [];
   }
@@ -110,7 +94,7 @@ export function serializeNodeStyles(nodes: MermaidNode[]): string[] {
       continue;
     }
 
-    const styles = readField<string[]>(node.data, 'styles');
+    const styles = node.data.styles;
     if (!styles || styles.length === 0) {
       continue;
     }
@@ -119,23 +103,4 @@ export function serializeNodeStyles(nodes: MermaidNode[]): string[] {
   }
 
   return lines;
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取扩展字段（支持 GraphMetadata 和 MermaidNodeData） */
-function readField<T>(
-  data: Record<string, unknown> | undefined,
-  key: string,
-): T | undefined {
-  if (!data) {
-    return undefined;
-  }
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

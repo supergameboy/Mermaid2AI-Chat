@@ -7,18 +7,34 @@
  *   parseMermaid(code, options) → 检测/指定 diagramType → 各类型专用解析器 → ParseResult
  *   解析结果的 canvas.rawCode 保留原始代码（用于增量序列化保持格式）
  *
+ * flowchart 新路径（Stage 6 切换）:
+ *   code → recognize(code, 'flowchart') → FlowchartRecognizedBlock[]
+ *       → converterRegistry.parseBlocks(blocks, 'flowchart') → BlockConvertResult
+ *       → 补充 frontmatter title（jison parser 不识别 frontmatter）→ ParseResult
+ *
+ * 其他 diagramType 暂仍走专用 parser 老路径（决策7，后续 Stage 接入）。
+ *
  * 注意: 本文件依赖 jison 生成的 ESM 解析器（由 compile-jison.mts 后处理），
  * 通过静态 import 加载，浏览器兼容。detectDiagramType 位于 detector/index.ts。
  */
 
 import type {
   DiagramType,
+  GraphCanvasState,
+  GraphMetadata,
   ParseError,
   ParseResult,
 } from './types.js';
 import { detectDiagramType } from './detector/index.js';
 import { isGraphCanvasState } from './types.js';
-import { parseFlowchartCode } from './parser/flowchart/flowchart-parser.js';
+import { recognize } from './recognizer/index.js';
+import { converterRegistry } from './converter/registry.js';
+import {
+  extractJisonLine,
+  extractJisonColumn,
+  extractJisonMessage,
+} from './parser/jison-error.js';
+import { extractFrontmatterTitle } from './detector/preprocessor.js';
 import { parseSequence } from './parser/sequence/sequence-parser.js';
 import { parseClass } from './parser/class/class-parser.js';
 import { parseER } from './parser/er/er-parser.js';
@@ -98,9 +114,52 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
 
   let result: ParseResult;
   switch (diagramType) {
-    case 'flowchart':
-      result = parseFlowchartCode(code);
+    case 'flowchart': {
+      // Stage 6 新路径：recognize → converterRegistry.parseBlocks → ParseResult
+      // jison 语法错误（recognizer 不 catch，throw 到此）转换为 ParseFailureResult；
+      // 块转换错误（converter 收集）作为非致命错误保留在 ParseSuccessResult.errors。
+      try {
+        const blocks = recognize(code, 'flowchart');
+        const convertResult = converterRegistry.parseBlocks(blocks, 'flowchart');
+        // frontmatter title 处理：jison parser 不识别 frontmatter（preprocessCode 剥离），
+        // 在 dispatch 层补充到 metadata.title（对齐老 parseFlowchartCode 的 extractFrontmatterTitle 调用）
+        const frontmatterTitle = extractFrontmatterTitle(code);
+        let canvas = convertResult.canvas as GraphCanvasState;
+        if (frontmatterTitle !== undefined) {
+          const metadata: GraphMetadata = canvas.metadata
+            ? { ...canvas.metadata, title: frontmatterTitle }
+            : { title: frontmatterTitle };
+          canvas = { ...canvas, metadata };
+        }
+        result = {
+          success: true,
+          canvas,
+          errors: convertResult.errors.map((err): ParseError => ({
+            line: err.block.sourceLine ?? 0,
+            column: 0,
+            message: err.message,
+            severity: 'error',
+            context: err.block.rawText,
+          })),
+        };
+      } catch (err) {
+        // jison 语法错误：转换为 ParseFailureResult
+        const line = extractJisonLine(err);
+        const error: ParseError = {
+          line,
+          column: extractJisonColumn(err),
+          message: extractJisonMessage(err),
+          severity: 'error',
+          context: code.split('\n')[line - 1],
+        };
+        result = {
+          success: false,
+          canvas: { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' },
+          errors: [error],
+        };
+      }
       break;
+    }
     case 'sequenceDiagram':
       result = parseSequence(code);
       break;

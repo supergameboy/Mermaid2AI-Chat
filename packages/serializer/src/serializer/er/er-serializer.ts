@@ -65,7 +65,7 @@ export function serializeER(canvas: CanvasState): SerializeResult {
 
   // 2. 方向（优先使用 metadata.direction，其次 graphCanvas.direction）
   const metadata = graphCanvas.metadata;
-  const direction = readField<string>(metadata, 'direction')
+  const direction = metadata?.direction
     ?? (typeof graphCanvas.direction === 'string' ? graphCanvas.direction : undefined);
   if (direction) {
     lines.push(`direction ${direction}`);
@@ -255,7 +255,7 @@ function serializeNodeStyles(nodes: MermaidNode[]): string[] {
       continue;
     }
 
-    const styles = readField<string[]>(node.data, 'styles');
+    const styles = node.data.styles;
     if (!styles || styles.length === 0) {
       continue;
     }
@@ -264,27 +264,4 @@ function serializeNodeStyles(nodes: MermaidNode[]): string[] {
   }
 
   return lines;
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/**
- * 安全读取扩展字段
- *
- * 支持 GraphMetadata 和 MermaidNodeData（两者均有 `[key: string]: unknown` 索引签名）
- */
-function readField<T>(
-  data: Record<string, unknown> | undefined,
-  key: string,
-): T | undefined {
-  if (!data) {
-    return undefined;
-  }
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

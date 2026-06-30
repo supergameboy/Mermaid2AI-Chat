@@ -5,7 +5,7 @@
  */
 
 export { ClassBoxComponent } from './class-box.js';
-export type { ClassBoxFlowNode, ClassStereotype } from './class-box.js';
+export type { ClassBoxFlowNode } from './class-box.js';
 export { NoteNodeComponent } from './note-node.js';
 export type { NoteFlowNode } from './note-node.js';
 export { NamespaceNodeComponent } from './namespace-node.js';

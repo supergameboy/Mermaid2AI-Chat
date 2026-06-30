@@ -14,14 +14,15 @@
 
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import type { MermaidNodeData, StateNotePosition } from '@mermaid2aichat/serializer';
+import type { StateNotePosition } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type StateNoteFlowNode = Node<MermaidNodeData, 'state-note'>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type StateNoteFlowNode = Node<ReactFlowNodeData, 'state-note'>;
 
 // ============================================================
 // 常量
@@ -32,19 +33,6 @@ const NOTE_BG = '#fffce8';
 const NOTE_BORDER = '#d4b106';
 
 // ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
-// ============================================================
 // 节点组件
 // ============================================================
 
@@ -53,7 +41,7 @@ export const StateNoteComponent = memo(function StateNoteComponent({
   data,
   selected,
 }: NodeProps<StateNoteFlowNode>) {
-  const notePosition = readField<StateNotePosition>(data, 'notePosition');
+  const notePosition = data.notePosition;
 
   const borderColor = selected ? '#1890ff' : NOTE_BORDER;
   const borderWidth = selected ? '2px' : '1px';

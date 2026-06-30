@@ -21,8 +21,14 @@ import type { MermaidNodeData } from '@mermaid2aichat/serializer';
 // 类型
 // ============================================================
 
-/** subgraph 节点数据（扩展 MermaidNodeData） */
-export interface SubgraphNodeData extends MermaidNodeData {
+/**
+ * subgraph 节点数据（扩展 MermaidNodeData）
+ *
+ * 类型形式选择：必须使用 `type` 别名（与 MermaidNodeData 保持一致），不可改回
+ * `interface extends MermaidNodeData`。原因：interface 不享有隐式索引签名推导，
+ * 会破坏 React Flow `Node<T extends Record<string, unknown>>` 约束。
+ */
+export type SubgraphNodeData = MermaidNodeData & {
   /** subgraph 标记 */
   isSubgraph: true;
   /** 子节点 ID 列表 */
@@ -31,7 +37,7 @@ export interface SubgraphNodeData extends MermaidNodeData {
   dir?: string;
   /** 是否为用户显式声明的方向 */
   hasExplicitDir?: boolean;
-}
+};
 
 /** React Flow 节点类型 */
 export type SubgraphFlowNode = Node<SubgraphNodeData, 'subgraph'>;
@@ -66,7 +72,7 @@ export const SubgraphNodeComponent = memo(function SubgraphNodeComponent({
 }: NodeProps<SubgraphFlowNode>) {
   const borderColor = selected ? SELECTED_BORDER_COLOR : DEFAULT_BORDER_COLOR;
   const label = data.label || '';
-  const dir = readField<string>(data, 'dir');
+  const dir = data.dir;
 
   // 方向标签
   const dirLabel = dir ? ` [${dir}]` : '';
@@ -124,16 +130,3 @@ export const SubgraphNodeComponent = memo(function SubgraphNodeComponent({
 });
 
 SubgraphNodeComponent.displayName = 'SubgraphNode';
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}

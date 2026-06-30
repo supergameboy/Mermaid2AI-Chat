@@ -2,24 +2,19 @@
  * list_views 工具 — 列出当前所有视图（标签页）
  *
  * 包括 AI 输出历史和用户手动创建的视图
+ *
+ * 改造后职责：解析参数 + 构造 ListViewsOperation 委托 MessageBus + 格式化返回
+ * 业务逻辑（读取 Store + 格式化标题）由 ListViewsHandler 完成
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { ViewSummary } from '@mermaid2aichat/serializer';
-import type { WorkspaceRegistry } from '../workspace-registry.js';
+import type { MessageBus } from '../bus/index.js';
+import type { ListViewsResult } from '../bus/index.js';
 import { resolveWorkspaceRoot, type RequestInfoLike } from './workspace-root.js';
-
-/** 格式化视图标题（无标题时生成默认标题，与 TabBar 保持一致） */
-function formatViewTitle(view: ViewSummary): string {
-  if (view.title) return view.title;
-  const date = new Date(view.createdAt);
-  const timeStr = `${date.getMonth() + 1}-${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
-  return view.source === 'ai' ? `AI输出 ${timeStr}` : `新建视图 ${timeStr}`;
-}
 
 export function registerListViewsTool(
   server: McpServer,
-  registry: WorkspaceRegistry
+  messageBus: MessageBus
 ): void {
   server.tool(
     'list_views',
@@ -35,30 +30,30 @@ export function registerListViewsTool(
         extra.requestInfo as RequestInfoLike | undefined
       );
 
-      const { store } = await registry.getOrCreate(workspaceRoot);
-      const storeState = store.getState();
+      // 构造 Operation 委托 MessageBus 处理（业务逻辑由 ListViewsHandler 完成）
+      const result = await messageBus.dispatch({
+        type: 'list_views',
+        workspaceRoot,
+      });
 
-      const views = storeState.getViews();
-      const activeViewId = storeState.getActiveViewId();
+      if (!result.success) {
+        return {
+          content: [{
+            type: 'text' as const,
+            text: JSON.stringify({
+              success: false,
+              message: result.error,
+            }),
+          }],
+        };
+      }
 
+      // Handler 返回的 ListViewsResult 已是完整的响应结构，直接透传
+      const data = result.data as ListViewsResult;
       return {
         content: [{
           type: 'text' as const,
-          text: JSON.stringify({
-            views: views.map((v) => ({
-              id: v.id,
-              title: v.title,
-              displayTitle: formatViewTitle(v),
-              diagramType: v.diagramType,
-              createdAt: v.createdAt,
-              updatedAt: v.updatedAt,
-              sessionId: v.sessionId,
-              source: v.source,
-              isActive: v.id === activeViewId,
-            })),
-            activeViewId,
-            totalCount: views.length,
-          }),
+          text: JSON.stringify(data),
         }],
       };
     }

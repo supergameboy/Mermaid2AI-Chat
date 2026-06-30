@@ -5,8 +5,13 @@
  *
  * 数据流设计（单向，无循环）：
  * - 服务端同步：syncCanvas → useEffect → 内部 state（nodes/edges/metadata）
- * - 本地操作：内部 state → onCanvasUpdate(CanvasState) → 外部发送到服务端
- *   时序图需要保留 metadata（blocks/notes/boxes），使用 onCanvasUpdate 而非 onCanvasEdit
+ * - 本地操作：内部 state → CanvasEmitter.emitCanvasChange(canvas)
+ *   → CodeConverter.canvasToCode 生成 mermaid → onCanvasChange(payload) → 外部发送到服务端
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   - 删除直接调用 serializeMermaid/parseMermaid，改用 CodeConverter + CanvasEmitter
+ *   - 删除 mermaidCode useMemo（由 emitCanvasChange 返回值更新 state）
+ *   - 删除 onCanvasUpdate 出口，统一走 onCanvasChange（携带 fullState + mermaid）
  *
  * 渲染层次（从底到顶）：
  *   1. Box 分组框（背景层）
@@ -19,8 +24,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  serializeMermaid,
-  parseMermaid,
   isGraphCanvasState,
   type CanvasState,
   type GraphCanvasState,
@@ -35,6 +38,7 @@ import {
   type FlowchartDirection,
 } from '@mermaid2aichat/serializer';
 import type { CanvasProps } from '../types.js';
+import { createCodeConverter, createCanvasEmitter, type CodeConverter, type CanvasEmitter } from '../services/index.js';
 import { Toolbar } from '../components/toolbar.js';
 import { NodeLibrary } from '../components/node-library.js';
 import { ConsumedBadge } from '../components/consumed-badge.js';
@@ -78,12 +82,14 @@ import '../styles.css';
 // 类型定义
 // ============================================================
 
-/** SequenceCanvas Props — 继承 CanvasProps，syncCanvas 为时序图专用 */
+/** SequenceCanvas Props — 继承 CanvasProps，syncCanvas 为时序图专用
+ *
+ * Stage 7 修订：删除 onCanvasUpdate 字段，统一走 CanvasProps.onCanvasChange。
+ * 时序图的 fullState（携带 metadata）通过 payload.fullState 传出。
+ */
 export interface SequenceCanvasProps extends CanvasProps {
   /** syncCanvas 是 GraphCanvasState 且 diagramType='sequenceDiagram' */
   syncCanvas: GraphCanvasState;
-  /** 时序图必须使用 onCanvasUpdate（传递完整 CanvasState 含 metadata） */
-  onCanvasUpdate: (canvas: CanvasState) => void;
 }
 
 /** 选中项类型 */
@@ -120,15 +126,15 @@ function generateMessageId(): string {
 /** 从 metadata 安全读取 SequenceBoxInfo[] */
 function readSequenceBoxes(metadata: GraphMetadata | undefined): SequenceBoxInfo[] {
   if (!metadata) return [];
-  const v = (metadata as Record<string, unknown>)['sequenceBoxes'];
+  const v = metadata.sequenceBoxes;
   if (!Array.isArray(v)) return [];
-  return v as SequenceBoxInfo[];
+  return v;
 }
 
 /** 从 metadata 安全读取 createdActors */
 function readCreatedActors(metadata: GraphMetadata | undefined): Record<string, number> {
   if (!metadata) return {};
-  const v = (metadata as Record<string, unknown>)['createdActors'];
+  const v = metadata.createdActors;
   if (typeof v !== 'object' || v === null) return {};
   return v as Record<string, number>;
 }
@@ -136,7 +142,7 @@ function readCreatedActors(metadata: GraphMetadata | undefined): Record<string, 
 /** 从 metadata 安全读取 destroyedActors */
 function readDestroyedActors(metadata: GraphMetadata | undefined): Record<string, number> {
   if (!metadata) return {};
-  const v = (metadata as Record<string, unknown>)['destroyedActors'];
+  const v = metadata.destroyedActors;
   if (typeof v !== 'object' || v === null) return {};
   return v as Record<string, number>;
 }
@@ -217,7 +223,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     canvasSource,
     lastConsumedAt,
     connectionStatus,
-    onCanvasUpdate,
+    onCanvasChange,
     onResetConsumed,
     onDiagramTypeChange,
   } = props;
@@ -246,6 +252,34 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   metadataRef.current = metadata;
 
   // ============================================================
+  // Stage 7：CodeConverter + CanvasEmitter 服务实例
+  // ============================================================
+  // CodeConverter：封装 parseMermaid + serializeMermaid，管理 rawCode/previousCanvas 缓存
+  // CanvasEmitter：统一画布变更出口，内部调用 canvasToCode 生成 mermaid
+  // 实例生命周期与 SequenceCanvas 一致（useRef 持有，组件卸载时自动 GC）
+  const codeConverterRef = useRef<CodeConverter | null>(null);
+  if (codeConverterRef.current === null) {
+    codeConverterRef.current = createCodeConverter();
+  }
+  const codeConverter = codeConverterRef.current;
+
+  // onCanvasChange 可能随 App.tsx 重渲染而变化，用 ref 持有最新回调避免闭包过期
+  const onCanvasChangeRef = useRef(onCanvasChange);
+  onCanvasChangeRef.current = onCanvasChange;
+
+  const canvasEmitterRef = useRef<CanvasEmitter | null>(null);
+  if (canvasEmitterRef.current === null) {
+    canvasEmitterRef.current = createCanvasEmitter(
+      (payload) => onCanvasChangeRef.current(payload),
+      codeConverter,
+    );
+  }
+  const canvasEmitter = canvasEmitterRef.current;
+
+  /** mermaidCode state — 由 emitCanvasChange 返回值更新（非 ref，触发重渲染） */
+  const [mermaidCode, setMermaidCode] = useState<string>('');
+
+  // ============================================================
   // 同步外部状态
   // ============================================================
 
@@ -268,7 +302,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const participants: SequenceParticipantInfo[] = useMemo(() => {
     return metadata?.participants ?? nodes.map((n) => ({
       id: n.id,
-      label: n.data.label,
+      label: n.data.label ?? n.id,
       participantType: (n.data.participantType ?? 'participant') as 'participant' | 'actor',
     }));
   }, [metadata, nodes]);
@@ -323,23 +357,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }, [lastMessageY]);
 
   // ============================================================
-  // 序列化
-  // ============================================================
-
-  const mermaidCode = useMemo(() => {
-    const canvas: GraphCanvasState = {
-      diagramType: 'sequenceDiagram',
-      nodes,
-      edges,
-      metadata,
-    };
-    // M0: 统一使用 serializeMermaid
-    const result = serializeMermaid(canvas);
-    return result.mermaid;
-  }, [nodes, edges, metadata]);
-
-  // ============================================================
-  // 通知外部更新
+  // 通知外部更新（Stage 7：统一走 CanvasEmitter）
   // ============================================================
 
   const notifyUpdate = useCallback(() => {
@@ -349,16 +367,19 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
       edges: edgesRef.current,
       metadata: metadataRef.current,
     };
-    onCanvasUpdate(canvas);
-  }, [onCanvasUpdate]);
+    // emitCanvasChange 内部调用 canvasToCode 生成 mermaid + 组装 payload + 调用 onCanvasChange
+    // 返回值 mermaid 用于更新本地 mermaidCode state（喂 CodeEditor）
+    const newMermaid = canvasEmitter.emitCanvasChange(canvas);
+    setMermaidCode(newMermaid);
+  }, [canvasEmitter]);
 
   // ============================================================
   // 代码编辑
   // ============================================================
 
   const handleCodeChange = useCallback((code: string) => {
-    // M0: 统一使用 parseMermaid（自动检测图类型，支持空代码）
-    const result = parseMermaid(code);
+    // Stage 7：使用 CodeConverter.codeToCanvas（封装 parseMermaid + 缓存 rawCode）
+    const result = codeConverter.codeToCanvas(code);
     if (!result.success) {
       setCodeError(result.errors.map((e) => e.message).join('; '));
       return;
@@ -366,9 +387,11 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
 
     const newCanvas = result.canvas;
     if (newCanvas.diagramType !== 'sequenceDiagram') {
-      // 图类型变更：交给 onCanvasUpdate 处理
-      onCanvasUpdate(newCanvas);
+      // 图类型变更：通过 emitCanvasChange 通知外部（payload.fullState 携带新 canvas）
+      // 外部（App.tsx）从 payload 获取新 canvas，切换画布类型
       setCodeError(null);
+      const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
+      setMermaidCode(newMermaid);
       return;
     }
 
@@ -382,10 +405,10 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     setMetadata(newCanvas.metadata);
     setCodeError(null);
     setSelection(null);
-    setTimeout(() => {
-      onCanvasUpdate(newCanvas);
-    }, 0);
-  }, [onCanvasUpdate]);
+    // Stage 7：同步调用 emitCanvasChange（无 setTimeout）
+    const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
+    setMermaidCode(newMermaid);
+  }, [codeConverter, canvasEmitter]);
 
   // ============================================================
   // 选中和编辑
@@ -558,7 +581,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     setMetadata((prev) => {
       const newParticipant: SequenceParticipantInfo = {
         id: newId,
-        label: newNode.data.label,
+        label: newNode.data.label ?? newNode.id,
         participantType: isActor ? 'actor' : 'participant',
       };
       return {
@@ -916,7 +939,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
               }}
             >
               <InlineEditor
-                value={editingParticipant.data.label}
+                value={editingParticipant.data.label ?? editingParticipant.id}
                 onConfirm={(value) => confirmParticipantEdit(editingParticipant.id, value)}
                 onCancel={() => setEditingParticipantId(null)}
               />

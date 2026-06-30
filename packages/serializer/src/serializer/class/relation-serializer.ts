@@ -104,8 +104,8 @@ export function serializeRelation(edge: MermaidEdge): string {
   // 生成箭头语法
   const arrow = buildArrowSyntax(relationType, lineType, startType, endType);
 
-  // 基数（classCardinality 通过索引签名承载，避免与 ER 的 cardinality 冲突）
-  const cardinality = readClassCardinality(data);
+  // 基数（classCardinality 是 MermaidEdgeData 的显式字段，与 ER 的 cardinality 区分）
+  const cardinality = data.classCardinality;
   const fromPart = cardinality && cardinality.from ? `"${cardinality.from}" ` : '';
   const toPart = cardinality && cardinality.to ? ` "${cardinality.to}"` : '';
 
@@ -146,27 +146,4 @@ function buildArrowSyntax(
   const sourceSymbol = RELATION_SOURCE_SYMBOL[relationType];
   const targetSymbol = RELATION_TARGET_SYMBOL[relationType];
   return `${sourceSymbol}${lineSymbol}${targetSymbol}`;
-}
-
-/**
- * 读取 classCardinality 扩展字段
- *
- * class 关系的基数通过 MermaidEdgeData 的索引签名承载，
- * 避免与 ER 的 cardinality（{ from: ERCardinality; to: ERCardinality }）冲突
- */
-function readClassCardinality(
-  data: MermaidEdgeData,
-): { from: string; to: string } | undefined {
-  const value = (data as Record<string, unknown>)['classCardinality'];
-  if (typeof value !== 'object' || value === null) {
-    return undefined;
-  }
-  const { from, to } = value as { from: unknown; to: unknown };
-  if (typeof from !== 'string' && typeof to !== 'string') {
-    return undefined;
-  }
-  return {
-    from: typeof from === 'string' ? from : '',
-    to: typeof to === 'string' ? to : '',
-  };
 }

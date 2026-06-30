@@ -1,7 +1,7 @@
 /**
  * 消费状态机测试 — 100% 分支覆盖
  *
- * 覆盖 4 个事件 × 多种初始状态组合
+ * 覆盖 3 个事件 × 多种初始状态组合
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { consumedReducer, type ConsumedEvent } from './consumed-state-machine.js';
@@ -114,34 +114,6 @@ describe('consumedReducer', () => {
     });
   });
 
-  // === CREATE_VIEW 事件（关键修复点）===
-  describe('CREATE_VIEW 事件', () => {
-    it('should mark as consumed when AI creates view', () => {
-      const result = consumedReducer(states.fresh, { type: 'CREATE_VIEW' });
-      expect(result.consumed).toBe(true);
-    });
-
-    it('should set canvasSource to ai', () => {
-      const result = consumedReducer(states.fresh, { type: 'CREATE_VIEW' });
-      expect(result.canvasSource).toBe('ai');
-    });
-
-    it('should override user canvasSource with ai', () => {
-      const result = consumedReducer(states.consumedByUser, { type: 'CREATE_VIEW' });
-      expect(result.canvasSource).toBe('ai');
-    });
-
-    it('should update lastConsumedAt to current time', () => {
-      const result = consumedReducer(states.fresh, { type: 'CREATE_VIEW' });
-      expect(result.lastConsumedAt).toBe(fixedNow);
-    });
-
-    it('should override existing lastConsumedAt', () => {
-      const result = consumedReducer(states.consumedByAi, { type: 'CREATE_VIEW' });
-      expect(result.lastConsumedAt).toBe(fixedNow);
-    });
-  });
-
   // === 状态不变性 ===
   describe('状态不变性', () => {
     it('should not mutate original state', () => {
@@ -181,25 +153,6 @@ describe('consumedReducer', () => {
       expect(state.consumed).toBe(false);
       expect(state.canvasSource).toBe('user'); // RESET 不改变 canvasSource
     });
-
-    it('should handle AI create_view lifecycle: fresh → CREATE_VIEW → CANVAS_EDIT → CREATE_VIEW', () => {
-      let state = states.fresh;
-
-      // AI 创建视图
-      state = consumedReducer(state, { type: 'CREATE_VIEW' });
-      expect(state.consumed).toBe(true);
-      expect(state.canvasSource).toBe('ai');
-
-      // 用户编辑
-      state = consumedReducer(state, { type: 'CANVAS_EDIT' });
-      expect(state.consumed).toBe(false);
-      expect(state.canvasSource).toBe('user');
-
-      // AI 再次创建视图
-      state = consumedReducer(state, { type: 'CREATE_VIEW' });
-      expect(state.consumed).toBe(true);
-      expect(state.canvasSource).toBe('ai');
-    });
   });
 
   // === 所有事件类型覆盖（确保 switch 全分支）===
@@ -208,7 +161,6 @@ describe('consumedReducer', () => {
       { type: 'CONSUME' },
       { type: 'RESET' },
       { type: 'CANVAS_EDIT' },
-      { type: 'CREATE_VIEW' },
     ];
 
     for (const event of allEvents) {

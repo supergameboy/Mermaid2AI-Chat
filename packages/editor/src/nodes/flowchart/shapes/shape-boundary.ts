@@ -16,7 +16,7 @@
 
 import type { InternalNode } from '@xyflow/react';
 import { Position } from '@xyflow/react';
-import type { MermaidShapeType } from '@mermaid2aichat/serializer';
+import type { MermaidShapeType, MermaidNode } from '@mermaid2aichat/serializer';
 import { getShapeGeometry, intersectShapeRay } from './shape-geometry.js';
 import type { Point } from './shape-geometry.js';
 
@@ -89,7 +89,7 @@ export function getNodeCenter(node: InternalNode): { x: number; y: number } {
  * 以及该边界对应的 Position（用于 Bezier/SmoothStep 控制方向）。
  */
 export function getBoundaryConnectionPoint(
-  node: InternalNode,
+  node: InternalNode<MermaidNode>,
   towards: Point,
 ): { x: number; y: number; position: Position } {
   const center = getNodeCenter(node);
@@ -103,8 +103,7 @@ export function getBoundaryConnectionPoint(
     return { x: center.x, y: center.y + height / 2, position: Position.Bottom };
   }
 
-  const data = (node.data ?? {}) as Record<string, unknown>;
-  const shape = (data.shape as MermaidShapeType | undefined) ?? 'rect';
+  const shape = node.data.shape ?? 'rect';
 
   const hit = intersectShapeRay(shape, width, height, center, towards);
 

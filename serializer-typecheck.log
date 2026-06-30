@@ -1,0 +1,218 @@
+
+> @mermaid2aichat/serializer@1.0.0 typecheck C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer
+> tsc --noEmit
+
+src/parser/class/class-parser.ts(253,9): error TS2322: Type '{ accDescription?: string | undefined; accTitle?: string | undefined; direction?: string | undefined; classStyleClasses?: StyleClass[] | undefined; classNotes?: ClassNoteInfo[] | undefined; namespaces?: ClassNamespaceInfo[] | undefined; }' is not assignable to type 'GraphMetadata'.
+  Types of property 'direction' are incompatible.
+    Type 'string | undefined' is not assignable to type 'FlowchartDirection | undefined'.
+      Type 'string' is not assignable to type 'FlowchartDirection | undefined'.
+src/parser/er/er-parser.ts(168,7): error TS2353: Object literal may only specify known properties, and 'colorIndex' does not exist in type 'MermaidNodeData'.
+src/parser/er/er-parser.ts(197,9): error TS2322: Type '{ accDescription?: string | undefined; accTitle?: string | undefined; direction?: string | undefined; erClasses?: ErClassInfo[] | undefined; erSubgraphs?: ErSubGraphInfo[] | undefined; }' is not assignable to type 'GraphMetadata'.
+  Types of property 'direction' are incompatible.
+    Type 'string | undefined' is not assignable to type 'FlowchartDirection | undefined'.
+      Type 'string' is not assignable to type 'FlowchartDirection | undefined'.
+src/parser/flowchart/flowchart-parser.ts(589,9): error TS2322: Type '{ flowDefaultStyle?: string[] | undefined; flowDefaultInterpolate?: string | undefined; title?: string | undefined; accDescription?: string | undefined; accTitle?: string | undefined; flowTooltips?: { ...; } | undefined; flowClickEvents?: FlowClickEvent[] | undefined; flowSubgraphs?: FlowSubGraph[] | undefined; flow...' is not assignable to type 'GraphMetadata'.
+  Types of property 'flowTooltips' are incompatible.
+    Type '{ [k: string]: string; } | undefined' is not assignable to type 'Map<string, string> | undefined'.
+      Type '{ [k: string]: string; }' is missing the following properties from type 'Map<string, string>': clear, delete, forEach, get, and 8 more.
+src/parser/flowchart/flowchart-parser.ts(804,10): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/parser/flowchart/flowchart-parser.ts(857,20): error TS2352: Conversion of type 'MermaidEdgeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/parser/flowchart/flowchart-parser.ts(864,43): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/parser/flowchart/flowchart-parser.ts(866,26): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/parser/flowchart/flowchart-parser.ts(881,31): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/parser/flowchart/flowchart-parser.ts(883,14): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/parser/sequence/sequence-parser.ts(118,7): error TS2353: Object literal may only specify known properties, and 'sequenceActorType' does not exist in type 'MermaidNodeData'.
+src/parser/sequence/sequence-parser.ts(317,5): error TS2353: Object literal may only specify known properties, and 'sequenceBoxes' does not exist in type 'GraphMetadata'.
+src/serializer/class/class-node-serializer.ts(179,18): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/class/relation-serializer.ts(160,18): error TS2352: Conversion of type 'MermaidEdgeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/class/style-serializer.ts(48,43): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/class/style-serializer.ts(113,40): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/er/entity-serializer.ts(106,18): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/er/er-serializer.ts(68,39): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/er/er-serializer.ts(258,40): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/click-serializer.ts(49,51): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/flowchart/click-serializer.ts(50,54): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/flowchart/click-serializer.ts(68,40): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/click-serializer.ts(69,42): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/click-serializer.ts(70,43): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/edge-serializer.ts(115,18): error TS2352: Conversion of type 'MermaidEdgeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/flowchart-serializer.ts(74,35): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/flowchart/flowchart-serializer.ts(101,43): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(152,43): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(153,42): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(210,42): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/incremental-serializer.ts(230,48): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(336,47): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(337,44): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(375,42): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(401,42): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/incremental-serializer.ts(495,45): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(496,42): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(499,49): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(500,46): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/incremental-serializer.ts(511,45): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/incremental-serializer.ts(512,42): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/incremental-serializer.ts(515,48): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/incremental-serializer.ts(516,45): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/style-serializer.ts(29,49): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/flowchart/style-serializer.ts(52,44): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/style-serializer.ts(57,43): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/style-serializer.ts(77,40): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/style-serializer.ts(107,48): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/flowchart/style-serializer.ts(108,44): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/flowchart/style-serializer.ts(120,40): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/style-serializer.ts(121,43): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/style-serializer.ts(122,40): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/flowchart/subgraph-serializer.ts(71,43): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/subgraph-serializer.ts(99,42): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/subgraph-serializer.ts(104,33): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/subgraph-serializer.ts(105,45): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/flowchart/vertex-serializer.ts(258,18): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/sequence/message-serializer.ts(67,37): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/sequence/message-serializer.ts(68,39): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/sequence/participant-serializer.ts(82,37): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+src/serializer/sequence/sequence-serializer.ts(104,39): error TS2345: Argument of type 'GraphMetadata | undefined' is not assignable to parameter of type 'Record<string, unknown> | undefined'.
+  Type 'GraphMetadata' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'GraphMetadata'.
+src/serializer/sequence/sequence-serializer.ts(152,34): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/sequence/sequence-serializer.ts(153,34): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/sequence/sequence-serializer.ts(261,33): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+test/flowchart/flowchart-behavior.test.ts(92,27): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(99,27): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(208,51): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(235,18): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(251,28): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(296,21): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(415,44): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-behavior.test.ts(416,39): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(234,55): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(235,57): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(287,21): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(288,32): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(326,21): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(342,21): error TS2352: Conversion of type 'MermaidEdgeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(369,21): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(374,20): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(394,20): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(448,23): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(531,51): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/flowchart-round-trip-fix.test.ts(550,22): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/incremental-serializer.test.ts(152,8): error TS2352: Conversion of type 'MermaidNodeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/incremental-serializer.test.ts(690,6): error TS2352: Conversion of type 'MermaidEdgeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+test/flowchart/incremental-serializer.test.ts(715,20): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/incremental-serializer.test.ts(716,20): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/incremental-serializer.test.ts(729,19): error TS2352: Conversion of type 'MermaidEdgeData' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+test/flowchart/incremental-serializer.test.ts(743,19): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/flowchart/incremental-serializer.test.ts(754,19): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+test/sequence/sequence-serializer.test.ts(43,7): error TS2353: Object literal may only specify known properties, and 'sequenceActorType' does not exist in type 'MermaidNodeData'.
+test/state/state-behavior.test.ts(412,21): error TS2352: Conversion of type 'MermaidNodeData | undefined' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'MermaidNodeData' is not comparable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'MermaidNodeData'.
+C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @mermaid2aichat/serializer@1.0.0 typecheck: `tsc --noEmit`
+Exit status 2

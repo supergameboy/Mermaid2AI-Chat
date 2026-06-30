@@ -393,228 +393,55 @@
       "id": "483fcfe0-6bae-4615-abb8-85d4248483fd",
       "title": null,
       "createdAt": 1782611732462,
-      "updatedAt": 1782613144492,
+      "updatedAt": 1782826718826,
       "sessionId": null,
       "source": "user",
-      "diagramType": "flowchart",
+      "diagramType": "sequenceDiagram",
       "canvas": {
-        "diagramType": "flowchart",
+        "diagramType": "sequenceDiagram",
         "nodes": [
           {
-            "id": "node_1782611749369_0",
-            "type": "default",
+            "id": "seq_part_1782826718441_0",
+            "type": "sequence-participant",
             "position": {
-              "x": 64,
-              "y": 20
+              "x": 0,
+              "y": 0
             },
             "data": {
-              "label": "新节点",
-              "shape": "rect"
-            },
-            "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            },
-            "selected": false
-          },
-          {
-            "id": "node_1782611753730_1",
-            "type": "default",
-            "position": {
-              "x": 64,
-              "y": 152
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "rounded"
-            },
-            "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
+              "label": "参与者1",
+              "shape": "seq-participant",
+              "participantType": "participant"
             }
           },
           {
-            "id": "node_1782611758649_2",
-            "type": "default",
+            "id": "seq_part_1782826718823_1",
+            "type": "sequence-participant",
             "position": {
-              "x": 56,
-              "y": 284
+              "x": 0,
+              "y": 0
             },
             "data": {
-              "label": "新节点",
-              "shape": "diamond"
-            },
-            "width": 108,
-            "height": 108,
-            "measured": {
-              "width": 108,
-              "height": 108
-            }
-          },
-          {
-            "id": "node_1782611759081_3",
-            "type": "default",
-            "position": {
-              "x": 48,
-              "y": 452
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "circle"
-            },
-            "width": 124,
-            "height": 124,
-            "measured": {
-              "width": 124,
-              "height": 124
-            }
-          },
-          {
-            "id": "node_1782611759470_4",
-            "type": "default",
-            "position": {
-              "x": 30.285714285714278,
-              "y": 636
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "hexagon"
-            },
-            "width": 159.42857142857144,
-            "height": 118,
-            "measured": {
-              "width": 159,
-              "height": 118
-            }
-          },
-          {
-            "id": "node_1782611759982_5",
-            "type": "default",
-            "position": {
-              "x": 20,
-              "y": 814
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "trapezoid"
-            },
-            "width": 180,
-            "height": 72,
-            "measured": {
-              "width": 180,
-              "height": 72
-            }
-          },
-          {
-            "id": "node_1782611760392_6",
-            "type": "default",
-            "position": {
-              "x": 68,
-              "y": 946.0000000000001
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "cylinder"
-            },
-            "width": 84,
-            "height": 82.04784688995215,
-            "measured": {
-              "width": 84,
-              "height": 82
-            }
-          },
-          {
-            "id": "node_1782611761537_7",
-            "type": "default",
-            "position": {
-              "x": 56,
-              "y": 1088.047846889952
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "triangle"
-            },
-            "width": 108,
-            "height": 93.53074360871936,
-            "measured": {
-              "width": 108,
-              "height": 94
-            }
-          },
-          {
-            "id": "node_1782611762534_8",
-            "type": "default",
-            "position": {
-              "x": 64,
-              "y": 1241.5785904986715
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "document"
-            },
-            "width": 92,
-            "height": 90,
-            "measured": {
-              "width": 92,
-              "height": 90
-            }
-          },
-          {
-            "id": "node_1782613139638_0",
-            "type": "default",
-            "position": {
-              "x": -489.4636154801705,
-              "y": 361.74760393843076
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "stadium"
-            },
-            "width": 118,
-            "height": 72,
-            "measured": {
-              "width": 118,
-              "height": 72
-            },
-            "selected": true
-          },
-          {
-            "id": "node_1782613140660_1",
-            "type": "default",
-            "position": {
-              "x": -484.08484983183763,
-              "y": 602.826584930158
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "subroutine"
-            },
-            "width": 104,
-            "height": 60,
-            "measured": {
-              "width": 104,
-              "height": 60
+              "label": "参与者2",
+              "shape": "seq-actor",
+              "participantType": "participant"
             }
           }
         ],
-        "edges": [
-          {
-            "type": "smoothstep",
-            "source": "node_1782613139638_0",
-            "target": "node_1782613140660_1",
-            "id": "edge_1782613144484",
-            "data": {
-              "edgeStyle": "arrow"
+        "edges": [],
+        "metadata": {
+          "participants": [
+            {
+              "id": "seq_part_1782826718441_0",
+              "label": "参与者1",
+              "participantType": "participant"
+            },
+            {
+              "id": "seq_part_1782826718823_1",
+              "label": "参与者2",
+              "participantType": "participant"
             }
-          }
-        ],
-        "direction": "TD",
-        "rawCode": "flowchart TD\n\nnode_1782611749369_0[新节点]\nnode_1782611753730_1(新节点)\nnode_1782611758649_2{新节点}\nnode_1782611759081_3((新节点))\nnode_1782611759470_4{{新节点}}\nnode_1782611759982_5[/新节点\\]\nnode_1782611760392_6[(新节点)]\nnode_1782611761537_7@{ shape: triangle, label: \"新节点\" }\nnode_1782611762534_8@{ shape: document, label: \"新节点\" }\n\nnode_1782613139638_0([新节点])\nnode_1782613140660_1[[新节点]]\nnode_1782613139638_0 --> node_1782613140660_1",
-        "needsLayout": false
+          ]
+        }
       },
       "consumed": {
         "consumed": false,
@@ -622,9 +449,9 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 911.1113497781985,
-        "y": -176.87050857800244,
-        "zoom": 1.0739355015528185
+        "x": 588.3659211769229,
+        "y": -151.32604748295591,
+        "zoom": 0.9584442918679046
       }
     },
     {

@@ -20,22 +20,18 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type {
-  MermaidNodeData,
   NodeMember,
   ClassVisibility,
+  ClassStereotype,
 } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** Class stereotype — class 专用（M0 未定义，本模块保留） */
-export type ClassStereotype =
-  | 'interface' | 'abstract' | 'annotation' | 'enum'
-  | 'protocol' | 'exception' | 'metaclass' | 'stereotype';
-
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type ClassBoxFlowNode = Node<MermaidNodeData, 'class-box'>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type ClassBoxFlowNode = Node<ReactFlowNodeData, 'class-box'>;
 
 // ============================================================
 // 常量
@@ -65,15 +61,6 @@ const VISIBILITY_SYMBOLS: Readonly<Record<ClassVisibility, string>> = {
 // ============================================================
 // 辅助函数
 // ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
 
 /** 获取成员的 classifier 后缀（static `*` / abstract `$`） */
 function getClassifierSuffix(member: NodeMember): string {
@@ -112,9 +99,9 @@ export const ClassBoxComponent = memo(function ClassBoxComponent({
   const fields = members.filter((m) => !m.isMethod);
   const methods = members.filter((m) => m.isMethod);
 
-  const stereotype = readField<ClassStereotype>(data, 'stereotype');
-  const generics = readField<string>(data, 'generics');
-  const annotations = readField<string[]>(data, 'annotations') ?? [];
+  const stereotype = data.stereotype;
+  const generics = data.generics;
+  const annotations = data.annotations ?? [];
 
   const borderColor = selected ? '#1890ff' : '#333';
   const borderWidth = selected ? '2px' : '1px';

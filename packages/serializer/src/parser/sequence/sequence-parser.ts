@@ -31,6 +31,7 @@ import type {
   SequenceBlockType,
   SequenceParticipantInfo,
   SequenceBlockInfo,
+  SequenceBoxInfo,
   SequenceNoteInfo,
   GraphMetadata,
   ParseError,
@@ -76,14 +77,6 @@ export interface SequenceParseResult {
 // AST → CanvasState 映射
 // ============================================================
 
-/** Sequence Box 信息（写入 metadata.sequenceBoxes 扩展字段） */
-interface SequenceBoxInfo {
-  id: string;
-  name: string;
-  color: string;
-  actorKeys: string[];
-}
-
 /**
  * 将 SequenceAST 映射为 CanvasState (GraphCanvasState with diagramType='sequenceDiagram')
  *
@@ -114,7 +107,7 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
       label: actor.description || actor.name,
       shape,
       participantType: actor.type === PARTICIPANT_TYPE.ACTOR ? 'actor' : 'participant',
-      // sequence 专用扩展字段（通过索引签名承载）
+      // sequence 专用扩展字段（MermaidNodeData 显式字段）
       sequenceActorType: actor.type,
       sequenceActorWrap: actor.wrap,
       ...(actor.box ? { sequenceBoxName: actor.box.name } : {}),
@@ -313,7 +306,7 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
     notes,
     // autonumber 由 sequenceIndex 消息的 visible 字段决定
     autonumber: autonumberEnabled,
-    // sequence 专用扩展字段（通过索引签名承载）
+    // sequence 专用扩展字段（GraphMetadata 显式字段，单一数据源在 types.ts）
     sequenceBoxes,
     createdActors: Object.fromEntries(ast.createdActors),
     destroyedActors: Object.fromEntries(ast.destroyedActors),

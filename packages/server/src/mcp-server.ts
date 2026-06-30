@@ -6,6 +6,13 @@
  * - 每个 MCP 会话独立 transport + McpServer 实例
  * - sessionId 按 MCP 连接生成（WeakMap<McpServer, string>）
  *
+ * 初始化顺序（解决循环依赖）：
+ * 1. WsServer 创建（不依赖 MessageBus）
+ * 2. BroadcastEmitter 创建（依赖 wsServer 作为 WsBroadcastPort + registry）
+ * 3. MessageBus 创建（依赖 contextFactory，contextFactory 依赖 broadcastEmitter + registry）
+ * 4. registerHandlers(bus) 注册所有 Handler
+ * 5. wsServer.setMessageBus(bus) 注入 MessageBus
+ *
  * 端点:
  * - POST /mcp（无 session id）→ 新建会话，处理 initialize，返回 mcp-session-id
  * - POST /mcp（带 session id）→ 复用会话 transport 处理请求
@@ -22,6 +29,12 @@ import { registerGetInputTool } from './tools/get-input.js';
 import { registerListViewsTool } from './tools/list-views.js';
 import { WsServer } from './ws-server.js';
 import { WorkspaceRegistry } from './workspace-registry.js';
+import {
+  createBroadcastEmitter,
+  createMessageBus,
+  registerHandlers,
+} from './bus/index.js';
+import type { BroadcastEmitter, MessageBus, OperationContext } from './bus/index.js';
 
 export interface ServerOptions {
   port?: number;
@@ -56,8 +69,24 @@ export async function startServer(options: ServerOptions = {}): Promise<void> {
   // 工作区注册表（多工作区管理）
   const registry = new WorkspaceRegistry();
 
-  // WebSocket 服务器（与 HTTP 共享端口，通过 WorkspaceRegistry 路由）
+  // 1. WebSocket 服务器（与 HTTP 共享端口，通过 WorkspaceRegistry 路由）
   const wsServer = new WsServer(httpServer, registry);
+
+  // 2. BroadcastEmitter（依赖 wsServer 作为 WsBroadcastPort + registry）
+  const broadcastEmitter: BroadcastEmitter = createBroadcastEmitter(wsServer, registry);
+
+  // 3. MessageBus（依赖 contextFactory，contextFactory 依赖 broadcastEmitter + registry）
+  const contextFactory = async (workspaceRoot: string): Promise<OperationContext> => {
+    const { store, persistence, loader } = await registry.getOrCreate(workspaceRoot);
+    return { store, persistence, broadcastEmitter, workspaceRoot, loader };
+  };
+  const messageBus: MessageBus = createMessageBus(contextFactory);
+
+  // 4. 注册所有 Handler
+  registerHandlers(messageBus);
+
+  // 5. 注入 MessageBus 到 WsServer（解决循环依赖，必须在客户端连接前调用）
+  wsServer.setMessageBus(messageBus);
 
   // 会话表：sessionId → { transport, server }
   const sessions = new Map<string, Session>();
@@ -68,9 +97,9 @@ export async function startServer(options: ServerOptions = {}): Promise<void> {
       name: 'mermaid2aichat',
       version: '1.0.0',
     });
-    registerCreateViewTool(mcpServer, wsServer, registry, getOrCreateSessionId);
-    registerGetInputTool(mcpServer, wsServer, registry);
-    registerListViewsTool(mcpServer, registry);
+    registerCreateViewTool(mcpServer, messageBus, getOrCreateSessionId);
+    registerGetInputTool(mcpServer, messageBus);
+    registerListViewsTool(mcpServer, messageBus);
 
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),

@@ -14,13 +14,17 @@
  *
  * 数据流:
  *   PieCanvasState → PieRenderer → SVG 饼图 + 图例 + 编辑面板
- *   用户编辑 → onCanvasUpdate(PieCanvasState) → 外部同步
+ *   用户编辑 → handleCanvasChange(PieCanvasState) → SpecializedShell.CanvasEmitter → 外部同步
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   - 删除 SpecializedShell 包装（由 canvas.tsx 统一渲染 SpecializedShell）
+ *   - 删除 onCanvasUpdate prop（通过 useCanvasChange hook 从 Context 获取 handleCanvasChange）
  */
 
 import { useState, useCallback, useMemo } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { PieCanvasState, PieSlice } from '@mermaid2aichat/serializer';
-import { SpecializedShell } from './shared/specialized-shell.js';
+import { useCanvasChange } from './shared/specialized-context.js';
 import type { PieRendererProps } from './types.js';
 import { SliceArc } from '../pie/slice-arc.js';
 import { Legend } from '../pie/legend.js';
@@ -46,7 +50,9 @@ interface ContextMenuState {
 }
 
 export function PieRenderer(props: PieRendererProps): ReactElement {
-  const { syncCanvas, onCanvasUpdate, ...shellProps } = props;
+  const { syncCanvas } = props;
+  // Stage 7：通过 Context 获取 handleCanvasChange（由 SpecializedShell 提供）
+  const handleCanvasChange = useCanvasChange();
 
   // 高亮切片索引（hover 或选中）
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -85,14 +91,14 @@ export function PieRenderer(props: PieRendererProps): ReactElement {
     const newSlices = slices.map((s, i) =>
       i === selectedIdx ? { ...s, ...updates } : s
     );
-    onCanvasUpdate({ ...syncCanvas, slices: newSlices });
-  }, [selectedIdx, slices, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, slices: newSlices });
+  }, [selectedIdx, slices, syncCanvas, handleCanvasChange]);
 
   /** 删除切片 */
   const handleRemoveSlice = useCallback((idx: number) => {
     if (slices.length <= 1) return;
     const newSlices = slices.filter((_, i) => i !== idx);
-    onCanvasUpdate({ ...syncCanvas, slices: newSlices });
+    handleCanvasChange({ ...syncCanvas, slices: newSlices });
     // 如果删除的是当前选中的切片，关闭编辑面板
     if (selectedIdx === idx) {
       setSelectedIdx(null);
@@ -100,18 +106,18 @@ export function PieRenderer(props: PieRendererProps): ReactElement {
       // 删除前面的切片后，选中索引前移
       setSelectedIdx(selectedIdx - 1);
     }
-  }, [slices, syncCanvas, onCanvasUpdate, selectedIdx]);
+  }, [slices, syncCanvas, handleCanvasChange, selectedIdx]);
 
   /** 添加切片 */
   const handleAddSlice = useCallback(() => {
     const newSlice: PieSlice = { label: `切片 ${slices.length + 1}`, value: 1 };
-    onCanvasUpdate({ ...syncCanvas, slices: [...slices, newSlice] });
-  }, [slices, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, slices: [...slices, newSlice] });
+  }, [slices, syncCanvas, handleCanvasChange]);
 
   /** 更新配置 */
   const handleUpdateConfig = useCallback((updates: Partial<PieCanvasState>) => {
-    onCanvasUpdate({ ...syncCanvas, ...updates });
-  }, [syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, ...updates });
+  }, [syncCanvas, handleCanvasChange]);
 
   // ============================================================
   // 交互处理
@@ -168,11 +174,7 @@ export function PieRenderer(props: PieRendererProps): ReactElement {
   const selectedSlice = selectedIdx !== null ? slices[selectedIdx] : null;
 
   return (
-    <SpecializedShell
-      syncCanvas={syncCanvas}
-      onCanvasUpdate={onCanvasUpdate}
-      {...shellProps}
-    >
+    <>
       <div className="specialized-chart-wrapper">
         <div className="specialized-header">
           <div className="specialized-title">{syncCanvas.title ?? '饼图'}</div>
@@ -306,6 +308,6 @@ export function PieRenderer(props: PieRendererProps): ReactElement {
           </div>
         </>
       )}
-    </SpecializedShell>
+    </>
   );
 }

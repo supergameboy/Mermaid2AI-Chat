@@ -120,7 +120,7 @@ function mapAstToCanvasState(ast: ERAST): GraphCanvasState {
       data: {
         label: subGraph.title,
         shape: 'rect' as MermaidShapeType,
-        ...(subGraph.dir ? { direction: subGraph.dir } : {}),
+        ...(subGraph.dir ? { dir: subGraph.dir } : {}),
       },
       parentId: subgraphParentId,
       ...(subgraphParentId ? { extent: 'parent' as const } : {}),
@@ -197,7 +197,7 @@ function mapAstToCanvasState(ast: ERAST): GraphCanvasState {
   const metadata: GraphMetadata = {
     ...(erSubgraphs.length > 0 ? { erSubgraphs } : {}),
     ...(erClasses.length > 0 ? { erClasses } : {}),
-    ...(ast.direction ? { direction: ast.direction } : {}),
+    direction: ast.direction,
     ...(ast.accTitle ? { accTitle: ast.accTitle } : {}),
     ...(ast.accDescr ? { accDescription: ast.accDescr } : {}),
   };
@@ -206,7 +206,7 @@ function mapAstToCanvasState(ast: ERAST): GraphCanvasState {
     diagramType: 'erDiagram',
     nodes,
     edges,
-    ...(ast.direction ? { direction: ast.direction as GraphCanvasState['direction'] } : {}),
+    direction: ast.direction,
     metadata,
   };
 }

@@ -9,7 +9,7 @@
  * - 支持 chartOrientation（vertical/horizontal 坐标轴交换）
  * - 支持 showDataLabel（显示数据标签）
  * - 支持多系列颜色分配（series.color）
- * - 拖拽数据点 → 更新 data 值 → onCanvasUpdate
+ * - 拖拽数据点 → 更新 data 值 → handleCanvasChange
  * - 双击数据点 → 打开 XYChartSeriesPanel
  * - 右键系列 → 上下文菜单 → 删除
  * - 右键画布 → 上下文菜单 → 添加 line/bar 系列
@@ -17,14 +17,19 @@
  *
  * 数据流:
  *   XYChartCanvasState → XYChartRenderer → SVG 坐标图 + 编辑面板
- *   用户编辑 → onCanvasUpdate(XYChartCanvasState) → 外部同步
+ *   用户编辑 → handleCanvasChange(XYChartCanvasState) → SpecializedShell.emitCanvasChange → 外部
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   不再接收 onCanvasUpdate prop，也不包装 SpecializedShell。
+ *   通过 useCanvasChange hook 从 CanvasChangeContext 获取 handleCanvasChange。
+ *   外层 SpecializedShell 由 canvas.tsx 的 renderSpecialized 调用方包装。
  */
 
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { XYChartCanvasState, XYSeries } from '@mermaid2aichat/serializer';
 import { DEFAULT_PLOT_COLOR_PALETTE, formatDataValue } from '@mermaid2aichat/serializer';
-import { SpecializedShell } from './shared/specialized-shell.js';
+import { useCanvasChange } from './shared/specialized-context.js';
 import { createLinearScale } from './shared/chart-layout.js';
 import type { XYChartRendererProps } from './types.js';
 import { XYChartSeriesPanel } from '../components/xychart/xychart-series-panel.js';
@@ -62,7 +67,8 @@ interface ContextMenuState {
 // ============================================================
 
 export function XYChartRenderer(props: XYChartRendererProps): ReactElement {
-  const { syncCanvas, onCanvasUpdate, ...shellProps } = props;
+  const { syncCanvas } = props;
+  const handleCanvasChange = useCanvasChange();
 
   // 选中系列索引（打开编辑面板）
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -168,19 +174,19 @@ export function XYChartRenderer(props: XYChartRendererProps): ReactElement {
     const newSeries = series.map((s, i) =>
       i === selectedIdx ? { ...s, ...updates } : s
     );
-    onCanvasUpdate({ ...syncCanvas, series: newSeries });
-  }, [selectedIdx, series, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, series: newSeries });
+  }, [selectedIdx, series, syncCanvas, handleCanvasChange]);
 
   /** 删除系列 */
   const handleRemoveSeries = useCallback((idx: number) => {
     const newSeries = series.filter((_, i) => i !== idx);
-    onCanvasUpdate({ ...syncCanvas, series: newSeries });
+    handleCanvasChange({ ...syncCanvas, series: newSeries });
     if (selectedIdx === idx) {
       setSelectedIdx(null);
     } else if (selectedIdx !== null && idx < selectedIdx) {
       setSelectedIdx(selectedIdx - 1);
     }
-  }, [series, syncCanvas, onCanvasUpdate, selectedIdx]);
+  }, [series, syncCanvas, handleCanvasChange, selectedIdx]);
 
   /** 添加系列 */
   const handleAddSeries = useCallback((type: 'line' | 'bar') => {
@@ -190,13 +196,13 @@ export function XYChartRenderer(props: XYChartRendererProps): ReactElement {
       data: Array.from({ length: dataLength }, () => Math.round(Math.random() * 100)),
       color: DEFAULT_PLOT_COLOR_PALETTE[series.length % DEFAULT_PLOT_COLOR_PALETTE.length],
     };
-    onCanvasUpdate({ ...syncCanvas, series: [...series, newSeries] });
-  }, [series, syncCanvas, onCanvasUpdate, dataPointCount]);
+    handleCanvasChange({ ...syncCanvas, series: [...series, newSeries] });
+  }, [series, syncCanvas, handleCanvasChange, dataPointCount]);
 
   /** 更新配置 */
   const handleUpdateConfig = useCallback((updates: Partial<XYChartCanvasState>) => {
-    onCanvasUpdate({ ...syncCanvas, ...updates });
-  }, [syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, ...updates });
+  }, [syncCanvas, handleCanvasChange]);
 
   // ============================================================
   // 交互处理
@@ -287,8 +293,8 @@ export function XYChartRenderer(props: XYChartRendererProps): ReactElement {
         data: s.data.map((d, j) => (j === pointIdx ? newValue : d)),
       };
     });
-    onCanvasUpdate({ ...syncCanvas, series: newSeries });
-  }, [draggingIdx, series, syncCanvas, onCanvasUpdate, isHorizontal, yDomain]);
+    handleCanvasChange({ ...syncCanvas, series: newSeries });
+  }, [draggingIdx, series, syncCanvas, handleCanvasChange, isHorizontal, yDomain]);
 
   /** 拖拽结束 */
   const handleMouseUp = useCallback(() => {
@@ -543,11 +549,7 @@ export function XYChartRenderer(props: XYChartRendererProps): ReactElement {
   };
 
   return (
-    <SpecializedShell
-      syncCanvas={syncCanvas}
-      onCanvasUpdate={onCanvasUpdate}
-      {...shellProps}
-    >
+    <>
       <div className="specialized-chart-wrapper">
         <div className="specialized-header">
           <div className="specialized-title">{syncCanvas.title ?? '坐标图'}</div>
@@ -692,6 +694,6 @@ export function XYChartRenderer(props: XYChartRendererProps): ReactElement {
           </div>
         </>
       )}
-    </SpecializedShell>
+    </>
   );
 }

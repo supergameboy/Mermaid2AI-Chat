@@ -18,17 +18,17 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type {
-  MermaidNodeData,
   NodeAttribute,
   ERAttributeKey,
 } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type ErFlowNode = Node<MermaidNodeData, 'er-box'>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type ErFlowNode = Node<ReactFlowNodeData, 'er-box'>;
 
 // ============================================================
 // 常量
@@ -49,15 +49,6 @@ const KEY_ORDER: readonly ERAttributeKey[] = ['PK', 'FK', 'UK'];
 // ============================================================
 // 辅助函数
 // ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
 
 /** 渲染属性的 key badge 列表（按 PK > FK > UK 顺序） */
 function renderKeyBadges(keys: ERAttributeKey[]): React.ReactNode {
@@ -96,7 +87,7 @@ export const ErBoxComponent = memo(function ErBoxComponent({
   selected,
 }: NodeProps<ErFlowNode>) {
   const attributes = data.attributes ?? [];
-  const alias = readField<string>(data, 'alias');
+  const alias = data.alias;
 
   const borderColor = selected ? '#1890ff' : '#333';
   const borderWidth = selected ? '2px' : '1px';

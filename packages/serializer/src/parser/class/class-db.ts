@@ -42,6 +42,8 @@ import type {
   NamespaceMap,
 } from './types.js';
 import type { ClassAST } from '../../ast/class-ast.js';
+import type { FlowchartDirection } from '../../types.js';
+import { normalizeDirection } from '../direction-utils.js';
 
 // ============================================================
 // 常量
@@ -70,7 +72,7 @@ export class ClassDB {
   private namespaceStack: string[] = [];
 
   private classCounter = 0;
-  private directionValue: string | undefined;
+  private directionValue: FlowchartDirection | undefined;
   private accTitleValue: string | undefined;
   private accDescriptionValue: string | undefined;
 
@@ -597,13 +599,17 @@ export class ClassDB {
   // 方向 / Accessibility
   // ============================================================
 
-  /** 设置方向（jison 调用） */
+  /**
+   * 设置方向（jison 调用）
+   *
+   * 边界校验：调用 normalizeDirection 在 jison→db 边界完成字符串→FlowchartDirection 校验
+   */
   public setDirection(dir: string): void {
-    this.directionValue = dir;
+    this.directionValue = normalizeDirection(dir);
   }
 
   /** 获取方向（未显式设置时返回 undefined） */
-  public getDirection(): string | undefined {
+  public getDirection(): FlowchartDirection | undefined {
     return this.directionValue;
   }
 

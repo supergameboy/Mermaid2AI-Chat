@@ -3,10 +3,13 @@
  *
  * 职责：接收 Extension 转发的服务端状态，渲染 Canvas + TabBar，将用户编辑转发给 Extension
  *
- * 数据流：
+ * 数据流（Stage 7 统一出口）：
  * - 服务端 → Extension → postMessage → Canvas/TabBar 同步
  * - Canvas/TabBar 操作 → postMessage → Extension → WebSocket → 服务端
- * - 图表类型切换：Toolbar/CodeEditor → onDiagramTypeChange → 弹窗确认 → 构造新 CanvasState → postMessage
+ * - 画布变更：Canvas → onCanvasChange(payload) → postMessage canvas_change → Extension → WebSocket canvas_edit → 服务端
+ *   - payload.fullState 是完整 CanvasState（由 editor 包 CanvasEmitter 组装）
+ *   - 数据图表类型（snapshot=undefined）同步本地 state；图结构类型等 server 广播
+ * - 图表类型切换：Toolbar/CodeEditor → onDiagramTypeChange → 弹窗确认 → 构造新 CanvasState → postMessage canvas_change
  *
  * 多图表类型：
  * - activeCanvas 为唯一真相源（CanvasState 联合类型）
@@ -14,14 +17,13 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Canvas, TabBar, TypeSwitchDialog, ToastContainer } from '@mermaid2aichat/editor';
-import type { CanvasSnapshot, ConnectionStatusType } from '@mermaid2aichat/editor';
+import type { CanvasChangePayload, ConnectionStatusType } from '@mermaid2aichat/editor';
 import '@mermaid2aichat/editor/styles.css';
 import type {
   CanvasSource,
   CanvasState,
   DiagramType,
   FlowchartDirection,
-  GraphCanvasState,
   MermaidEdge,
   MermaidNode,
   Viewport,
@@ -223,32 +225,22 @@ export default function App() {
     return () => window.removeEventListener('message', handler);
   }, [updateActiveCanvas]);
 
-  // === Canvas 编辑 → 发送给 Extension ===
-  const handleCanvasEdit = useCallback(
-    (canvas: CanvasSnapshot) => {
-      // 图结构类型才发送 canvas_edit
-      if (!isGraphCanvasState(activeCanvas)) return;
-
-      // 优先使用快照中的 metadata/rawCode/needsLayout，保持与 web-editor 一致
-      const fullCanvas: GraphCanvasState = {
-        ...activeCanvas,
-        nodes: canvas.nodes,
-        edges: canvas.edges,
-        direction: canvas.direction,
-        ...(canvas.metadata !== undefined ? { metadata: canvas.metadata } : {}),
-        ...(canvas.rawCode !== undefined
-          ? { rawCode: canvas.rawCode }
-          : activeCanvas.rawCode !== undefined
-            ? { rawCode: activeCanvas.rawCode }
-            : {}),
-        needsLayout: canvas.needsLayout ?? false,
-      };
+  // === 画布变更统一回调（Stage 7 合并 handleCanvasEdit + handleCanvasUpdate）===
+  // payload 由 editor 包 CanvasEmitter 内部组装（snapshot?/fullState/mermaid）
+  // - 数据图表类型（snapshot=undefined）：同步本地 state（renderer 无内部 state）
+  // - 图结构类型（snapshot 存在）：不更新本地 state — GraphCanvas/SequenceCanvas 内部管理 state，
+  //   等 server 广播回 canvas_update 后通过 updateActiveCanvas 更新
+  const handleCanvasChange = useCallback(
+    (payload: CanvasChangePayload) => {
+      if (payload.snapshot === undefined) {
+        updateActiveCanvas(payload.fullState);
+      }
       window.vscode?.postMessage({
-        type: 'canvas_edit',
-        payload: fullCanvas,
+        type: 'canvas_change',
+        payload: payload.fullState,
       });
     },
-    [activeCanvas]
+    [updateActiveCanvas]
   );
 
   const handleDirectionChange = useCallback(
@@ -277,16 +269,6 @@ export default function App() {
     []
   );
 
-  // === 数据图表类型更新回调 → 发送给 Extension ===
-  const handleCanvasUpdate = useCallback((canvas: CanvasState) => {
-    // 同步本地 state
-    updateActiveCanvas(canvas);
-    window.vscode?.postMessage({
-      type: 'canvas_update',
-      payload: canvas,
-    });
-  }, [updateActiveCanvas]);
-
   // === 图表类型切换回调 → 弹出确认弹窗 ===
   const handleDiagramTypeChange = useCallback((newType: DiagramType) => {
     setPendingTypeSwitch(newType);
@@ -298,8 +280,9 @@ export default function App() {
     const newCanvas = createEmptyCanvasState(pendingTypeSwitch);
     // 同步本地 state + 发送到 Extension
     updateActiveCanvas(newCanvas);
+    // 类型切换统一走 canvas_change 消息（payload 为完整 CanvasState）
     window.vscode?.postMessage({
-      type: 'canvas_update',
+      type: 'canvas_change',
       payload: newCanvas,
     });
     setPendingTypeSwitch(null);
@@ -367,8 +350,7 @@ export default function App() {
         canvasSource={canvasSource}
         lastConsumedAt={lastConsumedAt}
         connectionStatus={connectionStatus}
-        onCanvasEdit={handleCanvasEdit}
-        onCanvasUpdate={handleCanvasUpdate}
+        onCanvasChange={handleCanvasChange}
         onDirectionChange={handleDirectionChange}
         onResetConsumed={handleResetConsumed}
         onViewportChange={handleViewportChange}

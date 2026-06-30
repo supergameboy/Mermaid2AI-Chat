@@ -38,6 +38,8 @@ export type {
   ClassLineType,
   ClassVisibility,
   ClassClassifier,
+  ClassStereotype,
+  ClassCardinality,
   ERCardinality,
   ERIdentification,
   ERAttributeKey,
@@ -267,9 +269,9 @@ export { MindmapNodeTypeConst } from './parser/mindmap/mindmap-types.js';
 // 序列化器导出 — 浏览器安全
 // ============================================================
 
-// flowchart 序列化器
+// flowchart 序列化器（serializeFlowchart 已移除 — Stage 6 切换到 assemble 新路径）
+// incremental-serializer 已删除（决策1：违反单一数据源 + fallback 掩盖缺陷）
 export {
-  serializeFlowchart,
   serializeVertex,
   serializeVertexClassSuffix,
   serializeEdge,
@@ -279,8 +281,6 @@ export {
   serializeNodeStyles,
   serializeLinkStyles,
   serializeClickEvents,
-  isIncrementalChange,
-  applyIncrementalChanges,
 } from './serializer/flowchart/index.js';
 
 // sequence 序列化器
@@ -295,7 +295,8 @@ export {
   serializeBlockMid,
   hasBlockMid,
 } from './serializer/sequence/index.js';
-export type { SequenceBoxInfo } from './serializer/sequence/index.js';
+// SequenceBoxInfo 已统一到 types.ts（单一数据源），直接从 types.ts 导出
+export type { SequenceBoxInfo } from './types.js';
 
 // class 序列化器
 export {
@@ -452,9 +453,7 @@ export type { JisonParseResult, JisonParser } from './parser/jison-parser.js';
 // 专用解析器导出（浏览器安全 — 返回 CanvasState）
 // ============================================================
 
-// flowchart 专用解析器
-export { parseFlowchartCode } from './parser/flowchart/flowchart-parser.js';
-export type { FlowchartParseResult } from './parser/flowchart/flowchart-parser.js';
+// flowchart 专用解析器（parseFlowchartCode 已移除 — Stage 6 切换到 recognize + converterRegistry 新路径）
 
 // sequence 专用解析器
 export { parseSequence as parseSequenceCode } from './parser/sequence/sequence-parser.js';

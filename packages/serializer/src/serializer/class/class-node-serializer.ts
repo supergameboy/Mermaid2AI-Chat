@@ -69,9 +69,9 @@ export function serializeClassNode(node: MermaidNode, indent = ''): string {
   const { data } = node;
   const label = data.label;
   const members = data.members ?? [];
-  const stereotype = readField<string>(data, 'stereotype');
-  const annotations = readField<string[]>(data, 'annotations') ?? [];
-  const generics = readField<string>(data, 'generics');
+  const stereotype = data.stereotype;
+  const annotations = data.annotations ?? [];
+  const generics = data.generics;
 
   // 类名（含泛型，mermaid 使用 ~Type~ 语法）
   const classNameWithGenerics = generics ? `${label}~${generics}~` : label;
@@ -172,13 +172,4 @@ function collectAnnotations(
   }
 
   return result;
-}
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

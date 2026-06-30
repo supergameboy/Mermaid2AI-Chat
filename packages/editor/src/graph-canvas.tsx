@@ -6,7 +6,15 @@
  *
  * 数据流设计（单向，无循环）：
  * - 服务端同步：syncNodes/syncEdges/syncDirection → useEffect → React Flow state
- * - 本地操作：React Flow state → ref → onCanvasEdit 回调 → 外部发送到服务端
+ * - 本地操作：React Flow state → handler 同步构造 canvas → CanvasEmitter.emitCanvasChange
+ *   → CodeConverter.canvasToCode → onCanvasChange(payload) → 外部发送到服务端
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   - 删除 applyIncrementalChanges（决策1：incremental-serializer 已删除）
+ *   - 删除 mermaidCode useMemo + 4 个 ref（rawCodeRef/previousCanvasRef/isDraggingRef/mermaidCodeCache）
+ *   - 改用 CodeConverter + CanvasEmitter 服务（useRef 持有实例）
+ *   - mermaidCode 由 emitCanvasChange 返回值更新（state，非 ref）
+ *   - 22 处 setTimeout(0) 改为同步调用 emitCanvasChange（消除 ref 依赖）
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -29,11 +37,8 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import {
-  parseMermaid,
-  serializeMermaid,
   isGraphCanvasState,
   detectCycle,
-  applyIncrementalChanges,
   type CanvasState,
   type MermaidShapeType,
   type MermaidNode,
@@ -47,7 +52,8 @@ import {
   type ArchitectureEdgeInfo,
 } from '@mermaid2aichat/serializer';
 import type { CanvasDispatcherProps } from './canvas.js';
-import type { CanvasProps, CanvasSnapshot } from './types.js';
+import type { CanvasProps } from './types.js';
+import { createCodeConverter, createCanvasEmitter, type CodeConverter, type CanvasEmitter } from './services/index.js';
 import { getNodeTypes, DirectionContext, ConnectionModeContext, type ConnectionMode } from './nodes/index.js';
 import { getEdgeTypes } from './edges/index.js';
 import { FlowchartEdgeMarkers } from './edges/flowchart/index.js';
@@ -107,8 +113,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     canvasSource,
     lastConsumedAt,
     connectionStatus,
-    onCanvasEdit,
-    onCanvasUpdate,
+    onCanvasChange,
     onDirectionChange,
     onResetConsumed,
     onViewportChange,
@@ -145,24 +150,35 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   directionRef.current = syncDirection;
   metadataRef.current = metadata;
 
-  /**
-   * Bug7: 原始代码保留 — 用于增量序列化保留用户代码格式（注释、空行、缩进、顺序）
-   * - handleCodeChange 解析后更新此 ref 为解析器输出的 rawCode
-   * - mermaidCode useMemo 优先使用增量序列化，保留 rawCode 格式
-   * - 结构级变更（增删节点/边）回退到全量序列化，更新此 ref 为全量序列化结果
-   */
-  const rawCodeRef = useRef<string | undefined>(undefined);
-  /**
-   * Bug7: 前一次画布状态 — 用于增量序列化判断变更类型（属性级 vs 结构级）
-   * - mermaidCode useMemo 每次执行后更新此 ref 为当前画布状态
-   * - 下次执行时与当前画布状态比较，判断是否可增量序列化
-   */
-  const previousCanvasRef = useRef<GraphCanvasState | undefined>(undefined);
+  // ============================================================
+  // Stage 7：CodeConverter + CanvasEmitter 服务实例
+  // ============================================================
+  // CodeConverter：封装 parseMermaid + serializeMermaid，管理 rawCode/previousCanvas 缓存
+  // CanvasEmitter：统一画布变更出口，内部调用 canvasToCode 生成 mermaid
+  // 实例生命周期与 GraphCanvas 一致（useRef 持有，组件卸载时自动 GC）
+  const codeConverterRef = useRef<CodeConverter | null>(null);
+  if (codeConverterRef.current === null) {
+    codeConverterRef.current = createCodeConverter();
+  }
+  const codeConverter = codeConverterRef.current;
 
-  /** 拖动状态标记 — 拖动期间跳过 mermaidCode 序列化，避免每帧 O(n·m) 计算 */
-  const isDraggingRef = useRef(false);
-  /** mermaidCode 缓存 — 拖动期间返回上次结果，保持相同引用避免 CodeEditor 不必要重渲染 */
-  const mermaidCodeCache = useRef<string>('');
+  // onCanvasChange 可能随 App.tsx 重渲染而变化（useCallback 依赖变化时），
+  // 用 ref 持有最新回调，emitter 通过 wrapper 读取 ref.current，避免闭包过期。
+  // 实例只创建一次（稳定 identity），但每次调用都读最新 onCanvasChange。
+  const onCanvasChangeRef = useRef(onCanvasChange);
+  onCanvasChangeRef.current = onCanvasChange;
+
+  const canvasEmitterRef = useRef<CanvasEmitter | null>(null);
+  if (canvasEmitterRef.current === null) {
+    canvasEmitterRef.current = createCanvasEmitter(
+      (payload) => onCanvasChangeRef.current(payload),
+      codeConverter,
+    );
+  }
+  const canvasEmitter = canvasEmitterRef.current;
+
+  /** mermaidCode state — 由 emitCanvasChange 返回值更新（非 ref，触发重渲染） */
+  const [mermaidCode, setMermaidCode] = useState<string>('');
 
   const [localDirection, setLocalDirection] = useState<FlowchartDirection>(syncDirection);
 
@@ -242,18 +258,6 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     setMetadata(syncMetadata);
   }, [syncMetadata]);
 
-  // Bug7: 服务端同步 rawCode 时更新 ref，确保刷新/重连后增量序列化仍保留原格式
-  // 依赖 syncedRawCode 值而非 syncCanvas 对象，避免方向/节点等字段变化时
-  // 误触发此 effect 用旧 rawCode 覆盖增量序列化已更新的 rawCodeRef
-  const syncedRawCode = isGraphCanvasState(syncCanvas) ? syncCanvas.rawCode : undefined;
-  useEffect(() => {
-    if (syncedRawCode !== undefined && syncedRawCode !== rawCodeRef.current) {
-      rawCodeRef.current = syncedRawCode;
-      // rawCode 来自外部同步，与当前画布状态可能不一致，重置 previousCanvas 避免错误增量
-      previousCanvasRef.current = undefined;
-    }
-  }, [syncedRawCode]);
-
   // mindmap: 从 nodes 的 parentId 派生 edges（用于 React Flow 渲染，不存储在 CanvasState.edges）
   useEffect(() => {
     if (diagramType !== 'mindmap') return;
@@ -293,43 +297,49 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     }, 0);
   }, [syncViewport, reactFlow]);
 
-  const getCanvasSnapshot = useCallback((): CanvasSnapshot => {
-    const rawCode = rawCodeRef.current;
-    // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
-    if (diagramType === 'mindmap') {
-      return {
-        nodes: nodesRef.current,
-        edges: [],
-        direction: directionRef.current,
-        ...(rawCode !== undefined ? { rawCode } : {}),
+  /**
+   * 构造 GraphCanvasState（同步，无 ref 依赖）
+   *
+   * Stage 7 修订：原 getCanvasSnapshot 从 ref 读取，依赖 setTimeout(0) 等 state 更新。
+   * 改为接收 nodes/edges/direction/metadata 参数，调用方同步构造，消除 setTimeout 依赖。
+   *
+   * mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中（传 []）。
+   * architecture 需要传递 metadata（groups 等）。
+   */
+  const buildCanvasState = useCallback(
+    (
+      nodesParam: MermaidNode[],
+      edgesParam: MermaidEdge[],
+      directionParam: FlowchartDirection,
+      metadataParam: GraphMetadata | undefined,
+    ): GraphCanvasState => {
+      // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
+      const effectiveEdges = diagramType === 'mindmap' ? [] : edgesParam;
+      const canvas: GraphCanvasState = {
+        diagramType,
+        nodes: nodesParam,
+        edges: effectiveEdges,
+        direction: directionParam,
+        ...(metadataParam !== undefined ? { metadata: metadataParam } : {}),
         needsLayout: false,
       };
-    }
-    // architecture 需要传递 metadata（groups 等）
-    if (diagramType === 'architecture') {
-      return {
-        nodes: nodesRef.current,
-        edges: edgesRef.current,
-        direction: directionRef.current,
-        ...(metadataRef.current ? { metadata: metadataRef.current } : {}),
-        ...(rawCode !== undefined ? { rawCode } : {}),
-        needsLayout: false,
-      };
-    }
-    return {
-      nodes: nodesRef.current,
-      edges: edgesRef.current,
-      direction: directionRef.current,
-      ...(rawCode !== undefined ? { rawCode } : {}),
-      needsLayout: false,
-    };
-  }, [diagramType]);
+      return canvas;
+    },
+    [diagramType],
+  );
 
   interface CanvasChangeOptions {
     /** 新的节点数组（已包含本次变更） */
     nodes: MermaidNode[];
     /** 新的边数组（如果边也变了；不传则使用 edgesRef.current） */
     edges?: MermaidEdge[];
+    /**
+     * 新的 metadata（architecture groups/layoutHints 等）。
+     * 若本次变更涉及 metadata，必须通过此字段同步传入，避免 setMetadata 异步
+     * 导致 metadataRef.current 时序问题。applyCanvasChange 内部会同步更新
+     * metadataRef.current + setMetadata + 传入 buildCanvasState。
+     */
+    metadata?: GraphMetadata;
     /**
      * 计算类别（可组合，互不冲突）：
      * - layout: 重布局，调用 layoutFn 重新计算所有节点位置（最重，包含子图和边）
@@ -346,9 +356,19 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     };
   }
 
-  /** 统一画布变更入口：所有 flowchart 结构/位置/属性变更都走此函数 */
+  /**
+   * 统一画布变更入口：所有 flowchart/structure/位置/属性/metadata 变更都走此函数
+   *
+   * Stage 7 修订：
+   *   - 删除 setTimeout(0) + onCanvasEdit(getCanvasSnapshot()) 模式
+   *   - 改为同步构造 canvas + emitCanvasChange(canvas)
+   *   - emitCanvasChange 内部调用 canvasToCode 生成 mermaid，返回值更新 mermaidCode state
+   *   - 接受可选 metadata 参数：同步更新 metadataRef.current + setMetadata + 传入 buildCanvasState
+   *     消除 caller 端 setMetadata + setTimeout(0) 的时序依赖
+   *   - 数据流：handler → applyCanvasChange → setNodes/setEdges/setMetadata + emitCanvasChange → onCanvasChange(payload)
+   */
   const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
-    let { nodes: newNodes, edges: newEdges, recalculate } = options;
+    let { nodes: newNodes, edges: newEdges, metadata: newMetadata, recalculate } = options;
     // 统一节点标准化：flowchart 节点必须设置 type='default' 和正确的 width/height
     // 这样新创建节点、代码解析、服务端同步的渲染路径完全一致
     if (diagramType === 'flowchart') {
@@ -359,10 +379,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     const currentEdges = newEdges ?? edgesRef.current;
     const rec = recalculate ?? {};
 
+    // 同步更新 metadata：caller 传入 newMetadata 时立即写入 ref，避免 layoutFn 读到旧值
+    const effectiveMetadata = newMetadata ?? metadataRef.current;
+    if (newMetadata !== undefined && newMetadata !== metadataRef.current) {
+      metadataRef.current = newMetadata;
+      setMetadata(newMetadata);
+    }
+
     if (rec.layout) {
       // 重布局：layoutFn 已包含子图尺寸和回路边标记计算
       // 使用 directionRef.current 而非 localDirection state，确保 setLocalDirection 后立即调用也能读到最新方向
-      const layouted = layoutFn(newNodes, currentEdges, directionRef.current, metadataRef.current);
+      const layouted = layoutFn(newNodes, currentEdges, directionRef.current, effectiveMetadata);
       newNodes = layouted.nodes;
       newEdges = layouted.edges;
     } else {
@@ -377,8 +404,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
     setNodes(newNodes);
     if (newEdges !== undefined) setEdges(newEdges);
-    setTimeout(() => onCanvasEdit(getCanvasSnapshot()), 0);
-  }, [diagramType, layoutFn, setNodes, setEdges, onCanvasEdit, getCanvasSnapshot]);
+
+    // Stage 7：同步构造 canvas + emitCanvasChange（无 setTimeout）
+    const canvas = buildCanvasState(
+      newNodes,
+      newEdges ?? edgesRef.current,
+      directionRef.current,
+      effectiveMetadata,
+    );
+    const newMermaid = canvasEmitter.emitCanvasChange(canvas);
+    setMermaidCode(newMermaid);
+  }, [diagramType, layoutFn, setNodes, setEdges, setMetadata, canvasEmitter, buildCanvasState]);
 
   // ============================================================
   // 统一画布渲染管线
@@ -426,24 +462,12 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     [onNodesChange]
   );
 
-  /** 拖动开始：标记 isDragging，后续 mermaidCode useMemo 跳过序列化 */
-  const handleNodeDragStart = useCallback(() => {
-    isDraggingRef.current = true;
-  }, []);
-
-  /** 拖拽结束后重算子图尺寸和位置，并恢复 mermaidCode 序列化 */
+  /** 拖拽结束后重算子图尺寸和位置，并通知外部（统一走 applyCanvasChange） */
   const handleNodeDragStop = useCallback(
-    (_event: MouseEvent | TouchEvent, node: Node) => {
-      isDraggingRef.current = false;
-      const draggedNode = node as MermaidNode;
-      if (!draggedNode.parentId) {
-        // 非子节点拖拽：强制 mermaidCode 重算（拖动期间跳过了序列化）
-        setNodes((nds) => [...nds]);
-        return;
-      }
+    () => {
       applyCanvasChange({ nodes: nodesRef.current, recalculate: { subgraph: true, edges: true } });
     },
-    [applyCanvasChange, setNodes]
+    [applyCanvasChange]
   );
 
   const handleEdgesChange = useCallback(
@@ -482,10 +506,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           type: connectionMode === 'nearest' ? 'floating' : 'smoothstep',
           data: { edgeStyle: 'arrow', archEdge },
         };
-        setEdges((eds) => addEdge(newEdge, eds));
-        setTimeout(() => {
-          onCanvasEdit(getCanvasSnapshot());
-        }, 0);
+        const newEdges = addEdge(newEdge, edgesRef.current);
+        applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
         return;
       }
       const newEdge: MermaidEdge = {
@@ -497,7 +519,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const newEdges = addEdge(newEdge, edgesRef.current);
       applyCanvasChange({ nodes: nodesRef.current, edges: newEdges, recalculate: { edges: true } });
     },
-    [connectionMode, diagramType, applyCanvasChange, onCanvasEdit, getCanvasSnapshot]
+    [connectionMode, diagramType, applyCanvasChange]
   );
 
   // ============================================================
@@ -522,20 +544,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     //   - title → node.data.label（已在 newNode.data 中设置）
     //   - in（父 group）→ node.parentId（已在 newNode 中设置）
     //   - metadata.groups 仅保留 id 和可选 icon（作为 group 索引）
-    setMetadata((prev) => {
-      const newGroup: ArchitectureGroupInfo = { id: groupId };
-      const newGroups = [...(prev?.groups ?? []), newGroup];
-      return { ...prev, groups: newGroups };
-    });
-    setNodes((nds) => {
-      const newNodes = [...nds, newNode];
-      setTimeout(() => {
-        onCanvasEdit(getCanvasSnapshot());
-      }, 0);
-      return newNodes;
-    });
+    // Stage 7：同步构造 newMetadata + 传给 applyCanvasChange（消除 setMetadata 异步时序问题）
+    const newGroup: ArchitectureGroupInfo = { id: groupId };
+    const prevMeta = metadataRef.current;
+    const newMetadata: GraphMetadata = {
+      ...(prevMeta ?? {}),
+      groups: [...(prevMeta?.groups ?? []), newGroup],
+    };
+    const newNodes = [...nodesRef.current, newNode];
     setArchSelectedId({ type: 'group', id: groupId });
-  }, [setNodes, setMetadata, onCanvasEdit, getCanvasSnapshot]);
+    applyCanvasChange({ nodes: newNodes, metadata: newMetadata });
+  }, [applyCanvasChange]);
 
   /** v4：architecture 添加 service（可选所属 group ID） */
   const handleAddService = useCallback((groupId?: string) => {
@@ -550,15 +569,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       },
       ...(groupId ? { parentId: groupId, extent: 'parent' as const } : {}),
     };
-    setNodes((nds) => {
-      const newNodes = [...nds, newNode];
-      setTimeout(() => {
-        onCanvasEdit(getCanvasSnapshot());
-      }, 0);
-      return newNodes;
-    });
+    const newNodes = [...nodesRef.current, newNode];
     setArchSelectedId({ type: 'node', id: newNode.id });
-  }, [setNodes, onCanvasEdit, getCanvasSnapshot]);
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   /** v4：architecture 添加 junction（可选所属 group ID） */
   const handleAddJunction = useCallback((groupId?: string) => {
@@ -573,15 +587,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       },
       ...(groupId ? { parentId: groupId, extent: 'parent' as const } : {}),
     };
-    setNodes((nds) => {
-      const newNodes = [...nds, newNode];
-      setTimeout(() => {
-        onCanvasEdit(getCanvasSnapshot());
-      }, 0);
-      return newNodes;
-    });
+    const newNodes = [...nodesRef.current, newNode];
     setArchSelectedId({ type: 'node', id: newNode.id });
-  }, [setNodes, onCanvasEdit, getCanvasSnapshot]);
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   const addNodeFromLibrary = useCallback(
     (shape: MermaidShapeType) => {
@@ -602,19 +611,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             isRoot: true,
           },
         };
-        setNodes((nds) => {
-          const newNodes = [...nds, newNode];
-          setTimeout(() => {
-            // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
-            onCanvasEdit({
-              nodes: newNodes,
-              edges: [],
-              direction: directionRef.current,
-            });
-          }, 0);
-          return newNodes;
-        });
+        // Stage 7：mindmap 的 edges 由 buildCanvasState 内部从 parentId 派生为 []，
+        // 同步走 applyCanvasChange，无需 setTimeout
+        const newNodes = [...nodesRef.current, newNode];
         setCodeError(null);
+        applyCanvasChange({ nodes: newNodes });
         return;
       }
 
@@ -716,19 +717,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             isRoot: true,
           },
         };
-        setNodes((nds) => {
-          const newNodes = [...nds, newNode];
-          setTimeout(() => {
-            // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
-            onCanvasEdit({
-              nodes: newNodes,
-              edges: [],
-              direction: directionRef.current,
-            });
-          }, 0);
-          return newNodes;
-        });
+        // Stage 7：同步走 applyCanvasChange（mindmap edges 由 buildCanvasState 派生为 []）
+        const newNodes = [...nodesRef.current, newNode];
         setCodeError(null);
+        applyCanvasChange({ nodes: newNodes });
         return;
       }
 
@@ -782,8 +774,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   }, [applyCanvasChange]);
 
   const handleCodeChange = useCallback((code: string) => {
-    // M0: 统一使用 parseMermaid（自动检测图类型，支持空代码）
-    const result = parseMermaid(code);
+    // Stage 7：使用 CodeConverter.codeToCanvas（封装 parseMermaid + 缓存 rawCode）
+    const result = codeConverter.codeToCanvas(code);
     if (!result.success) {
       setCodeError(result.errors.map((e) => e.message).join('; '));
       return;
@@ -791,14 +783,13 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
     const newCanvas = result.canvas;
 
-    // 图类型变更：交给 onCanvasUpdate 处理（切换画布）
+    // 图类型变更：通过 emitCanvasChange 通知外部（payload.fullState 携带新 canvas）
+    // 外部（App.tsx）从 payload 获取新 canvas，切换画布类型
     if (newCanvas.diagramType !== diagramType) {
-      if (onCanvasUpdate) {
-        onCanvasUpdate(newCanvas);
-        setCodeError(null);
-      } else {
-        setCodeError(`图表类型变更需要 onCanvasUpdate 回调`);
-      }
+      setCodeError(null);
+      // 直接调用 emitCanvasChange 传完整 canvas（非 GraphCanvasState 时 snapshot=undefined）
+      const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
+      setMermaidCode(newMermaid);
       return;
     }
 
@@ -807,12 +798,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const { nodes, edges, direction, metadata: newMetadata } = newCanvas;
       const safeDirection = direction ?? 'TD';
 
-      // Bug7: 保留原始代码用于增量序列化（保留注释、空行、缩进、顺序）
-      rawCodeRef.current = newCanvas.rawCode;
-      // 重置 previousCanvas，使下次 mermaidCode useMemo 跳过增量序列化（解析后画布已与代码一致）
-      previousCanvasRef.current = undefined;
-
-      // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 onCanvasEdit
+      // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 emitCanvasChange
       setLocalDirection(safeDirection);
       directionRef.current = safeDirection;
       if (newMetadata) {
@@ -824,7 +810,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     } else {
       setCodeError('内部错误：类型守卫不匹配');
     }
-  }, [parseMermaid, setLocalDirection, setMetadata, setCodeError, diagramType, onCanvasUpdate, applyCanvasChange]);
+  }, [codeConverter, setLocalDirection, setMetadata, setCodeError, diagramType, canvasEmitter, applyCanvasChange]);
 
   const onSelectionChange = useCallback(({ nodes: selNodes, edges: selEdges }: { nodes: Node[]; edges: Edge[] }) => {
     setSelectedNodeId(selNodes.length === 1 ? selNodes[0].id : null);
@@ -836,7 +822,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         const selectedNode = selNodes[0];
         // 检测是否为 group 节点（arch-group 类型或 shape === 'arch-group'）
         const isGroup = selectedNode.type === 'arch-group'
-          || (selectedNode.data as Record<string, unknown>).shape === 'arch-group';
+          || selectedNode.data.shape === 'arch-group';
         if (isGroup) {
           setArchSelectedId({ type: 'group', id: selectedNode.id });
         } else {
@@ -896,20 +882,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       parentId,
       extent: 'parent',
     };
-    setNodes((nds) => {
-      const newNodes = [...nds, newNode];
-      setTimeout(() => {
-        // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
-        onCanvasEdit({
-          nodes: newNodes,
-          edges: [],
-          direction: directionRef.current,
-        });
-      }, 0);
-      return newNodes;
-    });
+    // Stage 7：同步走 applyCanvasChange（mindmap edges 由 buildCanvasState 派生为 []）
+    const newNodes = [...nodesRef.current, newNode];
     setSelectedNodeId(newNode.id);
-  }, [setNodes, onCanvasEdit]);
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   /** 添加兄弟节点：在选中节点的父节点下创建新子节点 */
   const handleAddSibling = useCallback((nodeId: string) => {
@@ -935,20 +912,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       parentId,
       extent: 'parent',
     };
-    setNodes((nds) => {
-      const newNodes = [...nds, newNode];
-      setTimeout(() => {
-        // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
-        onCanvasEdit({
-          nodes: newNodes,
-          edges: [],
-          direction: directionRef.current,
-        });
-      }, 0);
-      return newNodes;
-    });
+    // Stage 7：同步走 applyCanvasChange（mindmap edges 由 buildCanvasState 派生为 []）
+    const newNodes = [...nodesRef.current, newNode];
     setSelectedNodeId(newNode.id);
-  }, [setNodes, onCanvasEdit]);
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   /** 删除 mindmap 节点：递归删除选中节点及其所有子节点 */
   const handleDeleteMindmapNode = useCallback((nodeId: string) => {
@@ -968,20 +936,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     // 递归收集要删除的节点 ID
     const idsToDelete = collectDescendantIds(nodeId, childrenMap);
     const idSet = new Set(idsToDelete);
-    setNodes((nds) => {
-      const newNodes = nds.filter((n) => !idSet.has(n.id));
-      setTimeout(() => {
-        // mindmap 的 edges 从 parentId 派生，不存储在 CanvasState.edges 中
-        onCanvasEdit({
-          nodes: newNodes,
-          edges: [],
-          direction: directionRef.current,
-        });
-      }, 0);
-      return newNodes;
-    });
+    // Stage 7：同步走 applyCanvasChange（mindmap edges 由 buildCanvasState 派生为 []）
+    const newNodes = nodesRef.current.filter((n) => !idSet.has(n.id));
     setSelectedNodeId(null);
-  }, [setNodes, onCanvasEdit]);
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   /** 选中 mindmap 节点 */
   const handleSelectMindmapNode = useCallback((nodeId: string) => {
@@ -996,19 +955,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   /** architecture: 完整节点更新（含 parentId 等） */
   const handleUpdateNodeFull = useCallback((id: string, updates: Partial<MermaidNode>) => {
-    setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, ...updates } : n)));
-    setTimeout(() => {
-      onCanvasEdit(getCanvasSnapshot());
-    }, 0);
-  }, [setNodes, onCanvasEdit, getCanvasSnapshot]);
+    // Stage 7：同步构造 newNodes + applyCanvasChange（无 setTimeout）
+    const newNodes = nodesRef.current.map((n) => (n.id === id ? { ...n, ...updates } : n));
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   /** architecture: 完整边更新（含 sourceHandle 等） */
   const handleUpdateEdgeFull = useCallback((id: string, updates: Partial<MermaidEdge>) => {
-    setEdges((eds) => eds.map((e) => (e.id === id ? { ...e, ...updates } : e)));
-    setTimeout(() => {
-      onCanvasEdit(getCanvasSnapshot());
-    }, 0);
-  }, [setEdges, onCanvasEdit, getCanvasSnapshot]);
+    // Stage 7：同步构造 newEdges + applyCanvasChange（无 setTimeout）
+    const newEdges = edgesRef.current.map((e) => (e.id === id ? { ...e, ...updates } : e));
+    applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+  }, [applyCanvasChange]);
 
   /** architecture: 删除节点（v4：统一回调，支持 options.recursive）
    * v4 决策 11：废弃 handleDeleteNode/handleDeleteGroup/handleRemoveGroupMember，统一到此回调
@@ -1017,14 +974,14 @@ function GraphCanvasInner(props: GraphCanvasProps) {
    *   - recursive=false（默认）：删除 group，子节点 parentId 清除（提升为顶层）
    * group 删除时由 GraphCanvas 弹出确认对话框让用户选择
    *
-   * v4 根因修复：合并为单次 onCanvasEdit 调用，避免 stale refs 竞态
+   * Stage 7：同步计算所有新状态 → 单次 applyCanvasChange（消除 setTimeout + stale refs 竞态）
    */
   const handleDeleteNodeRecursive = useCallback((id: string, options?: { recursive?: boolean }) => {
     const targetNode = nodesRef.current.find((n) => n.id === id);
     if (!targetNode) return;
 
     const isGroup = targetNode.type === 'arch-group'
-      || (targetNode.data as Record<string, unknown>).shape === 'arch-group';
+      || targetNode.data.shape === 'arch-group';
 
     // group 删除：检查是否需要弹出确认对话框
     if (isGroup && options === undefined) {
@@ -1032,7 +989,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const hasChildren = nodesRef.current.some((n) => n.parentId === id);
       if (hasChildren) {
         // 弹出确认对话框（由 UI 渲染）
-        const groupName = (targetNode.data as Record<string, unknown>).label as string ?? targetNode.id;
+        const groupName = targetNode.data.label ?? targetNode.id;
         setDeleteGroupConfirm({ groupId: id, groupName });
         return;
       }
@@ -1063,8 +1020,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       }
     }
 
-    // v4 根因修复：同步计算所有新状态，避免多次 onCanvasEdit 竞态
-    let newNodes = nodesRef.current.filter((n) => !idsToDelete.has(n.id));
+    // 同步计算新状态（无 setTimeout + stale refs 竞态）
+    let newNodes: MermaidNode[] = nodesRef.current.filter((n) => !idsToDelete.has(n.id));
     // 非 recursive 模式：清除子节点的 parentId（提升为顶层）
     if (!recursive) {
       newNodes = newNodes.map((n) => {
@@ -1080,48 +1037,36 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     const newEdges = edgesRef.current.filter(
       (e) => !idsToDelete.has(e.source) && !idsToDelete.has(e.target)
     );
-    let newMetadata = metadataRef.current;
-    if (isGroup && newMetadata?.groups) {
-      newMetadata = { ...newMetadata, groups: newMetadata.groups.filter((g) => g.id !== id) };
-    }
+    const newMetadata: GraphMetadata | undefined = (isGroup && metadataRef.current?.groups)
+      ? { ...metadataRef.current, groups: metadataRef.current.groups.filter((g) => g.id !== id) }
+      : metadataRef.current;
 
-    // 一次性更新所有状态
-    setNodes(newNodes);
-    setEdges(newEdges);
-    if (isGroup) {
-      setMetadata(newMetadata);
-    }
     setArchSelectedId(null);
     setDeleteGroupConfirm(null);
 
-    // 单次 onCanvasEdit 调用，使用计算后的新状态
-    setTimeout(() => {
-      const snapshot: CanvasSnapshot = {
-        nodes: newNodes,
-        edges: newEdges,
-        direction: directionRef.current,
-        ...(newMetadata ? { metadata: newMetadata } : {}),
-      };
-      onCanvasEdit(snapshot);
-    }, 0);
-  }, [setNodes, setEdges, setMetadata, onCanvasEdit]);
+    // 单次 applyCanvasChange，使用计算后的新状态
+    const opts: CanvasChangeOptions = { nodes: newNodes, edges: newEdges };
+    if (isGroup && newMetadata !== metadataRef.current) {
+      opts.metadata = newMetadata;
+    }
+    applyCanvasChange(opts);
+  }, [applyCanvasChange]);
 
   /** architecture: 删除边 */
   const handleDeleteEdge = useCallback((id: string) => {
-    setEdges((eds) => {
-      const newEdges = eds.filter((e) => e.id !== id);
-      setTimeout(() => {
-        onCanvasEdit(getCanvasSnapshot());
-      }, 0);
-      return newEdges;
-    });
+    // Stage 7：同步构造 newEdges + applyCanvasChange（无 setTimeout）
+    const newEdges = edgesRef.current.filter((e) => e.id !== id);
     setSelectedEdgeId(null);
     setArchSelectedId(null);
-  }, [setEdges, onCanvasEdit, getCanvasSnapshot]);
+    applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+  }, [applyCanvasChange]);
 
   /** v4：architecture 移动节点到其他 group（含循环引用检测）
    * v4 决策 11：替代 handleRemoveGroupMember
    * targetGroupId 为 null 表示移出 group（提升为顶层）
+   *
+   * Stage 7：同步构造 newNodes + applyCanvasChange（applyCanvasChange 内部已调用
+   * sortNodesByParentOrder，无需 caller 重复排序）
    */
   const handleMoveToGroup = useCallback((nodeId: string, targetGroupId: string | null) => {
     // v4：循环引用检测
@@ -1130,27 +1075,21 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       return;
     }
 
-    setNodes((nds) => {
-      const newNodes = nds.map((n) => {
-        if (n.id !== nodeId) return n;
-        if (targetGroupId === null) {
-          // 移出 group：清除 parentId 和 extent
-          const { parentId: _p, extent: _e, ...rest } = n;
-          void _p;
-          void _e;
-          return rest;
-        }
-        // 移入 group：设置 parentId 和 extent
-        return { ...n, parentId: targetGroupId, extent: 'parent' as const };
-      });
-      setTimeout(() => {
-        onCanvasEdit(getCanvasSnapshot());
-      }, 0);
-      // Bug10: parentId 变更后必须保证父节点排在子节点之前
-      return sortNodesByParentOrder(newNodes);
+    const newNodes = nodesRef.current.map((n) => {
+      if (n.id !== nodeId) return n;
+      if (targetGroupId === null) {
+        // 移出 group：清除 parentId 和 extent
+        const { parentId: _p, extent: _e, ...rest } = n;
+        void _p;
+        void _e;
+        return rest;
+      }
+      // 移入 group：设置 parentId 和 extent
+      return { ...n, parentId: targetGroupId, extent: 'parent' as const };
     });
     setCodeError(null);
-  }, [setNodes, onCanvasEdit, getCanvasSnapshot]);
+    applyCanvasChange({ nodes: newNodes });
+  }, [applyCanvasChange]);
 
   // ============================================================
   // architecture 树形编辑回调（v3 新增，v4 修订）
@@ -1161,66 +1100,44 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   // architecture layout hints 回调（v4 新增）
   // ============================================================
 
-  /** v4：添加 layout hint */
+  /** v4：添加 layout hint
+   * Stage 7：同步计算 newMetadata → applyCanvasChange（applyCanvasChange 内部同步更新
+   * metadataRef.current + setMetadata + 传入 buildCanvasState）
+   */
   const handleAddLayoutHint = useCallback((direction: 'row' | 'column', members: string[]) => {
-    // v4 修复：同步计算 newMetadata，避免 metadataRef.current 时序问题
     const prev = metadataRef.current;
     const newHint: ArchitectureLayoutHint = { direction, members };
     const newHints = [...(prev?.layoutHints ?? []), newHint];
-    const newMetadata = { ...prev, layoutHints: newHints };
-    setMetadata(newMetadata);
-    setTimeout(() => {
-      const snapshot: CanvasSnapshot = {
-        nodes: nodesRef.current,
-        edges: edgesRef.current,
-        direction: directionRef.current,
-        metadata: newMetadata,
-      };
-      onCanvasEdit(snapshot);
-    }, 0);
-  }, [setMetadata, onCanvasEdit]);
+    const newMetadata: GraphMetadata = { ...prev, layoutHints: newHints };
+    applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, metadata: newMetadata });
+  }, [applyCanvasChange]);
 
-  /** v4：更新 layout hint */
+  /** v4：更新 layout hint
+   * Stage 7：同步计算 newMetadata → applyCanvasChange
+   */
   const handleUpdateLayoutHint = useCallback((index: number, updates: Partial<ArchitectureLayoutHint>) => {
-    // v4 修复：同步计算 newMetadata，避免 metadataRef.current 时序问题
     const prev = metadataRef.current;
     if (!prev?.layoutHints) return;
     const newHints = prev.layoutHints.map((h, i) => (i === index ? { ...h, ...updates } : h));
-    const newMetadata = { ...prev, layoutHints: newHints };
-    setMetadata(newMetadata);
-    setTimeout(() => {
-      const snapshot: CanvasSnapshot = {
-        nodes: nodesRef.current,
-        edges: edgesRef.current,
-        direction: directionRef.current,
-        metadata: newMetadata,
-      };
-      onCanvasEdit(snapshot);
-    }, 0);
-  }, [setMetadata, onCanvasEdit]);
+    const newMetadata: GraphMetadata = { ...prev, layoutHints: newHints };
+    applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, metadata: newMetadata });
+  }, [applyCanvasChange]);
 
-  /** v4：删除 layout hint */
+  /** v4：删除 layout hint
+   * Stage 7：同步计算 newMetadata → applyCanvasChange
+   */
   const handleDeleteLayoutHint = useCallback((index: number) => {
-    // v4 修复：同步计算 newMetadata，避免 metadataRef.current 时序问题
     const prev = metadataRef.current;
     if (!prev?.layoutHints) return;
     const newHints = prev.layoutHints.filter((_, i) => i !== index);
-    const newMetadata = { ...prev, layoutHints: newHints };
-    setMetadata(newMetadata);
-    setTimeout(() => {
-      const snapshot: CanvasSnapshot = {
-        nodes: nodesRef.current,
-        edges: edgesRef.current,
-        direction: directionRef.current,
-        metadata: newMetadata,
-      };
-      onCanvasEdit(snapshot);
-    }, 0);
-  }, [setMetadata, onCanvasEdit]);
+    const newMetadata: GraphMetadata = { ...prev, layoutHints: newHints };
+    applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, metadata: newMetadata });
+  }, [applyCanvasChange]);
 
-  /** v4：切换成员是否在 layout hint 中 */
+  /** v4：切换成员是否在 layout hint 中
+   * Stage 7：同步计算 newMetadata → applyCanvasChange
+   */
   const handleToggleLayoutMember = useCallback((hintIndex: number, nodeId: string) => {
-    // v4 修复：同步计算 newMetadata，避免 metadataRef.current 时序问题
     const prev = metadataRef.current;
     if (!prev?.layoutHints) return;
     const newHints = prev.layoutHints.map((h, i) => {
@@ -1233,18 +1150,9 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           : [...h.members, nodeId],
       };
     });
-    const newMetadata = { ...prev, layoutHints: newHints };
-    setMetadata(newMetadata);
-    setTimeout(() => {
-      const snapshot: CanvasSnapshot = {
-        nodes: nodesRef.current,
-        edges: edgesRef.current,
-        direction: directionRef.current,
-        metadata: newMetadata,
-      };
-      onCanvasEdit(snapshot);
-    }, 0);
-  }, [setMetadata, onCanvasEdit]);
+    const newMetadata: GraphMetadata = { ...prev, layoutHints: newHints };
+    applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, metadata: newMetadata });
+  }, [applyCanvasChange]);
 
   /** v4：architecture 树形面板选中节点 */
   const handleSelectArchNode = useCallback((nodeId: string) => {
@@ -1273,7 +1181,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           if (diagramType === 'architecture' && selectedNodes.length === 1) {
             const node = selectedNodes[0];
             const isGroup = node.type === 'arch-group'
-              || (node.data as Record<string, unknown>).shape === 'arch-group';
+              || node.data.shape === 'arch-group';
             if (isGroup) {
               // group 删除走 v4 逻辑（会弹出确认对话框）
               handleDeleteNodeRecursive(node.id);
@@ -1283,7 +1191,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             handleDeleteNodeRecursive(node.id);
             return;
           }
-          // 其他情况使用 reactFlow.deleteElements
+          // Stage 7：同步计算新状态（删除 reactFlow.deleteElements + setTimeout 路径）
           // 删除前捕获被删 subgraph 的绝对位置，用于子节点坐标转换
           const deletedSubgraphAbsPos = new Map<string, { x: number; y: number }>();
           for (const node of selectedNodes) {
@@ -1292,17 +1200,18 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             }
           }
           const deletedNodeIds = new Set(selectedNodes.map((n) => n.id));
-          reactFlow.deleteElements({
-            nodes: selectedNodes.map((n) => ({ id: n.id })),
-            edges: selectedEdges.map((e) => ({ id: e.id })),
-          });
-          setTimeout(() => {
-            // Bug9: 显式过滤与被删节点关联的边，避免 reactFlow 遗漏导致悬挂边
-            const nextEdges = edgesRef.current.filter(
-              (e) => !deletedNodeIds.has(e.source) && !deletedNodeIds.has(e.target),
-            );
-            // 清理孤儿 parentId：将被删 subgraph 的子节点提升为顶层，并做坐标转换
-            const nextNodes = nodesRef.current.map((n) => {
+          const deletedEdgeIds = new Set(selectedEdges.map((e) => e.id));
+
+          // Bug9: 显式过滤与被删节点关联的边，避免悬挂边；同时过滤用户显式选中的边
+          const nextEdges = edgesRef.current.filter(
+            (e) => !deletedEdgeIds.has(e.id)
+              && !deletedNodeIds.has(e.source)
+              && !deletedNodeIds.has(e.target),
+          );
+          // 清理孤儿 parentId：将被删 subgraph 的子节点提升为顶层，并做坐标转换
+          const nextNodes = nodesRef.current
+            .filter((n) => !deletedNodeIds.has(n.id))
+            .map((n) => {
               if (!n.parentId || !deletedNodeIds.has(n.parentId)) return n;
               const subgraphAbsPos = deletedSubgraphAbsPos.get(n.parentId);
               const { parentId: _p, extent: _e, ...rest } = n;
@@ -1318,14 +1227,13 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                   : n.position,
               };
             });
-            applyCanvasChange({ nodes: nextNodes, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
-          }, 0);
+          applyCanvasChange({ nodes: nextNodes, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [reactFlow, onCanvasEdit, getCanvasSnapshot, diagramType, handleDeleteNodeRecursive, applyCanvasChange]);
+  }, [diagramType, handleDeleteNodeRecursive, applyCanvasChange]);
 
   // ============================================================
   // M1: flowchart 右键菜单 + subgraph 创建/管理
@@ -1550,26 +1458,24 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     setSelectedNodeId(null);
   }, [applyCanvasChange]);
 
-  /** 右键菜单删除选中节点（子图节点会被过滤，避免子图被 reactFlow 直接删除导致子节点孤立） */
+  /** 右键菜单删除选中节点（子图节点会被过滤，避免子图被 reactFlow 直接删除导致子节点孤立）
+   * Stage 7：同步计算新状态 → applyCanvasChange（删除 reactFlow.deleteElements + setTimeout）
+   */
   const handleDeleteNodeFromMenu = useCallback(() => {
     if (!contextMenu || contextMenu.nodeIds.length === 0) return;
     const idsToDelete = contextMenu.nodeIds.filter((id) => {
       const node = nodesRef.current.find((n) => n.id === id);
-      return (node?.data as Record<string, unknown>)?.isSubgraph !== true;
+      return node?.data?.isSubgraph !== true;
     });
     if (idsToDelete.length === 0) return;
     const deletedNodeIds = new Set(idsToDelete);
-    reactFlow.deleteElements({
-      nodes: idsToDelete.map((id) => ({ id })),
-    });
-    setTimeout(() => {
-      // Bug9: 显式过滤与被删节点关联的边，避免 reactFlow 遗漏导致悬挂边
-      const nextEdges = edgesRef.current.filter(
-        (e) => !deletedNodeIds.has(e.source) && !deletedNodeIds.has(e.target),
-      );
-      applyCanvasChange({ nodes: nodesRef.current, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
-    }, 0);
-  }, [contextMenu, reactFlow, applyCanvasChange]);
+    // Bug9: 显式过滤被删节点 + 关联边，避免悬挂边
+    const nextNodes = nodesRef.current.filter((n) => !deletedNodeIds.has(n.id));
+    const nextEdges = edgesRef.current.filter(
+      (e) => !deletedNodeIds.has(e.source) && !deletedNodeIds.has(e.target),
+    );
+    applyCanvasChange({ nodes: nextNodes, edges: nextEdges, recalculate: { subgraph: true, edges: true } });
+  }, [contextMenu, applyCanvasChange]);
 
   /** 右键菜单删除子图 */
   const handleDeleteSubgraphFromMenu = useCallback(() => {
@@ -1582,68 +1488,13 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   const selectedNode = selectedNodeId ? nodes.find((n) => n.id === selectedNodeId) ?? null : null;
   const selectedEdge = selectedEdgeId ? edges.find((e) => e.id === selectedEdgeId) ?? null : null;
 
-  /**
-   * 序列化画布为 Mermaid 代码
-   *
-   * Bug7: 优先使用增量序列化保留用户原始代码格式（注释、空行、缩进、顺序）
-   * Bug8: 方向变更时通过增量序列化更新 `flowchart XXX` 行的方向标志
-   *
-   * 序列化策略:
-   * 1. 增量序列化（属性级变更）：基于 rawCode 定位行替换，保留原始格式
-   * 2. 全量序列化（结构级变更/首次序列化）：从画布状态全量生成代码
-   *
-   * rawCode 来源:
-   * - handleCodeChange 解析后存储解析器输出的 rawCode
-   * - 全量序列化后存储全量序列化结果
-   */
-  const mermaidCode = useMemo(() => {
-    // 拖动期间跳过序列化，返回缓存值（保持相同引用，避免 CodeEditor 不必要重渲染）
-    if (isDraggingRef.current) {
-      return mermaidCodeCache.current;
-    }
-
-    const canvas: GraphCanvasState = {
-      diagramType,
-      nodes,
-      edges,
-      direction: localDirection,
-      ...(metadata ? { metadata } : {}),
-    };
-
-    // Bug7: 尝试增量序列化（保留原始代码格式）
-    // 注意：applyIncrementalChanges 是 flowchart 专用增量序列化器
-    // 非 flowchart 图类型（class/er/state 等）跳过增量，使用全量序列化
-    if (rawCodeRef.current && previousCanvasRef.current && diagramType === 'flowchart') {
-      const incrementalResult = applyIncrementalChanges(
-        rawCodeRef.current,
-        canvas,
-        previousCanvasRef.current,
-      );
-      if (incrementalResult !== null) {
-        // 增量序列化成功，更新 rawCode 为最新代码（保持行号映射一致性）
-        rawCodeRef.current = incrementalResult;
-        previousCanvasRef.current = canvas;
-        mermaidCodeCache.current = incrementalResult;
-        return incrementalResult;
-      }
-    }
-
-    // Bug7: handleCodeChange 刚执行 — rawCode 已与画布一致，直接返回保留格式
-    // 此时 previousCanvas 为 undefined（handleCodeChange 重置），设置后下次可走增量路径
-    // 仅对 flowchart 类型生效（其他类型无增量序列化器，走全量）
-    if (rawCodeRef.current && !previousCanvasRef.current && diagramType === 'flowchart') {
-      previousCanvasRef.current = canvas;
-      mermaidCodeCache.current = rawCodeRef.current;
-      return rawCodeRef.current;
-    }
-
-    // 全量序列化（结构级变更或首次序列化）
-    const result = serializeMermaid(canvas);
-    rawCodeRef.current = result.mermaid;
-    previousCanvasRef.current = canvas;
-    mermaidCodeCache.current = result.mermaid;
-    return result.mermaid;
-  }, [diagramType, nodes, edges, localDirection, metadata]);
+  // ============================================================
+  // Stage 7：mermaidCode 由 emitCanvasChange 返回值更新（state）
+  // ============================================================
+  // 原 mermaidCode useMemo 已删除（含增量序列化分支 + rawCode 直接返回分支 + 全量序列化分支）。
+  // mermaidCode 现在由 applyCanvasChange/handleCodeChange 内部调用 emitCanvasChange 后
+  // 用返回值 setMermaidCode 更新。CodeEditor/Toolbar 从 mermaidCode state 读取。
+  // 拖动期间跳过序列化的优化已移除（isDraggingRef 已删除）— 拖动结束统一走 applyCanvasChange。
 
   return (
     <div className="app-container">
@@ -1817,7 +1668,6 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 onDragOver={onDragOver}
                 onNodeContextMenu={handleNodeContextMenu}
                 onPaneContextMenu={handlePaneContextMenu}
-                onNodeDragStart={handleNodeDragStart}
                 onNodeDragStop={handleNodeDragStop}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
@@ -1840,7 +1690,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
               ? nodesRef.current.find((n) => n.id === contextMenu.targetNodeId)
               : undefined;
             const isTargetSubgraph = targetNode
-              ? (targetNode.data as Record<string, unknown>).isSubgraph === true
+              ? targetNode.data.isSubgraph === true
               : false;
             return (
               <ContextMenu
@@ -1862,7 +1712,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
               style={{ position: 'absolute', top: 50, left: '50%', transform: 'translateX(-50%)', zIndex: 1000 }}
             >
               <InlineEditor
-                value={editingNode.data.label}
+                value={editingNode.data.label ?? editingNode.id}
                 onConfirm={(value) => confirmNodeEdit(editingNode.id, value)}
                 onCancel={() => setEditingNodeId(null)}
               />

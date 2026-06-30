@@ -159,41 +159,41 @@ function formatShapeData(id: string, data: MermaidNodeData): string {
   }
 
   // icon
-  const icon = readField<string>(data, 'icon');
+  const icon = data.icon;
   if (icon) {
     entries.push(`icon: "${icon}"`);
   }
 
   // form
-  const form = readField<'circle' | 'square' | 'rounded'>(data, 'form');
+  const form = data.form;
   if (form) {
     entries.push(`form: ${form}`);
   }
 
   // pos
-  const pos = readField<'t' | 'b'>(data, 'pos');
+  const pos = data.pos;
   if (pos) {
     entries.push(`pos: ${pos}`);
   }
 
   // img
-  const img = readField<string>(data, 'img');
+  const img = data.img;
   if (img) {
     entries.push(`img: "${img}"`);
   }
 
   // assetWidth / assetHeight
-  const assetWidth = readField<number>(data, 'assetWidth');
+  const assetWidth = data.assetWidth;
   if (assetWidth !== undefined) {
     entries.push(`w: ${assetWidth}`);
   }
-  const assetHeight = readField<number>(data, 'assetHeight');
+  const assetHeight = data.assetHeight;
   if (assetHeight !== undefined) {
     entries.push(`h: ${assetHeight}`);
   }
 
   // constraint
-  const constraint = readField<'on' | 'off'>(data, 'constraint');
+  const constraint = data.constraint;
   if (constraint) {
     entries.push(`constraint: ${constraint}`);
   }
@@ -213,18 +213,20 @@ function formatShapeData(id: string, data: MermaidNodeData): string {
  */
 export function serializeVertex(node: MermaidNode): string {
   const { id, data } = node;
-  const labelType = readField<string>(data, 'labelType');
+  const labelType = data.labelType;
   const formattedLabel = formatLabel(data.label ?? id, labelType);
 
   // 带属性的矩形
-  const props = readField<Record<string, unknown>>(data, 'props');
+  const props = data.props;
   if (props && Object.keys(props).length > 0) {
     return formatRectWithProps(id, formattedLabel, props);
   }
 
   // jison 语法层标准形状
-  if (JISON_SYNTAX_SHAPES.has(data.shape)) {
-    return formatShape(id, formattedLabel, data.shape);
+  // shape 可选（根因2修复）：边规则引用的节点可能从未定义 shape，序列化时用默认 'rect'
+  const shape = data.shape ?? 'rect';
+  if (JISON_SYNTAX_SHAPES.has(shape)) {
+    return formatShape(id, formattedLabel, shape);
   }
 
   // 扩展形状（shapeData 语法）
@@ -239,25 +241,9 @@ export function serializeVertex(node: MermaidNode): string {
  * @returns `:::className` 或空字符串
  */
 export function serializeVertexClassSuffix(node: MermaidNode): string {
-  const classNames = readField<string[]>(node.data, 'classNames');
+  const classNames = node.data.classNames;
   if (!classNames || classNames.length === 0) {
     return '';
   }
   return `:::${classNames.join(',')}`;
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/**
- * 安全读取 MermaidNodeData 的扩展字段
- * MermaidNodeData 使用 [key: string]: unknown 索引签名承载扩展字段
- */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

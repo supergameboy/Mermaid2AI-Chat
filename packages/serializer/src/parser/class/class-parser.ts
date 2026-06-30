@@ -29,6 +29,7 @@ import type {
   ClassRelationType,
   ClassLineType,
   ClassVisibility,
+  ClassStereotype,
   NodeMember,
   ClassNamespaceInfo,
   ClassNoteInfo,
@@ -82,11 +83,6 @@ export interface ClassParseResult {
 // ============================================================
 // AST → CanvasState 映射
 // ============================================================
-
-/** Class stereotype（从 annotation 推断） */
-type ClassStereotype =
-  | 'interface' | 'abstract' | 'annotation' | 'enum'
-  | 'protocol' | 'exception' | 'metaclass' | 'stereotype';
 
 /** annotation → stereotype 映射 */
 const ANNOTATION_TO_STEREOTYPE: Readonly<Record<string, ClassStereotype>> = {
@@ -265,7 +261,7 @@ function mapAstToCanvasState(ast: ClassAST): GraphCanvasState {
     diagramType: 'classDiagram',
     nodes,
     edges,
-    ...(ast.direction ? { direction: ast.direction as GraphCanvasState['direction'] } : {}),
+    ...(ast.direction ? { direction: ast.direction } : {}),
     metadata,
   };
 }
@@ -369,7 +365,7 @@ function mapRelationToEdge(relation: ClassRelation, index: number): MermaidEdge 
   const edgeStyle: MermaidEdgeStyle = classLineType === 'dotted' ? 'dotted' : 'line';
 
   // 构建边数据
-  // 注意：class 的基数使用 classCardinality 扩展字段（通过索引签名承载），
+  // 注意：class 的基数使用 classCardinality 扩展字段（MermaidEdgeData 显式字段），
   // 避免与 MermaidEdgeData.cardinality（ER 专用，{ from: ERCardinality; to: ERCardinality }）冲突
   const data: MermaidEdgeData = {
     edgeStyle,

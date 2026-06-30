@@ -4,8 +4,8 @@
  * 验证 CanvasState → Mermaid 代码的序列化功能
  */
 import { describe, it, expect } from 'vitest';
-import { serializeFlowchart } from '../../src/serializer/flowchart/flowchart-serializer.js';
-import { parseFlowchartCode } from '../../src/parser/flowchart/flowchart-parser.js';
+import { serializeMermaid } from '../../src/serialize-dispatcher.js';
+import { parseMermaid } from '../../src/parse-dispatcher.js';
 import type { GraphCanvasState, MermaidNode, MermaidEdge } from '../../src/types.js';
 
 describe('FlowchartSerializer', () => {
@@ -22,7 +22,7 @@ describe('FlowchartSerializer', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('flowchart TD');
@@ -46,7 +46,7 @@ describe('FlowchartSerializer', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('A[Rect]');
     expect(result.mermaid).toContain('B(Rounded)');
@@ -76,7 +76,7 @@ describe('FlowchartSerializer', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('A --> B');
     expect(result.mermaid).toContain('C --o D');
@@ -101,7 +101,7 @@ describe('FlowchartSerializer', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('A -->|Yes| B');
     expect(result.mermaid).toContain('A -->|No| C');
@@ -118,7 +118,7 @@ describe('FlowchartSerializer', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('A@{ shape: document, label: "Document" }');
     expect(result.mermaid).toContain('B@{ shape: note, label: "Note" }');
@@ -136,7 +136,7 @@ describe('FlowchartSerializer', () => {
       },
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('accTitle: My Flowchart');
     expect(result.mermaid).toContain('accDescr: This is a description');
@@ -158,7 +158,7 @@ describe('FlowchartSerializer', () => {
       } as never,
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('classDef red fill:#f00,stroke:#900');
     expect(result.mermaid).toContain('class A red');
@@ -174,7 +174,7 @@ describe('FlowchartSerializer', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('style A fill:#f00,stroke:#900');
   });
@@ -192,7 +192,7 @@ describe('FlowchartSerializer', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('linkStyle 0 stroke:#f00');
   });
@@ -202,14 +202,20 @@ describe('FlowchartSerializer', () => {
       diagramType: 'flowchart',
       direction: 'TD',
       nodes: [
-        createNode('A', 'Click me', 'rect', { clickUrl: 'https://example.com', linkTarget: '_blank' }),
+        createNode('A', 'Click me'),
       ],
       edges: [],
+      metadata: {
+        // 决策15：click 事件从 metadata.flowClickEvents 读取
+        flowClickEvents: [
+          { nodeId: 'A', link: 'https://example.com', linkTarget: '_blank' },
+        ],
+      },
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
-    expect(result.mermaid).toContain('click A "https://example.com" _blank');
+    expect(result.mermaid).toContain('click A href "https://example.com" _blank');
   });
 
   it('应序列化 subgraph', () => {
@@ -237,7 +243,7 @@ describe('FlowchartSerializer', () => {
       edges: [createEdge('e1', 'A', 'B', 'arrow')],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.mermaid).toContain('subgraph dev[Development]');
     expect(result.mermaid).toContain('A[Code]');
@@ -254,7 +260,7 @@ describe('FlowchartSerializer', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
 
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('flowchart TD');
@@ -264,20 +270,21 @@ describe('FlowchartSerializer', () => {
     const code = `flowchart TD
     A[Hello] --> B[World]`;
 
-    const parseResult = parseFlowchartCode(code);
+    const parseResult = parseMermaid(code);
     expect(parseResult.success).toBe(true);
 
-    const serializeResult = serializeFlowchart(parseResult.canvas);
+    const serializeResult = serializeMermaid(parseResult.canvas);
     expect(serializeResult.errors).toHaveLength(0);
 
     // 重新解析序列化后的代码，验证语义一致
-    const reParseResult = parseFlowchartCode(serializeResult.mermaid);
+    const reParseResult = parseMermaid(serializeResult.mermaid);
     expect(reParseResult.success).toBe(true);
-    expect(reParseResult.canvas.nodes).toHaveLength(2);
-    expect(reParseResult.canvas.edges).toHaveLength(1);
+    const reParseCanvas = reParseResult.canvas as GraphCanvasState;
+    expect(reParseCanvas.nodes).toHaveLength(2);
+    expect(reParseCanvas.edges).toHaveLength(1);
 
-    const nodeA = reParseResult.canvas.nodes.find((n) => n.id === 'A');
-    const nodeB = reParseResult.canvas.nodes.find((n) => n.id === 'B');
+    const nodeA = reParseCanvas.nodes.find((n) => n.id === 'A');
+    const nodeB = reParseCanvas.nodes.find((n) => n.id === 'B');
     expect(nodeA?.data.label).toBe('Hello');
     expect(nodeB?.data.label).toBe('World');
     expect(nodeA?.data.shape).toBe('rect');
@@ -293,17 +300,18 @@ describe('FlowchartSerializer', () => {
     E([Stadium])
     F[[Subroutine]]`;
 
-    const parseResult = parseFlowchartCode(code);
+    const parseResult = parseMermaid(code);
     expect(parseResult.success).toBe(true);
 
-    const serializeResult = serializeFlowchart(parseResult.canvas);
+    const serializeResult = serializeMermaid(parseResult.canvas);
     expect(serializeResult.errors).toHaveLength(0);
 
-    const reParseResult = parseFlowchartCode(serializeResult.mermaid);
+    const reParseResult = parseMermaid(serializeResult.mermaid);
     expect(reParseResult.success).toBe(true);
-    expect(reParseResult.canvas.nodes).toHaveLength(6);
+    const reParseCanvas = reParseResult.canvas as GraphCanvasState;
+    expect(reParseCanvas.nodes).toHaveLength(6);
 
-    const shapes = reParseResult.canvas.nodes.map((n) => n.data.shape);
+    const shapes = reParseCanvas.nodes.map((n) => n.data.shape);
     expect(shapes).toContain('rect');
     expect(shapes).toContain('rounded');
     expect(shapes).toContain('diamond');
@@ -320,7 +328,7 @@ describe('FlowchartSerializer', () => {
 function createNode(
   id: string,
   label: string,
-  shape: MermaidNode['data']['shape'],
+  shape: MermaidNode['data']['shape'] = 'rect',
   extra?: Record<string, unknown>,
 ): MermaidNode {
   return {

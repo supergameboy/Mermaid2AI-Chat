@@ -37,6 +37,8 @@ import type {
   ErDBYY,
 } from './types.js';
 import type { ERAST } from '../../ast/er-ast.js';
+import type { FlowchartDirection } from '../../types.js';
+import { normalizeDirection } from '../direction-utils.js';
 import { CARDINALITY, IDENTIFICATION } from './constants.js';
 
 // ============================================================
@@ -77,7 +79,7 @@ export class ErDB implements ErDBYY {
   private subGraphs: ErSubGraph[] = [];
   private subGraphLookup = new Map<string, ErSubGraph>();
   private subCount = 0;
-  private direction = 'TB';
+  private direction: FlowchartDirection = 'TB';
   private accTitleValue: string | undefined;
   private accDescriptionValue: string | undefined;
 
@@ -248,13 +250,21 @@ export class ErDB implements ErDBYY {
   // ============================================================
 
   /** 获取方向 */
-  public getDirection(): string {
+  public getDirection(): FlowchartDirection {
     return this.direction;
   }
 
-  /** 设置方向（jison 调用） */
+  /**
+   * 设置方向（jison 调用）
+   *
+   * 边界校验：调用 normalizeDirection 在 jison→db 边界完成字符串→FlowchartDirection 校验
+   * 无效方向被忽略，保持原值（默认 'TB'）
+   */
   public setDirection(dir: string): void {
-    this.direction = dir;
+    const normalized = normalizeDirection(dir);
+    if (normalized) {
+      this.direction = normalized;
+    }
   }
 
   // ============================================================

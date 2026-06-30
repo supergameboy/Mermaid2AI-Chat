@@ -16,7 +16,7 @@ import {
   type EdgeProps,
   type InternalNode,
 } from '@xyflow/react';
-import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
+import type { MermaidEdgeData, MermaidEdgeStyle, MermaidNode } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './flowchart/edge-markers.js';
 import {
   getBoundaryConnectionPoint,
@@ -30,8 +30,8 @@ import {
  * 返回 source/target 的坐标和方向（Position）。
  */
 function getEdgeParams(
-  source: InternalNode,
-  target: InternalNode,
+  source: InternalNode<MermaidNode>,
+  target: InternalNode<MermaidNode>,
 ): {
   sx: number;
   sy: number;
@@ -64,8 +64,8 @@ export const FloatingEdgeComponent = memo(({
   data,
   selected,
 }: EdgeProps) => {
-  const sourceNode = useInternalNode(source);
-  const targetNode = useInternalNode(target);
+  const sourceNode = useInternalNode<MermaidNode>(source);
+  const targetNode = useInternalNode<MermaidNode>(target);
 
   // 节点未挂载或未测量时，不渲染边（避免初始渲染异常）
   if (!sourceNode || !targetNode) return null;

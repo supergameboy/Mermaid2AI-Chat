@@ -37,6 +37,12 @@ import {
 } from '@mermaid2aichat/serializer';
 import { WsServer, type WsServerMessage, type WsClientMessage } from '../../src/ws-server.js';
 import { WorkspaceRegistry } from '../../src/workspace-registry.js';
+import {
+  createBroadcastEmitter,
+  createMessageBus,
+  registerHandlers,
+} from '../../src/bus/index.js';
+import type { BroadcastEmitter, MessageBus, OperationContext } from '../../src/bus/index.js';
 
 // ============================================================
 // 12 种 DiagramType 完整列表
@@ -192,6 +198,20 @@ beforeAll(async () => {
   // 创建工作区注册表和 WebSocket 服务器
   registry = new WorkspaceRegistry();
   wsServer = new WsServer(httpServer, registry);
+
+  // 初始化 MessageBus（与 mcp-server.ts 初始化顺序一致，解决循环依赖）
+  // 1. BroadcastEmitter（依赖 wsServer 作为 WsBroadcastPort + registry）
+  const broadcastEmitter: BroadcastEmitter = createBroadcastEmitter(wsServer, registry);
+  // 2. MessageBus（依赖 contextFactory，contextFactory 依赖 broadcastEmitter + registry）
+  const contextFactory = async (root: string): Promise<OperationContext> => {
+    const { store, persistence, loader } = await registry.getOrCreate(root);
+    return { store, persistence, broadcastEmitter, workspaceRoot: root, loader };
+  };
+  const messageBus: MessageBus = createMessageBus(contextFactory);
+  // 3. 注册所有 Handler
+  registerHandlers(messageBus);
+  // 4. 注入 MessageBus 到 WsServer（必须在客户端连接前调用）
+  wsServer.setMessageBus(messageBus);
 
   // 预初始化工作区（确保 beforeEach 能获取到 store）
   await registry.getOrCreate(workspaceRoot);

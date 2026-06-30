@@ -3,6 +3,9 @@
  * 单一数据源：所有包通过 import 引用，禁止重新定义
  */
 
+import type { FlowLabelType, FlowClickEvent, FlowSubGraph } from './ast/flowchart-ast.js';
+import type { StyleClass } from './parser/class/types.js';
+
 // ============================================================
 // 1. 节点形状类型（对齐官方 shapes.ts，70+ 种）
 // ============================================================
@@ -222,6 +225,11 @@ export type ClassVisibility = '+' | '-' | '#' | '~' | '';
 /** Class Diagram 成员分类符 */
 export type ClassClassifier = '*' | '$' | '';
 
+/** Class Diagram 构造型（从 annotation 推断，如 `<<interface>>`） */
+export type ClassStereotype =
+  | 'interface' | 'abstract' | 'annotation' | 'enum'
+  | 'protocol' | 'exception' | 'metaclass' | 'stereotype';
+
 // ============================================================
 // 6. ER Diagram 基数类型（对齐官方 erDiagram.jison）
 // ============================================================
@@ -310,6 +318,20 @@ export type ArchitectureAlignment = 'vertical' | 'horizontal' | 'bend';
 
 /** 流程图方向 */
 export type FlowchartDirection = 'TB' | 'TD' | 'BT' | 'RL' | 'LR';
+
+/**
+ * FlowchartDirection 类型守卫
+ *
+ * 用于外部数据（JSON.parse / localStorage / WebSocket 消息）→ typed structure 边界校验
+ * （code-standards 第5章：边界校验在入口处完成）
+ *
+ * 注意：jison parser 输出的方向字符串可能包含符号（<,^,>,v）和 'TD' 同义词，
+ * 需使用 parser/direction-utils.ts 的 normalizeDirection 完成归一化；
+ * 本类型守卫仅做字面量匹配，不做归一化。
+ */
+export function isFlowchartDirection(dir: string): dir is FlowchartDirection {
+  return dir === 'TB' || dir === 'TD' || dir === 'BT' || dir === 'RL' || dir === 'LR';
+}
 
 /** 节点样式 */
 export interface NodeStyle {
@@ -433,6 +455,20 @@ export interface ClassNoteInfo {
   label: string;
 }
 
+/** classDiagram 关系基数（source 端 / target 端的基数标签，如 "1" "0..*"） */
+export interface ClassCardinality {
+  from: string;
+  to: string;
+}
+
+/** sequenceDiagram Box 信息（box 语句定义的参与者分组，单一数据源） */
+export interface SequenceBoxInfo {
+  id: string;
+  name: string;
+  color: string;
+  actorKeys: string[];
+}
+
 /** architecture 分组信息（v4 根因修复：移除 title/in/icon，group 属性全部通过 nodes[] 表达）
  *
  * 单一数据源原则：
@@ -533,11 +569,36 @@ export interface MindmapDecorationInfo {
 /**
  * Mermaid 节点数据
  * 统一类型定义，所有模块引用此类型，禁止重新定义
- * 索引签名满足 React Flow Record<string, unknown> 约束
+ *
+ * v4 决策6：删除 `[key: string]: unknown` 索引签名，所有扩展字段显式类型化。
+ * React Flow NodeProps 约束通过 MermaidNode 顶层（不加索引签名）保证 width/height 不被视为 required。
+ *
+ * 类型形式选择：必须使用 `type` 别名（对象字面量形式），不可改回 `interface`。
+ * 原因：TypeScript 仅为 type alias（对象字面量形式）推导隐式索引签名，
+ * 使其可赋值给 `Record<string, unknown>`，从而满足 React Flow
+ * `Node<T extends Record<string, unknown>>` 约束；interface 不享有此推导。
+ * 同时不显式声明 `[key: string]: unknown`，保留对未知字段访问的编译期错误（类型安全）。
  */
-export interface MermaidNodeData {
-  label: string;
-  shape: MermaidShapeType;
+export type MermaidNodeData = {
+  /**
+   * 节点标签文本
+   *
+   * 可选的原因：边规则 `A --> B` 产出的 VertexBlock 不携带 label（jison 边规则
+   * 不解析标签语法），Converter 不应 fallback 为 nodeId 掩盖这一事实（code-standards 第6章）。
+   * mergeNode 跳过 undefined 字段，保留先定义的真实 label；若节点从未定义 label，
+   * 由渲染层（shape-boundary.ts 已用 `?? id`）和序列化层（vertex-serializer.ts:217
+   * 已用 `data.label ?? id`）处理默认值。
+   */
+  label?: string;
+  /**
+   * 节点形状类型
+   *
+   * 可选的原因：边规则 `A --> B` 产出的 VertexBlock 不携带 shape（jison 边规则
+   * 不解析形状语法），Converter 不应 fallback 掩盖这一事实（code-standards 第6章）。
+   * mergeNode 跳过 undefined 字段，保留先定义的真实 shape；若节点从未定义 shape，
+   * 由渲染层（shape-boundary.ts:106 已用 `?? 'rect'`）处理默认值。
+   */
+  shape?: MermaidShapeType;
   style?: NodeStyle;
   // === 类型专用字段（可选，通过 diagramType 约束）===
   /** classDiagram: 类成员列表 */
@@ -574,8 +635,70 @@ export interface MermaidNodeData {
   clickCallback?: string;
   /** 通用: tooltip */
   tooltip?: string;
-  [key: string]: unknown;
-}
+  // === flowchart 扩展字段（对齐 ast/flowchart-ast.ts FlowVertex）===
+  /** flowchart: 是否为子图节点 */
+  isSubgraph?: boolean;
+  /** 原始行号（0-based，决策10 方案B 适配器下可能为 undefined；保留用于调试和日志，不参与核心数据流） */
+  _sourceLine?: number;
+  /** 子图方向（flowchart/erDiagram/stateDiagram 通用，节点级别） */
+  dir?: string;
+  /** flowchart: 是否为用户显式声明的方向 */
+  hasExplicitDir?: boolean;
+  /** flowchart: 子图节点 ID 列表（仅 isSubgraph=true 时有效） */
+  subgraphNodes?: string[];
+  /** flowchart: 内联样式列表（style 语句，序列化用） */
+  styles?: string[];
+  /** flowchart: 标签类型 */
+  labelType?: FlowLabelType;
+  /** flowchart: 节点属性（`[|field:value|]` 语法） */
+  props?: Record<string, unknown>;
+  /** flowchart: 链接 target（_self/_blank/_parent/_top） */
+  linkTarget?: string;
+  /** flowchart: 图标名称 */
+  icon?: string;
+  /** flowchart: 图标形式 */
+  form?: 'circle' | 'square' | 'rounded';
+  /** flowchart: 标签位置 */
+  pos?: 't' | 'b';
+  /** flowchart: 图片 URL */
+  img?: string;
+  /** flowchart: 图片宽度 */
+  assetWidth?: number;
+  /** flowchart: 图片高度 */
+  assetHeight?: number;
+  /** flowchart: 布局约束 */
+  constraint?: 'on' | 'off';
+  /** flowchart: 是否有回调 */
+  haveCallback?: boolean;
+  // === classDiagram 扩展字段（对齐 parser/class/types.ts ClassNode）===
+  /** classDiagram: 是否为根节点 */
+  isRoot?: boolean;
+  /** classDiagram: 构造型（如 `<<interface>>`） */
+  stereotype?: ClassStereotype;
+  /** classDiagram: 注解列表 */
+  annotations?: string[];
+  /** classDiagram: 泛型类型（如 `List~Item~` 中的 `Item`） */
+  generics?: string;
+  /** classDiagram: 别名 */
+  alias?: string;
+  // === stateDiagram 扩展字段 ===
+  /** stateDiagram: Note 位置（'left of' | 'right of'） */
+  notePosition?: StateNotePosition;
+  // === erDiagram 扩展字段 ===
+  /** erDiagram: 实体颜色索引（用于 ER 渲染器分配颜色） */
+  colorIndex?: number;
+  // === sequenceDiagram 扩展字段（对齐 parser/sequence/sequence-parser.ts）===
+  /** sequenceDiagram: 参与者类型原始值（actor/participant 的底层枚举） */
+  sequenceActorType?: string;
+  /** sequenceDiagram: 参与者是否自动换行 */
+  sequenceActorWrap?: boolean;
+  /** sequenceDiagram: 参与者所属 box 名称 */
+  sequenceBoxName?: string;
+  /** sequenceDiagram: 参与者链接映射（值来自 JSON.parse，类型不确定） */
+  sequenceLinks?: Record<string, unknown>;
+  /** sequenceDiagram: 参与者属性映射（值来自 JSON.parse，类型不确定） */
+  sequenceProperties?: Record<string, unknown>;
+};
 
 // ============================================================
 // 14. 边数据（统一类型，禁止各模块重新定义）
@@ -584,9 +707,13 @@ export interface MermaidNodeData {
 /**
  * Mermaid 边数据
  * 统一类型定义，所有模块引用此类型，禁止重新定义
- * 索引签名满足 React Flow Record<string, unknown> 约束
+ *
+ * v4 决策6：删除 `[key: string]: unknown` 索引签名，所有扩展字段显式类型化。
+ *
+ * 类型形式选择：必须使用 `type` 别名（对象字面量形式），原因同 MermaidNodeData —
+ * 仅为 type alias 推导隐式索引签名，满足 React Flow Edge 约束。
  */
-export interface MermaidEdgeData {
+export type MermaidEdgeData = {
   edgeStyle: MermaidEdgeStyle;
   label?: string;
   // === 类型专用字段（可选，通过 diagramType 约束）===
@@ -626,8 +753,39 @@ export interface MermaidEdgeData {
   sourcePosition?: 'top' | 'bottom' | 'left' | 'right';
   /** flowchart: 布局阶段计算的 target 连接方向 */
   targetPosition?: 'top' | 'bottom' | 'left' | 'right';
-  [key: string]: unknown;
-}
+  /** flowchart: 是否为自环边（运行时由布局标记，渲染据此绕圈绘制） */
+  isSelfLoop?: boolean;
+  // === flowchart 扩展字段（对齐 ast/flowchart-ast.ts FlowEdge）===
+  /** flowchart: 内联样式列表（linkStyle 语句，序列化用） */
+  styles?: string[];
+  /** flowchart: 曲线类型 */
+  interpolate?: string;
+  /**
+   * flowchart: 边动画
+   *
+   * 决策18 扩展为联合类型（保留 FlowEdge.animation 速度信息）：
+   *   - undefined: 无动画
+   *   - true: 默认速度动画（向后兼容）
+   *   - 'fast' | 'slow': 显式速度
+   *
+   * 对齐 ast/flowchart-ast.ts FlowEdge.animate (boolean) + FlowEdge.animation ('fast'|'slow')，
+   * 合并为单字段消除原 flowchart-parser.ts:474-475 同时设置 animate + animation 两个字段的冗余。
+   */
+  animate?: boolean | 'fast' | 'slow';
+  /** flowchart: 边长度（对应 `---`/`----`/`-----` 语法，用于 dagre minlen） */
+  length?: number;
+  /** flowchart: 是否为用户定义 ID */
+  isUserDefinedId?: boolean;
+  /** flowchart: 边标签类型（对齐 FlowEdge.labelType，markdown/string/text 三种；P1-1 修订） */
+  labelType?: FlowLabelType;
+  /** flowchart: 所属 subgraph ID（顶层为 undefined；P1-6 方案B，由 EdgeConverter.parseBlock 从 ctx.currentParent() 读取栈顶设置，用于决策3 边归属判断） */
+  subgraphId?: string;
+  /** 原始行号（0-based，决策10 方案B 适配器下可能为 undefined；保留用于调试和日志，不参与核心数据流） */
+  _sourceLine?: number;
+  // === classDiagram 扩展字段 ===
+  /** classDiagram: 关系基数（与 ER 的 cardinality 区分，专用字段） */
+  classCardinality?: ClassCardinality;
+};
 
 // ============================================================
 // 15. 画布节点和边（与 React Flow 兼容）
@@ -635,7 +793,14 @@ export interface MermaidEdgeData {
 
 /**
  * 画布节点（与 React Flow Node 结构兼容）
- * 顶层不加索引签名，否则 NodeProps 的 Pick 会将 width/height 等视为 required
+ *
+ * 设计说明：
+ * - 顶层不加索引签名，否则 NodeProps 的 Pick 会将 width/height 等视为 required
+ * - `data` 类型为 MermaidNodeData（type alias，对象字面量形式），TypeScript 会为其推导
+ *   隐式索引签名，从而满足 React Flow `Node<T extends Record<string, unknown>>` 约束。
+ *   注意：若改回 `interface` 声明，将丢失隐式索引签名，导致 React Flow 约束失败。
+ * - 同时 MermaidNodeData 不显式声明 `[key: string]: unknown`，保留对未知字段访问的
+ *   编译期错误（强制类型安全访问，符合 v4 决策6）
  */
 export interface MermaidNode {
   id: string;
@@ -654,6 +819,9 @@ export interface MermaidNode {
 
 /**
  * 画布边（与 React Flow Edge 结构兼容）
+ *
+ * 设计说明：同 MermaidNode.data，MermaidEdgeData 必须保持 type alias 形式以保留
+ * 隐式索引签名，满足 React Flow `Edge<T extends Record<string, unknown>>` 约束
  */
 export interface MermaidEdge {
   id: string;
@@ -687,6 +855,8 @@ export interface Viewport {
  * 图结构类型元数据
  * 按 diagramType 区分有效字段，所有图结构类型共用此接口
  * 各字段都是可选的，由各图表类型的解析器/序列化器负责填充和读取
+ *
+ * v4 决策6：删除 `[key: string]: unknown` 索引签名，所有扩展字段显式类型化。
  */
 export interface GraphMetadata {
   /** sequenceDiagram 专用: 参与者信息 */
@@ -729,7 +899,31 @@ export interface GraphMetadata {
   accTitle?: string;
   /** 通用: accessibility 描述 */
   accDescription?: string;
-  [key: string]: unknown;
+  // === flowchart 扩展字段（对齐 ast/flowchart-ast.ts FlowchartAST）===
+  /** flowchart: click 事件列表 */
+  flowClickEvents?: FlowClickEvent[];
+  /** flowchart: tooltip 映射（nodeId → tooltip，parser 输出 Object.fromEntries，object literal） */
+  flowTooltips?: Record<string, string>;
+  /** flowchart: 默认边插值算法（linkStyle default interpolate xxx） */
+  flowDefaultInterpolate?: string;
+  /** flowchart: 默认边样式（linkStyle default stroke:#f00） */
+  flowDefaultStyle?: string[];
+  /** flowchart: 图表方向 */
+  direction?: FlowchartDirection;
+  /** flowchart: 子图 AST 信息（保留原始 subGraph 结构，用于序列化） */
+  flowSubgraphs?: FlowSubGraph[];
+  // === classDiagram 扩展字段 ===
+  /** classDiagram: 注释信息（与 stateNotes 区分，class 专用） */
+  classNotes?: ClassNoteInfo[];
+  /** classDiagram: 样式类定义（classDef 定义的样式类） */
+  classStyleClasses?: StyleClass[];
+  // === sequenceDiagram 扩展字段 ===
+  /** sequenceDiagram: Box 分组信息（box 语句定义的参与者分组） */
+  sequenceBoxes?: SequenceBoxInfo[];
+  /** sequenceDiagram: 创建的参与者映射（create 语句） */
+  createdActors?: Record<string, unknown>;
+  /** sequenceDiagram: 销毁的参与者映射（destroy 语句） */
+  destroyedActors?: Record<string, unknown>;
 }
 
 // ============================================================
@@ -1141,7 +1335,9 @@ export function createEmptyCanvasState(diagramType: DiagramType): CanvasState {
 function migrateLegacyFlowchart(raw: Record<string, unknown>): GraphCanvasState {
   const nodes = Array.isArray(raw.nodes) ? (raw.nodes as MermaidNode[]) : [];
   const edges = Array.isArray(raw.edges) ? (raw.edges as MermaidEdge[]) : [];
-  const direction = typeof raw.direction === 'string' ? (raw.direction as FlowchartDirection) : undefined;
+  const direction = typeof raw.direction === 'string' && isFlowchartDirection(raw.direction)
+    ? raw.direction
+    : undefined;
   const metadata = raw.metadata && typeof raw.metadata === 'object'
     ? (raw.metadata as GraphMetadata)
     : undefined;
@@ -1161,7 +1357,9 @@ function migrateGraphCanvasState(
 ): GraphCanvasState {
   const nodes = Array.isArray(raw.nodes) ? (raw.nodes as MermaidNode[]) : [];
   const edges = Array.isArray(raw.edges) ? (raw.edges as MermaidEdge[]) : [];
-  const direction = typeof raw.direction === 'string' ? (raw.direction as FlowchartDirection) : undefined;
+  const direction = typeof raw.direction === 'string' && isFlowchartDirection(raw.direction)
+    ? raw.direction
+    : undefined;
   const metadata = raw.metadata && typeof raw.metadata === 'object'
     ? (raw.metadata as GraphMetadata)
     : undefined;

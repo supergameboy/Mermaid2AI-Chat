@@ -10,8 +10,8 @@
  * 测试策略: 行为验证（不测试实现细节，只测试接口和行为）
  */
 import { describe, it, expect } from 'vitest';
-import { parseFlowchartCode } from '../../src/parser/flowchart/flowchart-parser.js';
-import { serializeFlowchart } from '../../src/serializer/flowchart/index.js';
+import { parseMermaid } from '../../src/parse-dispatcher.js';
+import { serializeMermaid } from '../../src/serialize-dispatcher.js';
 import type { GraphCanvasState, MermaidNode, MermaidEdge } from '../../src/types.js';
 
 // ============================================================
@@ -20,7 +20,7 @@ import type { GraphCanvasState, MermaidNode, MermaidEdge } from '../../src/types
 
 /** 解析代码并返回 CanvasState（断言成功） */
 function parse(code: string): GraphCanvasState {
-  const result = parseFlowchartCode(code);
+  const result = parseMermaid(code);
   expect(result.success).toBe(true);
   return result.canvas as GraphCanvasState;
 }
@@ -100,7 +100,7 @@ describe('跨 subgraph 边序列化', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
 
     // 跨 subgraph 边 B --> C 必须在顶层输出
@@ -130,7 +130,7 @@ describe('跨 subgraph 边序列化', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
 
     // 两条跨边界边都应在顶层输出
@@ -149,7 +149,7 @@ describe('跨 subgraph 边序列化', () => {
     a2 --> b1`;
 
     const canvas = parse(code);
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
 
     // 跨 subgraph 边 a2 --> b1 必须保留
@@ -176,7 +176,7 @@ describe('title frontmatter 序列化', () => {
       },
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
 
     // title 应以 frontmatter 格式输出（---\ntitle: xxx\n---）
@@ -199,7 +199,7 @@ flowchart TD
     const canvas = parse(code);
     expect(canvas.metadata?.title).toBe('My Diagram');
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('---\ntitle: My Diagram\n---');
   });
@@ -212,7 +212,7 @@ flowchart TD
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).not.toContain('---\ntitle:');
   });
@@ -234,7 +234,7 @@ describe('linkStyle default 语句序列化', () => {
       } as never,
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle default stroke:#f00,stroke-width:2px');
   });
@@ -250,7 +250,7 @@ describe('linkStyle default 语句序列化', () => {
       } as never,
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle default interpolate basis');
   });
@@ -267,7 +267,7 @@ describe('linkStyle default 语句序列化', () => {
       } as never,
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle default interpolate cardinal stroke:#00f');
   });
@@ -286,7 +286,7 @@ describe('linkStyle default 语句序列化', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle 0 interpolate stepAfter stroke:#f00 animate true');
   });
@@ -297,7 +297,7 @@ describe('linkStyle default 语句序列化', () => {
     linkStyle default interpolate basis`;
 
     const canvas = parse(code);
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle default interpolate basis');
   });
@@ -344,7 +344,7 @@ describe('rawCode 字段保留', () => {
       // 无 rawCode 字段
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('flowchart TD');
     expect(result.mermaid).toContain('A[Hello]');
@@ -370,7 +370,7 @@ describe('边扩展字段序列化', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     // length 不直接序列化到代码（是布局参数），但边本身应正常序列化
     expect(result.mermaid).toContain('A --> B');
@@ -386,7 +386,7 @@ describe('边扩展字段序列化', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle 0 animate true');
   });
@@ -401,7 +401,7 @@ describe('边扩展字段序列化', () => {
       ],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('linkStyle 0 interpolate natural');
   });
@@ -422,7 +422,7 @@ describe('顶点扩展字段序列化', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('A["Hello \\"World\\""]');
   });
@@ -437,7 +437,7 @@ describe('顶点扩展字段序列化', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('A[~**Bold**~]');
   });
@@ -452,7 +452,7 @@ describe('顶点扩展字段序列化', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('A@{ shape: document, label: "Document" }');
   });
@@ -467,7 +467,7 @@ describe('顶点扩展字段序列化', () => {
       edges: [],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     expect(result.mermaid).toContain('A[|key:value|Label]');
   });
@@ -489,7 +489,7 @@ describe('序列化输出格式', () => {
       edges: [createEdge('e1', 'A', 'F', 'arrow', 'Three')],
     };
 
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.errors).toHaveLength(0);
     // 必须以单个换行符结尾（不能无换行，也不能有多个空行）
     expect(result.mermaid.endsWith('\n')).toBe(true);

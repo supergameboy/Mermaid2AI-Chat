@@ -8,7 +8,6 @@
  * - getSubgraphAbsolutePosition：计算节点绝对坐标
  * - isSubgraphNode：判断 subgraph 节点
  * - mapNodeTypeForFlowchart：subgraph 节点类型映射
- * - readField：安全读取扩展字段
  * - centerNodeAt：计算节点左上角位置
  * - getViewportCenterFlowPosition：viewport 中心 flow 坐标
  */
@@ -71,7 +70,7 @@ export function getSubgraphAbsolutePosition(
 
 /** 判断节点是否为 subgraph 类型 */
 export function isSubgraphNode(node: MermaidNode): boolean {
-  return node.type === 'subgraph' || readField<boolean>(node.data, 'isSubgraph') === true;
+  return node.type === 'subgraph' || node.data.isSubgraph === true;
 }
 
 /**
@@ -86,24 +85,13 @@ export function isSubgraphNode(node: MermaidNode): boolean {
  *   ShapeRenderer 渲染尺寸（.mermaid-shape）会不一致，导致边起终点偏离形状边缘
  */
 export function mapNodeTypeForFlowchart(node: MermaidNode): MermaidNode {
-  const isSubgraph = readField<boolean>(node.data, 'isSubgraph');
-  if (isSubgraph) {
+  if (node.data.isSubgraph) {
     return { ...node, type: 'subgraph' };
   }
   // 普通节点：type 设为 'default'，由 FlowchartNodeComponent 根据 data.shape 分发
-  const shape = readField<MermaidShapeType>(node.data, 'shape') ?? 'rect';
-  const label = readField<string>(node.data, 'label') ?? '';
-  const { width, height } = computeNodeSize(shape, label);
+  // shape/label 为 optional（边规则节点不携带），用默认值 resolve（与 shape-boundary.ts / 序列化层一致）
+  const { width, height } = computeNodeSize(node.data.shape ?? 'rect', node.data.label ?? node.id);
   return { ...node, type: 'default', width, height };
-}
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-export function readField<T>(data: MermaidNode['data'], key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }
 
 /**

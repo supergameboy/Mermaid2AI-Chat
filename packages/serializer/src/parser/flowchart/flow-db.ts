@@ -37,6 +37,8 @@ import type {
   FlowVertexTypeParam,
   FlowLabelType,
 } from '../../ast/flowchart-ast.js';
+import type { FlowchartDirection } from '../../types.js';
+import { normalizeDirection } from '../direction-utils.js';
 
 // ============================================================
 // 内部类型
@@ -120,7 +122,7 @@ export class FlowDB {
   private tooltips = new Map<string, string>();
   private subCount = 0;
   private firstGraphFlag = true;
-  private direction: string | undefined;
+  private direction: FlowchartDirection | undefined;
   private secCount = -1;
   private posCrossRef: number[] = [];
   private clickEvents: FlowClickEvent[] = [];
@@ -605,28 +607,12 @@ export class FlowDB {
 
   /**
    * 设置图表方向（jison 调用）
+   *
+   * 边界校验：调用 normalizeDirection 在 jison→db 边界完成字符串→FlowchartDirection 校验
    * @param dir - 方向字符串（LR/RL/TB/BT/TD/</>^/v）
    */
   public setDirection(dir: string): void {
-    this.direction = dir.trim();
-
-    // 符号方向归一化
-    if (/.*</.exec(this.direction)) {
-      this.direction = 'RL';
-    }
-    if (/.*\^/.exec(this.direction)) {
-      this.direction = 'BT';
-    }
-    if (/.*>/.exec(this.direction)) {
-      this.direction = 'LR';
-    }
-    if (/.*v/.exec(this.direction)) {
-      this.direction = 'TB';
-    }
-    // TD 归一化为 TB（对齐官方）
-    if (this.direction === 'TD') {
-      this.direction = 'TB';
-    }
+    this.direction = normalizeDirection(dir);
   }
 
   // ============================================================
@@ -1085,7 +1071,7 @@ export class FlowDB {
    */
   public getData(): FlowchartAST {
     return {
-      direction: this.direction as FlowchartAST['direction'],
+      direction: this.direction,
       vertices: Array.from(this.vertices.values()),
       edges: this.edges.map((e) => ({ ...e })),
       classes: Array.from(this.classes.values()),

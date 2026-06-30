@@ -51,8 +51,8 @@
     → graph-canvas.handleCodeChange(code)
       → parseMermaid(code)
       → rawCodeRef / previousCanvasRef 更新
-      → applyCanvasChange({ nodes: mappedNodes, edges, changeType: 'structural' })
-        → layoutFn(nodes, edges, localDirection, metadataRef.current)   // 唯一布局入口
+      → applyCanvasChange({ nodes: mappedNodes, edges, recalculate: { layout: true } })
+        → layoutFn(nodes, edges, directionRef.current, metadataRef.current)   // 唯一布局入口
         → setNodes(layouted.nodes)
         → setEdges(layouted.edges)
         → setTimeout(onCanvasEdit(getCanvasSnapshot()))
@@ -93,34 +93,59 @@ const handleCodeChange = useCallback((code: string) => {
     }
     setCodeError(null);
 
-    // 统一走 applyCanvasChange（ structural 会重新布局）
-    applyCanvasChange({ nodes: mappedNodes, edges, changeType: 'structural' });
+    // 统一走 applyCanvasChange（recalculate.layout=true 会重新布局）
+    applyCanvasChange({ nodes: mappedNodes, edges, recalculate: { layout: true } });
   }
 }, [parseMermaid, diagramType, onCanvasUpdate, setLocalDirection, setMetadata, setCodeError, applyCanvasChange]);
 ```
 
-### 2. `applyCanvasChange` 微调
+### 2. `applyCanvasChange` 微调（v2 修订：对齐代码实际签名）
+
+> **v2 修订**：原设计使用 `changeType: 'structural' | 'position'` 二态枚举。实现阶段演进为更细粒度的 `recalculate: { layout?, subgraph?, edges? }` 三态独立控制——`layout` 已包含 `subgraph` + `edges`，独立调用 `subgraph`/`edges` 用于轻量重算场景。文档对齐代码。
 
 ```typescript
-type CanvasChangeType = 'structural' | 'position';
-
 interface CanvasChangeOptions {
   nodes: MermaidNode[];
   edges?: MermaidEdge[];
-  changeType: CanvasChangeType;
+  /**
+   * 重算标志（独立组合，layout 为 true 时忽略 subgraph/edges）：
+   * - layout: 重布局，调用 layoutFn 重新计算所有节点位置（最重，包含子图和边）
+   * - subgraph: 重算子图，根据子节点位置重算 subgraph 尺寸和位置（仅 flowchart 生效）
+   * - edges: 重算连线，根据节点位置重新计算边的回路边状态和自环标记（仅 flowchart 生效）
+   * 全为 false/undefined 时仅 sortNodesByParentOrder + 通知外部
+   */
+  recalculate?: {
+    layout?: boolean;
+    subgraph?: boolean;
+    edges?: boolean;
+  };
 }
 
 const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
-  let { nodes: newNodes, edges: newEdges, changeType } = options;
+  let { nodes: newNodes, edges: newEdges, recalculate } = options;
+  // 统一节点标准化：flowchart 节点必须设置 type='default' 和正确的 width/height
+  if (diagramType === 'flowchart') {
+    newNodes = newNodes.map(mapNodeTypeForFlowchart);
+  }
+  // Bug10: parentId 变更后必须保证父节点排在子节点之前
+  newNodes = sortNodesByParentOrder(newNodes);
   const currentEdges = newEdges ?? edgesRef.current;
+  const rec = recalculate ?? {};
 
-  if (changeType === 'structural') {
-    // 实现调整：使用 directionRef.current 替代 localDirection，避免 setLocalDirection 后闭包仍读到旧方向
+  if (rec.layout) {
+    // 重布局：layoutFn 已包含子图尺寸和回路边标记计算
+    // 使用 directionRef.current 而非 localDirection state，确保 setLocalDirection 后立即调用也能读到最新方向
     const layouted = layoutFn(newNodes, currentEdges, directionRef.current, metadataRef.current);
     newNodes = layouted.nodes;
     newEdges = layouted.edges;
-  } else if (changeType === 'position' && diagramType === 'flowchart') {
-    newNodes = recalculateSubgraphSizes(newNodes);
+  } else {
+    // 非重布局：按标志独立执行重算子图和重算连线
+    if (rec.subgraph && diagramType === 'flowchart') {
+      newNodes = recalculateSubgraphSizes(newNodes);
+    }
+    if (rec.edges && diagramType === 'flowchart') {
+      newEdges = markSelfLoopEdges(currentEdges);
+    }
   }
 
   setNodes(newNodes);
@@ -157,21 +182,23 @@ const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
 
 ## 改造后的操作函数表
 
-| 函数 | changeType | 是否走 applyCanvasChange | 说明 |
-|------|------------|--------------------------|------|
-| `handleCodeChange` | structural | 是 | 本次改造核心 |
-| 方向变更回调 | structural | 是 | 已走统一管线 |
-| `handleNodeDragStop` | position | 是 | 已走统一管线 |
-| `handleCreateSubgraph` | structural | 是 | 已走统一管线 |
-| `handleCreateSubgraphWithSelected` | structural | 是 | 已走统一管线 |
-| `handleMoveToSubgraph` | structural | 是 | 已走统一管线 |
-| `handleDeleteSubgraph` | structural | 是 | 已走统一管线 |
-| `handleSwitchShapeFromMenu` | structural | 是 | 已走统一管线 |
-| `confirmNodeEdit` | structural | 是 | 已走统一管线 |
-| `handleUpdateNode` | structural | 是 | 已走统一管线 |
-| `addNodeFromLibrary`（非 mindmap/architecture） | structural | 是 | 已走统一管线 |
-| `onCanvasDoubleClick`（非 mindmap/architecture） | structural | 是 | 已走统一管线 |
-| `onConnect`（flowchart） | structural | 是 | 已走统一管线 |
+| 函数 | recalculate | 是否走 applyCanvasChange | 说明 |
+|------|-------------|--------------------------|------|
+| `handleCodeChange` | `{ layout: true }` | 是 | 本次改造核心 |
+| 方向变更回调 | `{ layout: true }` | 是 | 已走统一管线 |
+| `handleNodeDragStop` | `{ subgraph: true, edges: true }` | 是 | 已走统一管线（原 `position`） |
+| `handleCreateSubgraph` | `{ subgraph: true, edges: true }` | 是 | 已走统一管线 |
+| `handleCreateSubgraphWithSelected` | `{ subgraph: true, edges: true }` | 是 | 已走统一管线 |
+| `handleMoveToSubgraph` | `{ subgraph: true, edges: true }` | 是 | 已走统一管线 |
+| `handleDeleteSubgraph` | `{ subgraph: true, edges: true }` | 是 | 已走统一管线 |
+| `handleSwitchShapeFromMenu` | `{ subgraph: true }` | 是 | 已走统一管线 |
+| `confirmNodeEdit` | `{ subgraph: true }` | 是 | 已走统一管线 |
+| `handleUpdateNode` | `{ subgraph: true, edges: true }` | 是 | 已走统一管线 |
+| `addNodeFromLibrary`（非 mindmap/architecture） | `{ subgraph: true, edges: true }` | 是 | 已走统一管线 |
+| `onCanvasDoubleClick`（非 mindmap/architecture） | `{ subgraph: true }` | 是 | 已走统一管线 |
+| `onConnect`（flowchart） | `{ edges: true }` | 是 | 已走统一管线 |
+
+> **v2 修订说明**：原 `changeType: 'structural' | 'position'` 二态枚举已演进为 `recalculate: { layout?, subgraph?, edges? }` 三态独立控制。`layout` 为重布局（最重，已含子图+边），`subgraph` 为轻量重算子图尺寸，`edges` 为轻量重算回路边/自环标记。对应代码 `graph-canvas.tsx:342-346` 的 `CanvasChangeOptions.recalculate` 定义。
 
 > 注：mindmap 与 architecture 因数据结构特殊（mindmap edges 由 parentId 派生，architecture 依赖 metadata），本次不强制纳入统一管线；可作为后续独立设计。
 
@@ -195,3 +222,4 @@ const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
 ## 评审记录
 
 - 2026-06-24：基于 graph-theory-fractal 分析结果生成设计文档，待用户确认后进入实现。
+- 2026-06-29：v2 修订——文档对齐代码实际签名。原设计 `changeType: 'structural' | 'position'` 二态枚举在实现阶段演进为 `recalculate: { layout?, subgraph?, edges? }` 三态独立控制（`graph-canvas.tsx:342-346`）。修订内容：①接口签名 2. applyCanvasChange 微调部分对齐代码；②改造后的操作函数表 `changeType` 列改为 `recalculate` 列，并按代码实际调用值填充。功能语义不变，仅枚举形态从二态变为三态独立组合。

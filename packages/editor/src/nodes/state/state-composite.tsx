@@ -17,17 +17,21 @@
 
 import { memo } from 'react';
 import type { NodeProps, Node } from '@xyflow/react';
-import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** state-composite 节点数据（扩展 MermaidNodeData） */
-export interface StateCompositeNodeData extends MermaidNodeData {
-  /** 复合状态方向（可选，对应 metadata.composites[].direction） */
-  direction?: string;
-}
+/**
+ * state-composite 节点数据
+ *
+ * dir 字段已在 MermaidNodeData 中显式声明（types.ts），无需在此扩展。
+ * 类型形式选择：必须使用 `type` 别名，不可改回 `interface extends`。
+ * 原因：interface 不享有隐式索引签名推导，会破坏 React Flow
+ * `Node<T extends Record<string, unknown>>` 约束。
+ */
+export type StateCompositeNodeData = ReactFlowNodeData;
 
 /** React Flow 节点类型 */
 export type StateCompositeFlowNode = Node<StateCompositeNodeData, 'state-composite'>;
@@ -45,19 +49,6 @@ const MIN_WIDTH = 240;
 const MIN_HEIGHT = 120;
 
 // ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
-// ============================================================
 // 节点组件
 // ============================================================
 
@@ -73,10 +64,10 @@ export const StateCompositeComponent = memo(function StateCompositeComponent({
 }: NodeProps<StateCompositeFlowNode>) {
   const borderColor = selected ? SELECTED_BORDER_COLOR : DEFAULT_BORDER_COLOR;
   const label = data.label || '';
-  const direction = readField<string>(data, 'direction');
+  const dir = data.dir;
 
   // 方向标签
-  const dirLabel = direction ? ` [${direction}]` : '';
+  const dirLabel = dir ? ` [${dir}]` : '';
 
   return (
     <div

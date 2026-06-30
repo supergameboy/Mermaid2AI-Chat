@@ -5,7 +5,7 @@
   "description": "Mermaid2AIChat — 通过 MCP 协议将可视化流程图编辑器与 AI 对话无缝集成，配套 MCP 服务和 SKILL",
   "type": "module",
   "scripts": {
-    "dev": "pnpm -r --parallel run dev",
+    "dev": "pnpm --filter @mermaid2aichat/serializer build && pnpm -r --parallel run dev",
     "build": "pnpm -r run build",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",

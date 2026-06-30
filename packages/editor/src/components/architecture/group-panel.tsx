@@ -19,7 +19,7 @@
  *   - 成员列表: 显示 group 中的所有成员，支持移除
  */
 
-import type { MermaidNode, ArchitectureGroupInfo, MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { MermaidNode, ArchitectureGroupInfo } from '@mermaid2aichat/serializer';
 import { deriveGroupMembers } from '@mermaid2aichat/serializer';
 import { IconPicker } from '../icon-picker.js';
 
@@ -94,7 +94,7 @@ export function ArchitectureGroupPanel({
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>Icon</span>
         <IconPicker
           diagramType="architecture"
-          value={(groupNode?.data.archIcon as string) || null}
+          value={groupNode?.data.archIcon ?? null}
           onChange={(icon) => {
             if (onUpdateNode) {
               if (icon) {
@@ -103,7 +103,7 @@ export function ArchitectureGroupPanel({
               } else if (groupNode) {
                 // 移除 icon：构造不含 archIcon 的新 data
                 const newData = { ...groupNode.data };
-                delete (newData as Record<string, unknown>).archIcon;
+                delete newData.archIcon;
                 onUpdateNode(group.id, newData);
               }
             }
@@ -163,7 +163,7 @@ export function ArchitectureGroupPanel({
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             {members.map((member) => {
-              const data = member.data as MermaidNodeData & { archIcon?: string };
+              const data = member.data;
               return (
                 <div
                   key={member.id}

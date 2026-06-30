@@ -22,7 +22,7 @@
  *   invisible             → ~~~
  */
 
-import type { MermaidEdge, MermaidEdgeStyle, MermaidEdgeData } from '../../types.js';
+import type { MermaidEdge, MermaidEdgeStyle } from '../../types.js';
 import { escapeEdgeLabel } from '../shared/escape-helpers.js';
 
 // ============================================================
@@ -94,7 +94,7 @@ export function serializeEdge(edge: MermaidEdge): string {
   const syntax = edgeStyleToSyntax(data.edgeStyle);
 
   // 边 ID（用户自定义时输出 `id@-->` 语法）
-  const isUserDefinedId = readField<boolean>(data, 'isUserDefinedId');
+  const isUserDefinedId = data.isUserDefinedId;
   const idPrefix = edge.id && isUserDefinedId ? `${edge.id}@` : '';
 
   // 边标签（`-->|label|` 语法）
@@ -102,19 +102,4 @@ export function serializeEdge(edge: MermaidEdge): string {
   const labelPart = label ? `|${escapeEdgeLabel(label)}|` : '';
 
   return `${source} ${idPrefix}${syntax}${labelPart} ${target}`;
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/**
- * 安全读取 MermaidEdgeData 的扩展字段
- */
-function readField<T>(data: MermaidEdgeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

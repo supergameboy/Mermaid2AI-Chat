@@ -8,8 +8,7 @@
  */
 
 import { memo } from 'react';
-import type { MermaidNode } from '@mermaid2aichat/serializer';
-import type { ClassStereotype } from '../../nodes/class/class-box.js';
+import type { MermaidNode, ClassStereotype } from '@mermaid2aichat/serializer';
 
 export interface ClassEditorProps {
   /** 当前编辑的类节点 */
@@ -31,24 +30,15 @@ const STEREOTYPE_OPTIONS: { value: '' | ClassStereotype; label: string }[] = [
   { value: 'stereotype', label: '<<stereotype>>' },
 ];
 
-/** 安全读取扩展字段 */
-function readField<T>(data: MermaidNode['data'], key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** 类编辑面板组件 */
 export const ClassEditor = memo(function ClassEditor({
   classNode,
   onUpdate,
 }: ClassEditorProps) {
   const data = classNode.data;
-  const stereotype = readField<ClassStereotype>(data, 'stereotype') ?? '';
-  const generics = readField<string>(data, 'generics') ?? '';
-  const annotations = readField<string[]>(data, 'annotations') ?? [];
+  const stereotype = data.stereotype ?? '';
+  const generics = data.generics ?? '';
+  const annotations = data.annotations ?? [];
 
   return (
     <div className="panel-content">

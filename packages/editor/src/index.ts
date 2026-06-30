@@ -91,6 +91,7 @@ export type { MindmapPropertyEditorProps, MindmapTreePanelProps } from './compon
 export type {
   CanvasProps,
   CanvasSnapshot,
+  CanvasChangePayload,
   ConnectionStatusType,
 } from './types.js';
 export type { TabBarProps } from './components/tab-bar.js';

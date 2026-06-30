@@ -25,7 +25,7 @@ import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializ
 
 /** Webview → Extension */
 interface WebviewMessage {
-  type: 'canvas_edit' | 'canvas_update' | 'reset_consumed' | 'viewport_edit' | 'switch_view' | 'create_view' | 'close_view' | 'rename_view' | 'reorder_views' | 'ready';
+  type: 'canvas_change' | 'reset_consumed' | 'viewport_edit' | 'switch_view' | 'create_view' | 'close_view' | 'rename_view' | 'reorder_views' | 'ready';
   payload?: unknown;
   viewId?: string;
   title?: string;
@@ -287,9 +287,8 @@ export class PanelManager {
 
     let wsMsg: WsClientMessage;
     switch (msg.type) {
-      case 'canvas_edit':
-      case 'canvas_update':
-        // canvas_edit（图结构类型）和 canvas_update（数据图表类型）都发送 CanvasState
+      case 'canvas_change':
+        // canvas_change 携带完整 CanvasState（图结构类型 + 数据图表类型统一出口，Stage 7 合并）
         wsMsg = { type: 'canvas_edit', payload: msg.payload as CanvasState };
         break;
       case 'reset_consumed':

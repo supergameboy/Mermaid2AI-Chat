@@ -55,7 +55,6 @@ export {
 } from './class/index.js';
 export type {
   ClassBoxFlowNode,
-  ClassStereotype,
   NoteFlowNode,
   NamespaceFlowNode,
 } from './class/index.js';

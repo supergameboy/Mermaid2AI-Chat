@@ -1,19 +1,20 @@
 /**
- * 消费状态机 — 状态转换逻辑
+ * 消费状态机 — 状态转换逻辑（仅处理活动视图的状态转换）
  *
- * 修复后的状态转换:
- * - CONSUME: AI 调用 get_input 成功读取 → consumed=true
+ * 状态转换事件:
+ * - CONSUME: AI 调用 get_input 成功读取活动视图 → consumed=true
  * - RESET: 用户点击"重新启用" → consumed=false
  * - CANVAS_EDIT: 用户编辑画布 → consumed=false（修复：原设计不重置，导致数据流转断裂）
- * - CREATE_VIEW: AI 调用 create_view 写入 → consumed=true, canvasSource='ai'（修复：原设计 consumed=false，导致AI图被误读）
+ *
+ * 注意：CREATE_VIEW 不是状态转换，是新视图的初始 ConsumedState 构造，
+ * 由 CreateViewHandler 根据源（ai/user）直接构造，不走 reducer。
  */
 import type { ConsumedState, CanvasSource } from '@mermaid2aichat/serializer';
 
 export type ConsumedEvent =
   | { type: 'CONSUME' }
   | { type: 'RESET' }
-  | { type: 'CANVAS_EDIT' }
-  | { type: 'CREATE_VIEW' };
+  | { type: 'CANVAS_EDIT' };
 
 export function consumedReducer(state: ConsumedState, event: ConsumedEvent): ConsumedState {
   switch (event.type) {
@@ -29,10 +30,5 @@ export function consumedReducer(state: ConsumedState, event: ConsumedEvent): Con
       // 用户编辑画布 → 产生新内容 → 必须重置为待消费
       // 修复说明：原设计 return state 导致数据流转断裂（用户编辑后AI仍读到"已消费"）
       return { ...state, consumed: false, canvasSource: 'user' as CanvasSource, lastConsumedAt: state.lastConsumedAt };
-
-    case 'CREATE_VIEW':
-      // AI 通过 create_view 写入画布 → 标记为已消费
-      // 修复说明：原设计 consumed=false 导致AI生成的图被get_input误读为"用户画的图"
-      return { ...state, consumed: true, canvasSource: 'ai' as CanvasSource, lastConsumedAt: Date.now() };
   }
 }

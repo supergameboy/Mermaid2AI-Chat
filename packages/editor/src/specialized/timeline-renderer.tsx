@@ -16,7 +16,12 @@
  *
  * 数据流:
  *   TimelineCanvasState → TimelineRenderer → 时间线 + 编辑面板
- *   用户编辑 → onCanvasUpdate(TimelineCanvasState) → 外部同步
+ *   用户编辑 → handleCanvasChange(TimelineCanvasState) → SpecializedShell.emitCanvasChange → 外部
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   不再接收 onCanvasUpdate prop，也不包装 SpecializedShell。
+ *   通过 useCanvasChange hook 从 CanvasChangeContext 获取 handleCanvasChange。
+ *   外层 SpecializedShell 由 canvas.tsx 的 renderSpecialized 调用方包装。
  */
 
 import { useState, useCallback } from 'react';
@@ -27,7 +32,7 @@ import type {
   TimelinePeriod,
   TimelineSection,
 } from '@mermaid2aichat/serializer';
-import { SpecializedShell } from './shared/specialized-shell.js';
+import { useCanvasChange } from './shared/specialized-context.js';
 import type { TimelineRendererProps } from './types.js';
 import { SectionGroup } from '../timeline/section-group.js';
 import { PeriodNode } from '../timeline/period-node.js';
@@ -54,7 +59,8 @@ interface ContextMenuState {
 }
 
 export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
-  const { syncCanvas, onCanvasUpdate, ...shellProps } = props;
+  const { syncCanvas } = props;
+  const handleCanvasChange = useCanvasChange();
 
   // 编辑目标（选中元素）
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
@@ -79,9 +85,9 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           ),
         };
       });
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 更新事件 */
@@ -102,9 +108,9 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           }),
         };
       });
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 重命名 section */
@@ -115,9 +121,9 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           ? { ...section, name: name || undefined }
           : section
       );
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 删除时间段 */
@@ -130,10 +136,10 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           periods: section.periods.filter((_, pi) => pi !== periodIdx),
         };
       });
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
       setEditTarget(null);
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 删除事件 */
@@ -152,20 +158,20 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           }),
         };
       });
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
       setEditTarget(null);
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 删除 section */
   const handleDeleteSection = useCallback(
     (sectionIdx: number) => {
       const newSections = syncCanvas.sections.filter((_, si) => si !== sectionIdx);
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
       setEditTarget(null);
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 添加时间段到 section */
@@ -180,9 +186,9 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           ? { ...section, periods: [...section.periods, newPeriod] }
           : section
       );
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 添加事件到时间段 */
@@ -198,9 +204,9 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
           ),
         };
       });
-      onCanvasUpdate({ ...syncCanvas, sections: newSections });
+      handleCanvasChange({ ...syncCanvas, sections: newSections });
     },
-    [syncCanvas, onCanvasUpdate]
+    [syncCanvas, handleCanvasChange]
   );
 
   /** 添加 section */
@@ -209,14 +215,14 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
       name: `区段 ${syncCanvas.sections.length + 1}`,
       periods: [],
     };
-    onCanvasUpdate({ ...syncCanvas, sections: [...syncCanvas.sections, newSection] });
-  }, [syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, sections: [...syncCanvas.sections, newSection] });
+  }, [syncCanvas, handleCanvasChange]);
 
   /** 切换方向 */
   const handleToggleDirection = useCallback(() => {
     const newDirection = direction === 'LR' ? 'TB' : 'LR';
-    onCanvasUpdate({ ...syncCanvas, direction: newDirection });
-  }, [direction, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, direction: newDirection });
+  }, [direction, syncCanvas, handleCanvasChange]);
 
   // ============================================================
   // 交互处理
@@ -288,11 +294,7 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
     : null;
 
   return (
-    <SpecializedShell
-      syncCanvas={syncCanvas}
-      onCanvasUpdate={onCanvasUpdate}
-      {...shellProps}
-    >
+    <>
       <div className="specialized-chart-wrapper">
         <div className="specialized-header">
           <div className="specialized-title">{syncCanvas.title ?? '时间线'}</div>
@@ -549,6 +551,6 @@ export function TimelineRenderer(props: TimelineRendererProps): ReactElement {
         </>
         );
       })()}
-    </SpecializedShell>
+    </>
   );
 }

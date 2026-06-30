@@ -28,8 +28,7 @@
 
 | 文件路径 | 操作 | 职责 | 模块 |
 |---------|------|------|------|
-| `packages/serializer/src/types.ts` | 修改 | `GraphCanvasUpdate` 增加 `rawCode?: string` 字段 | serializer |
-| `packages/editor/src/types.ts` | 修改 | `CanvasSnapshot` 增加 `rawCode?: string` 字段 | editor |
+| `packages/serializer/src/types.ts` | 修改 | `GraphCanvasUpdate` 增加 `rawCode?: string` 字段；`CanvasSnapshot` 增加 `rawCode?: string` 字段；各类 CanvasState 子类型（GraphCanvasState/GanttCanvasState/PieCanvasState/TimelineCanvasState/QuadrantCanvasState/XYChartCanvasState）增加 `rawCode?: string` 字段；新增 `withRawCode` 辅助函数 | serializer |
 | `packages/editor/src/graph-canvas.tsx` | 修改 | `getCanvasSnapshot` 返回 `rawCode`；`handleCodeChange` 保证 `rawCode` 进入快照；增量序列化成功后更新 `rawCodeRef` | editor |
 | `packages/web-editor/src/hooks/use-websocket.ts` | 修改 | `sendCanvasEdit` 将 `rawCode` 写入 `canvas_edit` payload | web-editor |
 | `packages/server/src/store.ts` | 修改 | `updateActiveCanvas` / `updateActiveCanvasState` 保留并写入 `rawCode` | server |
@@ -239,3 +238,4 @@ const getCanvasSnapshot = useCallback((): CanvasSnapshot => {
 - 2026-06-24：基于用户问题梳理与现有代码分析生成设计文档，待用户确认后进入实现。
 - 2026-06-24：实现完成。关键验证：serializer 971 测试、editor 110 测试、server 42 测试全部通过；新增 subgraph 删除（含嵌套、连续操作场景）与 style 任意 CSS 属性往返测试；serializer/server typecheck 通过；editor 包仍保留 pre-existing 的 `gantt-renderer.tsx` 类型错误（与本重构无关）。
 - 2026-06-24：增量序列化子图删除增加 `findSubgraphDefinitionLine` 按 ID 回退定位，修复 `_sourceLine` 在连续增量编辑后过时导致的子图块定位失败。
+- 2026-06-29：v2 修订——文件清单对齐代码实际位置。原设计将 `CanvasSnapshot` 列在 `packages/editor/src/types.ts`（editor 模块），实际 `CanvasSnapshot` 定义在 `packages/serializer/src/types.ts`（serializer 模块，line 1389），editor 包仅做 `export type { CanvasSnapshot };` 重导出。这与 code-standards.md 第4章「数据模型一致性」一致——核心数据模型统一在 serializer 定义，其他包 import 引用。修订内容：①文件清单中 `CanvasSnapshot` 行从 `editor/src/types.ts` 改为 `serializer/src/types.ts`；②合并 `GraphCanvasUpdate` 与 `CanvasSnapshot` 两行为同一文件条目，并补充实际新增的 8 处 `rawCode?: string` 字段（6 个 CanvasState 子类型 + GraphCanvasUpdate + CanvasSnapshot）和 `withRawCode` 辅助函数。

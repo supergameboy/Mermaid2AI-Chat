@@ -5,7 +5,13 @@
  *
  * 数据流设计（单向，无循环）：
  * - 服务端同步：syncCanvas → 直接渲染（GanttCanvasState 是只读的）
- * - 本地操作：用户编辑 → 更新 sections/config → onCanvasUpdate(GanttCanvasState) → 外部
+ * - 本地操作：用户编辑 → 更新 sections/config → handleCanvasChange(GanttCanvasState)
+ *   → SpecializedShell.emitCanvasChange → onCanvasChange(payload) → 外部
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   - 不再接收 onCanvasUpdate prop，也不包装 SpecializedShell。
+ *   - 通过 useCanvasChange hook 从 CanvasChangeContext 获取 handleCanvasChange。
+ *   - 外层 SpecializedShell 由 canvas.tsx 包装（与数据图表分支统一）。
  *
  * 渲染层次（从底到顶）：
  *   1. 时间轴（日期刻度 + todayMarker + weekend 着色）
@@ -15,14 +21,13 @@
  *   5. 编辑面板（浮层）
  */
 import { useCallback, useMemo, useState } from 'react';
+import type { ReactElement } from 'react';
 import {
-  type CanvasState,
   type GanttCanvasState,
   type GanttTask,
   type GanttSection,
 } from '@mermaid2aichat/serializer';
-import type { CanvasDispatcherProps } from './canvas.js';
-import { SpecializedShell } from './specialized/shared/specialized-shell.js';
+import { useCanvasChange } from './specialized/shared/specialized-context.js';
 import { TaskBar, DependencyArrow, TimelineAxis } from './gantt/index.js';
 import {
   GanttTaskPanel,
@@ -186,16 +191,25 @@ type ContextMenuPayload =
 // GanttCanvas 主组件
 // ============================================================
 
-export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
-  const { syncCanvas, onCanvasUpdate, ...shellProps } = props;
-  const ganttCanvas = syncCanvas as GanttCanvasState;
+/**
+ * GanttCanvas Props
+ *
+ * Stage 7 修订：删除 onCanvasUpdate 字段。GanttCanvas 通过 useCanvasChange hook
+ * 从外层 SpecializedShell 的 CanvasChangeContext 获取 handleCanvasChange，
+ * 不再接收 onCanvasUpdate/onCanvasChange prop。
+ */
+export interface GanttCanvasProps {
+  /** 当前甘特图画布状态 */
+  syncCanvas: GanttCanvasState;
+}
+
+export function GanttCanvas(props: GanttCanvasProps): ReactElement {
+  const { syncCanvas: ganttCanvas } = props;
+  const handleCanvasChange = useCanvasChange();
   const [editingPanel, setEditingPanel] = useState<EditingPanel>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenu>(null);
   /** 删除 section 确认对话框（有任务时询问处理方式） */
   const [deleteSectionConfirm, setDeleteSectionConfirm] = useState<{ sectionIdx: number } | null>(null);
-
-  // canvas.tsx 在分发前已校验 onCanvasUpdate 存在，此处断言非空
-  const handleCanvasUpdate = onCanvasUpdate as (canvas: CanvasState) => void;
 
   const allTasks = useMemo(
     () => ganttCanvas.sections.flatMap((s) => s.tasks),
@@ -292,9 +306,9 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
           }),
         };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
     },
-    [ganttCanvas, earliestDate, handleCanvasUpdate]
+    [ganttCanvas, earliestDate, handleCanvasChange]
   );
 
   /** 拖拽任务条右边缘 → 更新 duration（或 endDate）
@@ -328,9 +342,9 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
           }),
         };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   const handleTaskUpdate = useCallback(
@@ -347,9 +361,9 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
           }),
         };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
     },
-    [editingPanel, ganttCanvas, handleCanvasUpdate]
+    [editingPanel, ganttCanvas, handleCanvasChange]
   );
 
   const handleTaskDelete = useCallback(() => {
@@ -362,9 +376,9 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
         tasks: s.tasks.filter((_, ti) => ti !== taskIdx),
       };
     });
-    handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+    handleCanvasChange({ ...ganttCanvas, sections: newSections });
     setEditingPanel(null);
-  }, [editingPanel, ganttCanvas, handleCanvasUpdate]);
+  }, [editingPanel, ganttCanvas, handleCanvasChange]);
 
   const handleSectionRename = useCallback(
     (sectionIdx: number, name: string) => {
@@ -372,19 +386,19 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
         if (si !== sectionIdx) return s;
         return { ...s, name };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   /** 删除 section（递归删除任务） */
   const handleSectionDelete = useCallback(
     (sectionIdx: number) => {
       const newSections = ganttCanvas.sections.filter((_, si) => si !== sectionIdx);
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
       setEditingPanel(null);
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   /** 删除 section 并将任务提升到目标 section */
@@ -400,10 +414,10 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
           return s;
         })
         .filter((_, si) => si !== sectionIdx);
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
       setEditingPanel(null);
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   /** 删除 section 请求（有任务时弹出确认对话框） */
@@ -433,17 +447,17 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
         if (si !== sectionIdx) return s;
         return { ...s, tasks: [...s.tasks, newTask] };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
       setEditingPanel(null);
     },
-    [ganttCanvas, earliestDate, handleCanvasUpdate]
+    [ganttCanvas, earliestDate, handleCanvasChange]
   );
 
   const handleConfigUpdate = useCallback(
     (updates: Partial<GanttCanvasState>) => {
-      handleCanvasUpdate({ ...ganttCanvas, ...updates });
+      handleCanvasChange({ ...ganttCanvas, ...updates });
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   const handleAddSection = useCallback(() => {
@@ -451,11 +465,11 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
       name: `Section ${ganttCanvas.sections.length + 1}`,
       tasks: [],
     };
-    handleCanvasUpdate({
+    handleCanvasChange({
       ...ganttCanvas,
       sections: [...ganttCanvas.sections, newSection],
     });
-  }, [ganttCanvas, handleCanvasUpdate]);
+  }, [ganttCanvas, handleCanvasChange]);
 
   // ============================================================
   // 右键上下文菜单回调
@@ -498,9 +512,9 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
           }),
         };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   /** 右键任务 → 删除任务 */
@@ -510,9 +524,9 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
         if (si !== sectionIdx) return s;
         return { ...s, tasks: s.tasks.filter((_, ti) => ti !== taskIdx) };
       });
-      handleCanvasUpdate({ ...ganttCanvas, sections: newSections });
+      handleCanvasChange({ ...ganttCanvas, sections: newSections });
     },
-    [ganttCanvas, handleCanvasUpdate]
+    [ganttCanvas, handleCanvasChange]
   );
 
   /** 右键任务/section/画布事件处理 */
@@ -554,11 +568,7 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
       : undefined;
 
   return (
-    <SpecializedShell
-      syncCanvas={syncCanvas}
-      onCanvasUpdate={handleCanvasUpdate}
-      {...shellProps}
-    >
+    <>
       <div className="specialized-chart-wrapper">
         <div className="specialized-title">{ganttCanvas.title ?? '甘特图'}</div>
         <div className="specialized-scroll-container">
@@ -930,6 +940,6 @@ export function GanttCanvas(props: CanvasDispatcherProps): JSX.Element {
           })()}
         </div>
       </div>
-    </SpecializedShell>
+    </>
   );
 }

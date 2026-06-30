@@ -8,7 +8,7 @@
  * - 数据点按 x/y 归一化坐标（0-1）定位
  * - 支持 point 样式（radius/color/strokeColor/strokeWidth）
  * - 支持 classDef 样式合并（point 自身样式覆盖 classDef 基础样式）
- * - 拖拽数据点 → 更新 x/y（归一化坐标 0-1）→ onCanvasUpdate
+ * - 拖拽数据点 → 更新 x/y（归一化坐标 0-1）→ handleCanvasChange
  * - 双击数据点 → 打开 QuadrantPointPanel
  * - 右键数据点 → 上下文菜单 → 删除
  * - 右键画布 → 上下文菜单 → 添加数据点（默认 [0.5, 0.5]）
@@ -16,7 +16,11 @@
  *
  * 数据流:
  *   QuadrantCanvasState → QuadrantRenderer → SVG 四象限图 + 编辑面板
- *   用户编辑 → onCanvasUpdate(QuadrantCanvasState) → 外部同步
+ *   用户编辑 → handleCanvasChange(QuadrantCanvasState) → SpecializedShell.CanvasEmitter → 外部同步
+ *
+ * Stage 7 修订（2026-06-30）：
+ *   - 删除 SpecializedShell 包装（由 canvas.tsx 统一渲染 SpecializedShell）
+ *   - 删除 onCanvasUpdate prop（通过 useCanvasChange hook 从 Context 获取 handleCanvasChange）
  */
 
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
@@ -27,7 +31,7 @@ import type {
   StateClassDefInfo,
 } from '@mermaid2aichat/serializer';
 import { mergeClassDefStyle } from '@mermaid2aichat/serializer';
-import { SpecializedShell } from './shared/specialized-shell.js';
+import { useCanvasChange } from './shared/specialized-context.js';
 import type { QuadrantRendererProps } from './types.js';
 import { QuadrantPointPanel } from '../components/quadrant/quadrant-point-panel.js';
 import { QuadrantConfigPanel } from '../components/quadrant/quadrant-config-panel.js';
@@ -90,7 +94,9 @@ interface ContextMenuState {
 // ============================================================
 
 export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
-  const { syncCanvas, onCanvasUpdate, ...shellProps } = props;
+  const { syncCanvas } = props;
+  // Stage 7：通过 Context 获取 handleCanvasChange（由 SpecializedShell 提供）
+  const handleCanvasChange = useCanvasChange();
 
   // 选中数据点索引（打开编辑面板）
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -136,13 +142,13 @@ export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
     const newPoints = points.map((p, i) =>
       i === selectedIdx ? { ...p, ...updates } : p
     );
-    onCanvasUpdate({ ...syncCanvas, points: newPoints });
-  }, [selectedIdx, points, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, points: newPoints });
+  }, [selectedIdx, points, syncCanvas, handleCanvasChange]);
 
   /** 删除数据点 */
   const handleRemovePoint = useCallback((idx: number) => {
     const newPoints = points.filter((_, i) => i !== idx);
-    onCanvasUpdate({ ...syncCanvas, points: newPoints });
+    handleCanvasChange({ ...syncCanvas, points: newPoints });
     // 如果删除的是当前选中的数据点，关闭编辑面板
     if (selectedIdx === idx) {
       setSelectedIdx(null);
@@ -150,7 +156,7 @@ export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
       // 删除前面的数据点后，选中索引前移
       setSelectedIdx(selectedIdx - 1);
     }
-  }, [points, syncCanvas, onCanvasUpdate, selectedIdx]);
+  }, [points, syncCanvas, handleCanvasChange, selectedIdx]);
 
   /** 添加数据点（默认 [0.5, 0.5]） */
   const handleAddPoint = useCallback(() => {
@@ -159,13 +165,13 @@ export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
       x: 0.5,
       y: 0.5,
     };
-    onCanvasUpdate({ ...syncCanvas, points: [...points, newPoint] });
-  }, [points, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, points: [...points, newPoint] });
+  }, [points, syncCanvas, handleCanvasChange]);
 
   /** 更新配置 */
   const handleUpdateConfig = useCallback((updates: Partial<QuadrantCanvasState>) => {
-    onCanvasUpdate({ ...syncCanvas, ...updates });
-  }, [syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, ...updates });
+  }, [syncCanvas, handleCanvasChange]);
 
   // ============================================================
   // 交互处理
@@ -231,8 +237,8 @@ export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
     const newPoints = points.map((p, i) =>
       i === draggingIdx ? { ...p, x, y } : p
     );
-    onCanvasUpdate({ ...syncCanvas, points: newPoints });
-  }, [draggingIdx, points, syncCanvas, onCanvasUpdate]);
+    handleCanvasChange({ ...syncCanvas, points: newPoints });
+  }, [draggingIdx, points, syncCanvas, handleCanvasChange]);
 
   /** 拖拽结束 */
   const handleMouseUp = useCallback(() => {
@@ -246,11 +252,7 @@ export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
   const midY = PADDING + CHART_SIZE / 2;
 
   return (
-    <SpecializedShell
-      syncCanvas={syncCanvas}
-      onCanvasUpdate={onCanvasUpdate}
-      {...shellProps}
-    >
+    <>
       <div className="specialized-chart-wrapper">
         <div className="specialized-header">
           <div className="specialized-title">{syncCanvas.title ?? '四象限图'}</div>
@@ -449,6 +451,6 @@ export function QuadrantRenderer(props: QuadrantRendererProps): ReactElement {
           </div>
         </>
       )}
-    </SpecializedShell>
+    </>
   );
 }

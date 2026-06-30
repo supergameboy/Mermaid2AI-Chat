@@ -69,7 +69,7 @@ export function serializeClass(canvas: CanvasState): SerializeResult {
 
   // 2. 方向（优先使用 metadata.direction，其次 graphCanvas.direction）
   const metadata = graphCanvas.metadata;
-  const direction = readField<string>(metadata, 'direction')
+  const direction = metadata?.direction
     ?? (typeof graphCanvas.direction === 'string' ? graphCanvas.direction : undefined);
   if (direction) {
     lines.push(`direction ${direction}`);
@@ -120,7 +120,7 @@ export function serializeClass(canvas: CanvasState): SerializeResult {
   }
 
   // 7. note 注释
-  const classNotes = readField<ClassNoteInfo[]>(metadata, 'classNotes');
+  const classNotes = metadata?.classNotes;
   const noteLines = serializeNotes(classNotes, graphCanvas.nodes, graphCanvas.edges);
   lines.push(...noteLines);
   if (noteLines.length > 0) {
@@ -155,23 +155,4 @@ export function serializeClass(canvas: CanvasState): SerializeResult {
     mermaid,
     errors,
   };
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 GraphMetadata 的扩展字段 */
-function readField<T>(
-  data: GraphMetadata | undefined,
-  key: string,
-): T | undefined {
-  if (!data) {
-    return undefined;
-  }
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

@@ -18,18 +18,18 @@
 
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-export type StateStartFlowNode = Node<MermaidNodeData, 'state-start'>;
-export type StateEndFlowNode = Node<MermaidNodeData, 'state-end'>;
-export type StateForkFlowNode = Node<MermaidNodeData, 'state-fork'>;
-export type StateJoinFlowNode = Node<MermaidNodeData, 'state-join'>;
-export type StateChoiceFlowNode = Node<MermaidNodeData, 'state-choice'>;
-export type StateDividerFlowNode = Node<MermaidNodeData, 'state-divider'>;
+export type StateStartFlowNode = Node<ReactFlowNodeData, 'state-start'>;
+export type StateEndFlowNode = Node<ReactFlowNodeData, 'state-end'>;
+export type StateForkFlowNode = Node<ReactFlowNodeData, 'state-fork'>;
+export type StateJoinFlowNode = Node<ReactFlowNodeData, 'state-join'>;
+export type StateChoiceFlowNode = Node<ReactFlowNodeData, 'state-choice'>;
+export type StateDividerFlowNode = Node<ReactFlowNodeData, 'state-divider'>;
 
 // ============================================================
 // 常量

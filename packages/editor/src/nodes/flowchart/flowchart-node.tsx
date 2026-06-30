@@ -15,8 +15,8 @@ import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type {
   FlowchartDirection,
   MermaidShapeType,
-  MermaidNodeData,
 } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 import { ShapeRenderer, handleStyle } from './shapes/shape-component.js';
 import {
   computeNodeSize,
@@ -29,8 +29,8 @@ import {
 // 类型
 // ============================================================
 
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type FlowchartFlowNode = Node<MermaidNodeData, MermaidShapeType>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type FlowchartFlowNode = Node<ReactFlowNodeData, MermaidShapeType>;
 
 // ============================================================
 // Context
@@ -81,6 +81,7 @@ const POSITION_TO_OFFSET_KEY: Record<Position, keyof HandleOffsets> = {
 
 /** flowchart 节点组件 — 根据形状渲染不同 SVG 形状 */
 export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
+  id,
   data,
   selected,
   width: nodeWidth,
@@ -97,16 +98,21 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
       ? getHandlePositions(direction)
       : { source: Position.Bottom, target: Position.Top };
 
+  // resolve optional 字段为渲染默认值（与 shape-boundary.ts:106 / 序列化层 vertex-serializer 一致）
+  // shape 默认 'rect'（Mermaid 默认形状），label 默认 node.id（边规则节点不携带 label/shape）
+  const shape = data.shape ?? 'rect';
+  const label = data.label ?? id;
+
   // 读取扩展字段
-  const icon = readField<string>(data, 'icon');
-  const img = readField<string>(data, 'img');
+  const icon = data.icon;
+  const img = data.img;
 
   // 计算节点尺寸 + Handle 偏移（与 ShapeRenderer 内部计算逻辑一致，保证 Handle 在形状真实边缘）
   // 优先使用 React Flow 传入的节点尺寸；未传入时按 label 计算
-  const computedSize = computeNodeSize(data.shape, data.label);
+  const computedSize = computeNodeSize(shape, label);
   const width = nodeWidth ?? computedSize.width;
   const height = nodeHeight ?? computedSize.height;
-  const { handleOffsets } = getShapeBoundary(data.shape, width, height);
+  const { handleOffsets } = getShapeBoundary(shape, width, height);
 
   // 构造 Handle style：在 React Flow 默认居中 transform 基础上叠加形状偏移
   const makeHandleStyle = (position: Position): CSSProperties => {
@@ -125,8 +131,8 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
     >
       <Handle type="target" position={targetPos} style={makeHandleStyle(targetPos)} />
       <ShapeRenderer
-        shape={data.shape}
-        label={data.label}
+        shape={shape}
+        label={label}
         style={data.style}
         selected={selected}
         icon={icon}
@@ -138,16 +144,3 @@ export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
 });
 
 FlowchartNodeComponent.displayName = 'FlowchartNode';
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}

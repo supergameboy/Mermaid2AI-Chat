@@ -26,7 +26,7 @@ import type { MermaidNode, MermaidEdge, GraphMetadata, FlowClassDefInfo } from '
  * @returns classDef 代码行数组
  */
 export function serializeClassDefs(metadata: GraphMetadata | undefined): string[] {
-  const classes = readField<FlowClassDefInfo[]>(metadata, 'flowClassDefs');
+  const classes = metadata?.flowClassDefs;
   if (!classes || classes.length === 0) {
     return [];
   }
@@ -49,13 +49,12 @@ export function serializeClassApplications(nodes: MermaidNode[]): string[] {
   const lines: string[] = [];
 
   for (const node of nodes) {
-    const classNames = readField<string[]>(node.data, 'classNames');
+    const classNames = node.data.classNames;
     if (!classNames || classNames.length === 0) {
       continue;
     }
     // 跳过 subgraph 节点（subgraph 的 class 在 subgraph 序列化中处理）
-    const isSubgraph = readField<boolean>(node.data, 'isSubgraph');
-    if (isSubgraph) {
+    if (node.data.isSubgraph) {
       continue;
     }
     lines.push(`class ${node.id} ${classNames.join(',')}`);
@@ -74,7 +73,7 @@ export function serializeNodeStyles(nodes: MermaidNode[]): string[] {
   const lines: string[] = [];
 
   for (const node of nodes) {
-    const styles = readField<string[]>(node.data, 'styles');
+    const styles = node.data.styles;
     if (!styles || styles.length === 0) {
       continue;
     }
@@ -104,8 +103,8 @@ export function serializeLinkStyles(edges: MermaidEdge[], metadata?: GraphMetada
   const lines: string[] = [];
 
   // 1. linkStyle default 语句（默认边样式/插值）
-  const defaultInterpolate = readField<string>(metadata, 'flowDefaultInterpolate');
-  const defaultStyle = readField<string[]>(metadata, 'flowDefaultStyle');
+  const defaultInterpolate = metadata?.flowDefaultInterpolate;
+  const defaultStyle = metadata?.flowDefaultStyle;
 
   if (defaultInterpolate && defaultStyle && defaultStyle.length > 0) {
     lines.push(`linkStyle default interpolate ${defaultInterpolate} ${defaultStyle.join(',')}`);
@@ -117,9 +116,9 @@ export function serializeLinkStyles(edges: MermaidEdge[], metadata?: GraphMetada
 
   // 2. 各边的 linkStyle 语句
   edges.forEach((edge, index) => {
-    const styles = readField<string[]>(edge.data, 'styles');
-    const interpolate = readField<string>(edge.data, 'interpolate');
-    const animate = readField<boolean>(edge.data, 'animate');
+    const styles = edge.data.styles;
+    const interpolate = edge.data.interpolate;
+    const animate = edge.data.animate;
 
     const parts: string[] = [];
     if (interpolate) {
@@ -138,18 +137,4 @@ export function serializeLinkStyles(edges: MermaidEdge[], metadata?: GraphMetada
   });
 
   return lines;
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取扩展字段（支持 GraphMetadata 和 MermaidNodeData/MermaidEdgeData） */
-function readField<T>(data: Record<string, unknown> | undefined, key: string): T | undefined {
-  if (!data) return undefined;
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

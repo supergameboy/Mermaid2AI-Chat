@@ -89,7 +89,7 @@ export const SubgraphEditor = memo(function SubgraphEditor({
   const memberNodes = nodes.filter((n) => n.parentId === subgraph.id);
   // 可移入的节点（顶层节点，非 subgraph 自身，非已成员）
   const availableNodes = nodes.filter(
-    (n) => n.id !== subgraph.id && !n.parentId && !readField<boolean>(n.data, 'isSubgraph'),
+    (n) => n.id !== subgraph.id && !n.parentId && !n.data.isSubgraph,
   );
 
   const handleMoveOut = (nodeId: string) => {
@@ -100,7 +100,7 @@ export const SubgraphEditor = memo(function SubgraphEditor({
     onMoveToSubgraph?.(nodeId, subgraph.id);
   };
 
-  const dir = readField<string>(subgraph.data, 'dir');
+  const dir = subgraph.data.dir;
 
   return (
     <div className="subgraph-editor" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
@@ -226,7 +226,7 @@ export const SubgraphEditor = memo(function SubgraphEditor({
 
       {/* 应用的 classDef */}
       {(() => {
-        const classNames = readField<string[]>(subgraph.data, 'classNames');
+        const classNames = subgraph.data.classNames;
         if (!classNames || classNames.length === 0) return null;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -270,15 +270,4 @@ export const SubgraphEditor = memo(function SubgraphEditor({
   );
 });
 
-// ============================================================
-// 辅助函数
-// ============================================================
 
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: Record<string, unknown>, key: string): T | undefined {
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}

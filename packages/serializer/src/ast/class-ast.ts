@@ -20,6 +20,7 @@ import type {
   Interface,
   StyleClass,
 } from '../parser/class/types.js';
+import type { FlowchartDirection } from '../types.js';
 
 /** Class 解析后的 AST（ClassDB.getData() 返回结构）
  *
@@ -40,8 +41,8 @@ export interface ClassAST {
   namespaces: Map<string, NamespaceNode>;
   /** 样式类映射（classDef id → StyleClass） */
   styleClasses: Map<string, StyleClass>;
-  /** 图表方向（TB/BT/RL/LR，未显式设置时为 undefined） */
-  direction: string | undefined;
+  /** 图表方向（TB/BT/RL/LR，未显式设置时为 undefined；jison 输出经 normalizeDirection 校验） */
+  direction: FlowchartDirection | undefined;
   /** Accessibility 标题 */
   accTitle: string | undefined;
   /** Accessibility 描述 */

@@ -17,14 +17,14 @@
 
 import { memo } from 'react';
 import type { NodeProps, Node } from '@xyflow/react';
-import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type NamespaceFlowNode = Node<MermaidNodeData, 'namespace'>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type NamespaceFlowNode = Node<ReactFlowNodeData, 'namespace'>;
 
 // ============================================================
 // 常量

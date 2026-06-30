@@ -46,18 +46,6 @@ import {
 } from './block-serializer.js';
 
 // ============================================================
-// 公共类型
-// ============================================================
-
-/** Sequence Box 信息（与 parser 一致） */
-export interface SequenceBoxInfo {
-  id: string;
-  name: string;
-  color: string;
-  actorKeys: string[];
-}
-
-// ============================================================
 // 公共 API
 // ============================================================
 
@@ -101,14 +89,14 @@ export function serializeSequence(canvas: CanvasState): SerializeResult {
   }
 
   // 3. autonumber
-  const autonumber = readBooleanField(metadata, 'autonumber');
+  const autonumber = metadata?.autonumber;
   if (autonumber) {
     lines.push('autonumber');
     lines.push('');
   }
 
   // 4. boxes + participants
-  const boxes = readSequenceBoxes(metadata);
+  const boxes = metadata?.sequenceBoxes ?? [];
   const participantLines = serializeParticipants(graphCanvas.nodes, boxes);
   lines.push(...participantLines);
 
@@ -144,13 +132,13 @@ function serializeMessagesWithBlocks(
   const lines: string[] = [];
   const blocks = metadata?.blocks ?? [];
   const notes = metadata?.notes ?? [];
-  const createdActors = readStringNumberMap(metadata, 'createdActors');
-  const destroyedActors = readStringNumberMap(metadata, 'destroyedActors');
+  const createdActors = toStringNumberMap(metadata?.createdActors);
+  const destroyedActors = toStringNumberMap(metadata?.destroyedActors);
 
   // 按 sequence 排序边
   const sortedEdges = [...canvas.edges].sort((a, b) => {
-    const seqA = readNumberField(a.data, 'sequence') ?? 0;
-    const seqB = readNumberField(b.data, 'sequence') ?? 0;
+    const seqA = a.data.sequence ?? 0;
+    const seqB = b.data.sequence ?? 0;
     return seqA - seqB;
   });
 
@@ -258,7 +246,7 @@ function serializeBlockNode(
   const outputNoteIndices = new Set<number>();
 
   for (const edge of edges) {
-    const seq = readNumberField(edge.data, 'sequence') ?? 0;
+    const seq = edge.data.sequence ?? 0;
     if (seq < startIdx || seq >= endIdx) continue;
 
     // 跳过属于子块的消息
@@ -333,31 +321,8 @@ function serializeBlockNode(
 // 辅助函数
 // ============================================================
 
-/** 安全读取布尔字段 */
-function readBooleanField(data: Record<string, unknown> | undefined, key: string): boolean | undefined {
-  if (!data) return undefined;
-  const v = data[key];
-  return typeof v === 'boolean' ? v : undefined;
-}
-
-/** 安全读取数字字段 */
-function readNumberField(data: Record<string, unknown>, key: string): number | undefined {
-  const v = data[key];
-  return typeof v === 'number' ? v : undefined;
-}
-
-/** 读取 SequenceBoxInfo[] */
-function readSequenceBoxes(metadata: GraphMetadata | undefined): SequenceBoxInfo[] {
-  if (!metadata) return [];
-  const v = (metadata as Record<string, unknown>)['sequenceBoxes'];
-  if (!Array.isArray(v)) return [];
-  return v as SequenceBoxInfo[];
-}
-
-/** 读取 string→number 映射 */
-function readStringNumberMap(metadata: GraphMetadata | undefined, key: string): Map<string, number> {
-  if (!metadata) return new Map();
-  const v = (metadata as Record<string, unknown>)[key];
-  if (typeof v !== 'object' || v === null) return new Map();
-  return new Map(Object.entries(v as Record<string, unknown>).map(([k, val]) => [k, Number(val)]));
+/** 将 string→unknown 映射转为 string→number 映射（用于 createdActors/destroyedActors） */
+function toStringNumberMap(data: Record<string, unknown> | undefined): Map<string, number> {
+  if (!data) return new Map();
+  return new Map(Object.entries(data).map(([k, val]) => [k, Number(val)]));
 }

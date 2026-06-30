@@ -1,0 +1,27 @@
+
+> @mermaid2aichat/serializer@1.0.0 typecheck C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer
+> tsc --noEmit
+
+src/parser/class/class-parser.ts(253,9): error TS2322: Type '{ accDescription?: string | undefined; accTitle?: string | undefined; direction?: string | undefined; classStyleClasses?: StyleClass[] | undefined; classNotes?: ClassNoteInfo[] | undefined; namespaces?: ClassNamespaceInfo[] | undefined; }' is not assignable to type 'GraphMetadata'.
+  Types of property 'direction' are incompatible.
+    Type 'string | undefined' is not assignable to type 'FlowchartDirection | undefined'.
+      Type 'string' is not assignable to type 'FlowchartDirection | undefined'.
+src/parser/er/er-parser.ts(197,9): error TS2322: Type '{ accDescription?: string | undefined; accTitle?: string | undefined; direction?: string | undefined; erClasses?: ErClassInfo[] | undefined; erSubgraphs?: ErSubGraphInfo[] | undefined; }' is not assignable to type 'GraphMetadata'.
+  Types of property 'direction' are incompatible.
+    Type 'string | undefined' is not assignable to type 'FlowchartDirection | undefined'.
+      Type 'string' is not assignable to type 'FlowchartDirection | undefined'.
+src/parser/sequence/sequence-parser.ts(106,11): error TS2322: Type '{ sequenceProperties?: Record<string, unknown> | undefined; sequenceLinks?: Record<string, unknown> | undefined; sequenceBoxName?: string | undefined; label: string; shape: "rect"; participantType: "participant" | "actor"; sequenceActorType: string; sequenceActorWrap: boolean; }' is not assignable to type 'MermaidNodeData'.
+  Types of property 'sequenceLinks' are incompatible.
+    Type 'Record<string, unknown> | undefined' is not assignable to type 'Record<string, string> | undefined'.
+      Type 'Record<string, unknown>' is not assignable to type 'Record<string, string>'.
+        'string' index signatures are incompatible.
+          Type 'unknown' is not assignable to type 'string'.
+src/serializer/sequence/message-serializer.ts(67,37): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/sequence/message-serializer.ts(68,39): error TS2345: Argument of type 'MermaidEdgeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidEdgeData'.
+src/serializer/sequence/participant-serializer.ts(81,37): error TS2345: Argument of type 'MermaidNodeData' is not assignable to parameter of type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type 'MermaidNodeData'.
+C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @mermaid2aichat/serializer@1.0.0 typecheck: `tsc --noEmit`
+Exit status 2

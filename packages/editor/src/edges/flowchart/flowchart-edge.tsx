@@ -23,7 +23,7 @@ import {
   useInternalNode,
   type EdgeProps,
 } from '@xyflow/react';
-import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
+import type { MermaidEdgeData, MermaidEdgeStyle, MermaidNode } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
 import {
   getBoundaryConnectionPoint,
@@ -115,8 +115,8 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const edgeStyle: MermaidEdgeStyle = edgeData?.edgeStyle ?? 'arrow';
   const config = getEdgeStyleConfig(edgeStyle);
 
-  const sourceNode = useInternalNode(source);
-  const targetNode = useInternalNode(target);
+  const sourceNode = useInternalNode<MermaidNode>(source);
+  const targetNode = useInternalNode<MermaidNode>(target);
 
   // 边界连接点计算
   const edgeResult = useMemo(() => {
@@ -149,13 +149,13 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   }
 
   // 线型样式
-  const linkStyles = readField<string[]>(edgeData, 'styles');
+  const linkStyles = edgeData?.styles;
   const parsedLinkStyle = parseLinkStyle(linkStyles);
   const strokeColor = selected
     ? SELECTED_STROKE_COLOR
     : (parsedLinkStyle.stroke ?? DEFAULT_STROKE_COLOR);
-  const interpolate = readField<string>(edgeData, 'interpolate');
-  const animate = readField<boolean>(edgeData, 'animate');
+  const interpolate = edgeData?.interpolate;
+  const animate = edgeData?.animate;
 
   const style: React.CSSProperties = {
     stroke: strokeColor,
@@ -247,14 +247,6 @@ export const flowchartEdgeTypes = {
 // ============================================================
 // 辅助函数
 // ============================================================
-
-/** 安全读取扩展字段 */
-function readField<T>(data: Record<string, unknown> | undefined, key: string): T | undefined {
-  if (!data) return undefined;
-  const value = data[key];
-  if (value === undefined || value === null) return undefined;
-  return value as T;
-}
 
 /** 解析 linkStyle 字符串数组，提取 stroke / stroke-width / stroke-dasharray */
 function parseLinkStyle(styles: string[] | undefined): {

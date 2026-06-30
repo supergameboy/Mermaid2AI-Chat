@@ -409,7 +409,7 @@ describe('classDef / style', () => {
     expect(node).toBeDefined();
     // style 语句存储在节点的 style 字段或 styles 扩展字段
     const style = node?.data.style;
-    const styles = (node?.data as Record<string, unknown>).styles as string[] | undefined;
+    const styles = node?.data.styles;
     expect(style !== undefined || styles !== undefined).toBe(true);
   });
 });

@@ -157,6 +157,7 @@ function mapNode(dbNode: StateDBNode, index: number): MermaidNode | null {
     ...(dbNode.cssClasses
       ? { classNames: dbNode.cssClasses.split(' ').filter((cn) => cn && cn !== 'default') }
       : {}),
+    ...(dbNode.dir ? { dir: dbNode.dir } : {}),
   };
 
   // 设置位置（state 图无显式位置，使用默认值）

@@ -21,22 +21,13 @@ export interface EntityEditorProps {
   onUpdate: (data: Partial<MermaidNode['data']>) => void;
 }
 
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNode['data'], key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** 实体编辑面板组件 */
 export const EntityEditor = memo(function EntityEditor({
   entityNode,
   onUpdate,
 }: EntityEditorProps) {
   const data = entityNode.data;
-  const alias = readField<string>(data, 'alias') ?? '';
+  const alias = data.alias ?? '';
 
   return (
     <div className="panel-content">

@@ -28,38 +28,26 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type { MermaidNodeData, MindmapNodeType } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../types.js';
 import { getShapeStyle } from './mindmap-shapes.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-export type MindmapDefaultFlowNode = Node<MermaidNodeData, 'mindmap-default'>;
-export type MindmapRectFlowNode = Node<MermaidNodeData, 'mindmap-rect'>;
-export type MindmapRoundedFlowNode = Node<MermaidNodeData, 'mindmap-rounded'>;
-export type MindmapCircleFlowNode = Node<MermaidNodeData, 'mindmap-circle'>;
-export type MindmapCloudFlowNode = Node<MermaidNodeData, 'mindmap-cloud'>;
-export type MindmapBangFlowNode = Node<MermaidNodeData, 'mindmap-bang'>;
-export type MindmapHexagonFlowNode = Node<MermaidNodeData, 'mindmap-hexagon'>;
+export type MindmapDefaultFlowNode = Node<ReactFlowNodeData, 'mindmap-default'>;
+export type MindmapRectFlowNode = Node<ReactFlowNodeData, 'mindmap-rect'>;
+export type MindmapRoundedFlowNode = Node<ReactFlowNodeData, 'mindmap-rounded'>;
+export type MindmapCircleFlowNode = Node<ReactFlowNodeData, 'mindmap-circle'>;
+export type MindmapCloudFlowNode = Node<ReactFlowNodeData, 'mindmap-cloud'>;
+export type MindmapBangFlowNode = Node<ReactFlowNodeData, 'mindmap-bang'>;
+export type MindmapHexagonFlowNode = Node<ReactFlowNodeData, 'mindmap-hexagon'>;
 
 // ============================================================
 // 常量
 // ============================================================
 
 const handleStyle = { width: 8, height: 8 };
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
 
 // ============================================================
 // 通用 Mindmap 节点组件
@@ -78,9 +66,9 @@ interface MindmapNodeBaseProps {
  * target Handle 在左侧（接收父节点的连接），source Handle 在右侧（连接子节点）。
  */
 function MindmapNodeBase({ data, selected, mindmapType }: MindmapNodeBaseProps) {
-  const icon = readField<string>(data, 'mindmapIcon');
-  const className = readField<string>(data, 'mindmapClass');
-  const isRoot = readField<boolean>(data, 'isRoot');
+  const icon = data.mindmapIcon;
+  const className = data.mindmapClass;
+  const isRoot = data.isRoot;
 
   const shapeStyle = getShapeStyle(mindmapType, selected);
   const nodeClassName = [

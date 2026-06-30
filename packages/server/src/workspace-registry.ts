@@ -1,17 +1,18 @@
 /**
  * 工作区注册表 — 多工作区管理
  *
- * 架构：Map<workspaceRoot, { store, persistence, resolver }>
- * - 每个工作区独立 Store + PersistenceService 实例
+ * 架构：Map<workspaceRoot, { store, persistence, resolver, loader }>
+ * - 每个工作区独立 Store + PersistenceService + ViewContentLoader 实例
  * - 通过 HTTP header / WS query 路由到对应工作区
+ * - loader 在工作区创建时一次性构造，Store 和 Handler 共享同一份
  *
  * 持久化绑定：Store 订阅回调自动触发 persistence.schedulePersist（防抖）
  */
-import { createEditorStore, type EditorStoreInstance } from './store.js';
+import { createEditorStore, type EditorStoreInstance, type ViewContentLoader } from './store.js';
 import { createPersistenceService, type PersistenceService } from './persistence.js';
 import { createWorkspaceResolver, type WorkspaceResolver } from './workspace-resolver.js';
 
-/** 工作区上下文 */
+/** 工作区上下文（内部完整资源） */
 export interface WorkspaceContext {
   /** 工作区 Store 实例（UseBoundStore，调用方法需通过 getState()） */
   store: EditorStoreInstance;
@@ -19,14 +20,17 @@ export interface WorkspaceContext {
   persistence: PersistenceService;
   /** 工作区解析器 */
   resolver: WorkspaceResolver;
+  /** 视图内容加载器（适配 persistence，Store 和 Handler 共享同一份） */
+  loader: ViewContentLoader;
   /** Store 订阅取消函数 */
   unsubscribe: () => void;
 }
 
-/** 工作区 Store + Persistence 获取结果 */
-export interface StoreAndPersistence {
+/** 工作区资源（getOrCreate 返回类型，供 WsServer / MessageBus contextFactory 消费） */
+export interface WorkspaceResources {
   store: EditorStoreInstance;
   persistence: PersistenceService;
+  loader: ViewContentLoader;
 }
 
 export class WorkspaceRegistry {
@@ -37,7 +41,7 @@ export class WorkspaceRegistry {
    * @param workspaceRoot 工作区根目录（必传，无 fallback）
    * @throws Error 若 workspaceRoot 为空
    */
-  async getOrCreate(workspaceRoot: string): Promise<StoreAndPersistence> {
+  async getOrCreate(workspaceRoot: string): Promise<WorkspaceResources> {
     if (!workspaceRoot) {
       throw new Error('workspaceRoot 不能为空');
     }
@@ -48,7 +52,7 @@ export class WorkspaceRegistry {
 
     const existing = this.workspaces.get(normalizedRoot);
     if (existing) {
-      return { store: existing.store, persistence: existing.persistence };
+      return { store: existing.store, persistence: existing.persistence, loader: existing.loader };
     }
 
     // 创建新的工作区上下文
@@ -56,6 +60,14 @@ export class WorkspaceRegistry {
 
     const persistence = createPersistenceService(resolver.getViewsDir());
     const store = createEditorStore();
+
+    // 创建 ViewContentLoader 适配器（适配 persistence 到 Store 期望的接口）
+    // loader 在工作区创建时一次性构造，Store 和 Handler 共享同一份
+    const loader: ViewContentLoader = {
+      loadViewContent: async (viewId: string) => persistence.loadViewContent(viewId),
+      saveViewContent: async (viewId, content) => persistence.updateViewContent(viewId, content),
+      deleteViewContent: async (viewId: string) => persistence.deleteViewContent(viewId),
+    };
 
     // 从磁盘加载持久化数据
     const persisted = await persistence.loadAll();
@@ -78,10 +90,10 @@ export class WorkspaceRegistry {
       });
     });
 
-    const ctx: WorkspaceContext = { store, persistence, resolver, unsubscribe };
+    const ctx: WorkspaceContext = { store, persistence, resolver, loader, unsubscribe };
     this.workspaces.set(normalizedRoot, ctx);
 
-    return { store, persistence };
+    return { store, persistence, loader };
   }
 
   /**

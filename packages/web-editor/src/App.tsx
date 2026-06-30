@@ -3,17 +3,18 @@
  *
  * 职责：WebSocket 连接 + 状态管理，画布 UI 由 @mermaid2aichat/editor 提供
  *
- * 数据流：
- * - 本地操作（图结构类型）：Canvas → onCanvasEdit → sendCanvasEdit → WebSocket → 服务端
- * - 本地操作（数据图表类型）：Canvas → onCanvasUpdate → sendCanvasUpdate → WebSocket → 服务端
+ * 数据流（Stage 7 统一出口）：
+ * - 本地操作：Canvas → onCanvasChange(payload) → sendCanvasChange → WebSocket → 服务端
+ *   - payload.fullState 是完整 CanvasState（由 editor 包 CanvasEmitter 组装）
+ *   - 数据图表类型（snapshot=undefined）同步本地 store；图结构类型等 server 广播
  * - 服务端同步：WebSocket → store.activeCanvas → Canvas syncCanvas
  * - 视图操作：TabBar → sendSwitchView 等 → WebSocket → 服务端 → 广播 → store 更新
- * - 图表类型切换：Toolbar/CodeEditor → onDiagramTypeChange → 弹窗确认 → 构造新 CanvasState → sendCanvasUpdate
+ * - 图表类型切换：Toolbar/CodeEditor → onDiagramTypeChange → 弹窗确认 → 构造新 CanvasState → sendCanvasChange
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Canvas, TabBar, TypeSwitchDialog, ToastContainer } from '@mermaid2aichat/editor';
-import type { CanvasSnapshot, ConnectionStatusType } from '@mermaid2aichat/editor';
-import type { CanvasState, DiagramType, Viewport } from '@mermaid2aichat/serializer';
+import type { CanvasChangePayload, ConnectionStatusType } from '@mermaid2aichat/editor';
+import type { DiagramType, Viewport } from '@mermaid2aichat/serializer';
 import { createEmptyCanvasState } from '@mermaid2aichat/serializer';
 import '@mermaid2aichat/editor/styles.css';
 
@@ -51,8 +52,7 @@ export default function App() {
 
   const {
     status,
-    sendCanvasEdit,
-    sendCanvasUpdate,
+    sendCanvasChange,
     sendResetConsumed,
     sendViewportEdit,
     sendSwitchView,
@@ -65,15 +65,23 @@ export default function App() {
   // 图表类型切换弹窗状态
   const [pendingTypeSwitch, setPendingTypeSwitch] = useState<DiagramType | null>(null);
 
-  const handleCanvasEdit = useCallback(
-    (canvas: CanvasSnapshot) => {
-      sendCanvasEdit(canvas);
+  // 画布变更统一回调（Stage 7 合并 onCanvasEdit + onCanvasUpdate）
+  // payload 由 editor 包 CanvasEmitter 内部组装（snapshot?/fullState/mermaid）
+  // - 数据图表类型（snapshot=undefined）：同步本地 store（renderer 无内部 state）
+  // - 图结构类型（snapshot 存在）：不更新本地 store — GraphCanvas/SequenceCanvas 内部管理 state，
+  //   等 server 广播回 canvas_update 后通过 setCanvasSync 更新
+  const handleCanvasChange = useCallback(
+    (payload: CanvasChangePayload) => {
+      if (payload.snapshot === undefined) {
+        store.setActiveCanvas(payload.fullState);
+      }
+      sendCanvasChange(payload);
     },
-    [sendCanvasEdit]
+    [store, sendCanvasChange]
   );
 
   // 方向变更由 GraphCanvas 内部处理（setLocalDirection + applyCanvasChange），
-  // Store 仅在 onCanvasEdit → canvas_edit → 服务端 canvas_update 后通过 setCanvasSync 更新。
+  // Store 仅在 onCanvasChange → canvas_edit → 服务端 canvas_update 后通过 setCanvasSync 更新。
   // 若在此处调用 store.setDirection，会触发 syncCanvas 变化 → rawCode 同步 effect
   // 用旧 rawCode 覆盖增量序列化已更新的 rawCodeRef，导致代码闪回旧方向。
   const handleDirectionChange = useCallback(
@@ -95,17 +103,6 @@ export default function App() {
     [sendViewportEdit]
   );
 
-  // 数据图表类型更新回调 → 发送 canvas_update 到服务端 + 同步本地 store
-  const handleCanvasUpdate = useCallback(
-    (canvas: CanvasState) => {
-      // 先同步本地 store（数据图表类型全量替换）
-      store.setActiveCanvas(canvas);
-      // 发送到服务端
-      sendCanvasUpdate(canvas);
-    },
-    [store, sendCanvasUpdate]
-  );
-
   // 图表类型切换回调 → 弹出确认弹窗
   const handleDiagramTypeChange = useCallback((newType: DiagramType) => {
     setPendingTypeSwitch(newType);
@@ -117,9 +114,14 @@ export default function App() {
     const newCanvas = createEmptyCanvasState(pendingTypeSwitch);
     // 同步本地 store + 发送到服务端
     store.setActiveCanvas(newCanvas);
-    sendCanvasUpdate(newCanvas);
+    // 类型切换无 snapshot 概念，构造 payload 时 snapshot=undefined
+    sendCanvasChange({
+      snapshot: undefined,
+      fullState: newCanvas,
+      mermaid: '',
+    });
     setPendingTypeSwitch(null);
-  }, [pendingTypeSwitch, store, sendCanvasUpdate]);
+  }, [pendingTypeSwitch, store, sendCanvasChange]);
 
   // 弹窗取消
   const handleTypeSwitchCancel = useCallback(() => {
@@ -147,8 +149,7 @@ export default function App() {
         canvasSource={store.canvasSource}
         lastConsumedAt={store.lastConsumedAt}
         connectionStatus={status as ConnectionStatusType}
-        onCanvasEdit={handleCanvasEdit}
-        onCanvasUpdate={handleCanvasUpdate}
+        onCanvasChange={handleCanvasChange}
         onDirectionChange={handleDirectionChange}
         onResetConsumed={handleResetConsumed}
         onViewportChange={handleViewportChange}

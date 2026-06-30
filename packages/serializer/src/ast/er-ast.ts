@@ -22,6 +22,7 @@ import type {
   EntityMap,
   EntityClassMap,
 } from '../parser/er/types.js';
+import type { FlowchartDirection } from '../types.js';
 
 /** ER 解析后的 AST（ErDB.getData() 返回结构）
  *
@@ -38,8 +39,8 @@ export interface ERAST {
   classes: EntityClassMap;
   /** 子图列表 */
   subGraphs: ErSubGraph[];
-  /** 图表方向（TB/BT/RL/LR，默认 'TB'） */
-  direction: string;
+  /** 图表方向（TB/BT/RL/LR，默认 'TB'；jison 输出经 normalizeDirection 校验） */
+  direction: FlowchartDirection;
   /** Accessibility 标题 */
   accTitle: string | undefined;
   /** Accessibility 描述 */

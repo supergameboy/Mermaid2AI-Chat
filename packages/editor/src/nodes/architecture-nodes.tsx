@@ -22,34 +22,22 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../types.js';
 import { ArchitectureIcon } from './architecture-icons.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-export type ArchServiceFlowNode = Node<MermaidNodeData, 'arch-service'>;
-export type ArchJunctionFlowNode = Node<MermaidNodeData, 'arch-junction'>;
-export type ArchGroupFlowNode = Node<MermaidNodeData, 'arch-group'>;
+export type ArchServiceFlowNode = Node<ReactFlowNodeData, 'arch-service'>;
+export type ArchJunctionFlowNode = Node<ReactFlowNodeData, 'arch-junction'>;
+export type ArchGroupFlowNode = Node<ReactFlowNodeData, 'arch-group'>;
 
 // ============================================================
 // 常量
 // ============================================================
 
 const handleStyle = { width: 6, height: 6, background: '#1890ff' };
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
 
 // ============================================================
 // 4 方向 Handle 渲染
@@ -83,8 +71,8 @@ interface ArchServiceNodeProps {
  * icon 由 data.archIcon 决定（如 'database'/'cloud'/'server'）
  */
 function ArchServiceNodeBase({ data, selected }: ArchServiceNodeProps) {
-  const icon = readField<string>(data, 'archIcon');
-  const iconText = readField<string>(data, 'archIconText');
+  const icon = data.archIcon;
+  const iconText = data.archIconText;
   const label = data.label;
 
   return (

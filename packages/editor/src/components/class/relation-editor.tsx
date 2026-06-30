@@ -8,7 +8,7 @@
  */
 
 import { memo } from 'react';
-import type { MermaidEdge, ClassRelationType } from '@mermaid2aichat/serializer';
+import type { MermaidEdge, ClassRelationType, ClassCardinality } from '@mermaid2aichat/serializer';
 
 export interface RelationEditorProps {
   /** 当前编辑的关系边 */
@@ -28,28 +28,13 @@ const RELATION_TYPE_OPTIONS: { value: ClassRelationType; label: string }[] = [
   { value: 'lollipop', label: '棒棒糖 (--o)' },
 ];
 
-/** class 关系基数（class 专用，通过索引签名承载） */
-interface ClassCardinality {
-  from: string;
-  to: string;
-}
-
-/** 安全读取扩展字段 */
-function readField<T>(data: MermaidEdge['data'], key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** 关系编辑面板组件 */
 export const RelationEditor = memo(function RelationEditor({
   relation,
   onUpdate,
 }: RelationEditorProps) {
   const data = relation.data;
-  const cardinality = readField<ClassCardinality>(data, 'classCardinality');
+  const cardinality = data.classCardinality;
   const fromCardinality = cardinality?.from ?? '';
   const toCardinality = cardinality?.to ?? '';
   const relationLabel = data.relationLabel ?? data.label ?? '';

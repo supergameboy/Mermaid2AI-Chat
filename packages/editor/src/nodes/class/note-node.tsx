@@ -13,14 +13,14 @@
 
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type NoteFlowNode = Node<MermaidNodeData, 'note'>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type NoteFlowNode = Node<ReactFlowNodeData, 'note'>;
 
 // ============================================================
 // 常量

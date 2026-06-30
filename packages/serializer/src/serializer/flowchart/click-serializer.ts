@@ -46,8 +46,8 @@ export function serializeClickEvents(
   metadata: GraphMetadata | undefined,
 ): string[] {
   const lines: string[] = [];
-  const clickEvents = readField<FlowClickEvent[]>(metadata, 'flowClickEvents');
-  const tooltips = readField<Record<string, string>>(metadata, 'flowTooltips');
+  const clickEvents = metadata?.flowClickEvents;
+  const tooltips = metadata?.flowTooltips;
 
   // 从 metadata.flowClickEvents 序列化
   if (clickEvents) {
@@ -65,9 +65,9 @@ export function serializeClickEvents(
     if (processedNodeIds.has(node.id)) {
       continue;
     }
-    const clickUrl = readField<string>(node.data, 'clickUrl');
-    const linkTarget = readField<string>(node.data, 'linkTarget');
-    const nodeTooltip = readField<string>(node.data, 'tooltip');
+    const clickUrl = node.data.clickUrl;
+    const linkTarget = node.data.linkTarget;
+    const nodeTooltip = node.data.tooltip;
     const effectiveTooltip = nodeTooltip ?? tooltips?.[node.id];
     if (clickUrl) {
       if (linkTarget && effectiveTooltip) {
@@ -114,14 +114,4 @@ function formatClickEvent(event: FlowClickEvent, tooltip?: string): string | und
 
   // 仅 tooltip（无回调无链接）— 不输出 click 语句
   return undefined;
-}
-
-/** 安全读取扩展字段 */
-function readField<T>(data: Record<string, unknown> | undefined, key: string): T | undefined {
-  if (!data) return undefined;
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

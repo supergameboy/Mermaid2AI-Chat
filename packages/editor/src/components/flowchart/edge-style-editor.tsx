@@ -162,7 +162,7 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <span className="editor-section-label">曲线类型 (interpolate)</span>
         <select
-          value={readField<string>(edge.data, 'interpolate') ?? ''}
+          value={edge.data.interpolate ?? ''}
           onChange={(e) => handleCurveChange(e.target.value)}
           className="editor-select"
         >
@@ -177,7 +177,7 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
       <label className="editor-checkbox-label">
         <input
           type="checkbox"
-          checked={readField<boolean>(edge.data, 'animate') === true}
+          checked={edge.data.animate === true}
           onChange={(e) => handleAnimateToggle(e.target.checked)}
         />
         <span>边动画 (animate true)</span>
@@ -186,15 +186,4 @@ export const EdgeStyleEditor = memo(function EdgeStyleEditor({
   );
 });
 
-// ============================================================
-// 辅助函数
-// ============================================================
 
-/** 安全读取扩展字段 */
-function readField<T>(data: Record<string, unknown>, key: string): T | undefined {
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}

@@ -98,7 +98,8 @@ export function serializeMindmap(canvas: CanvasState): SerializeResult {
     (node, level) => {
       const indent = '  '.repeat(level);
       const nodeId = extractNodeId(node);
-      const label = node.data.label;
+      // label 可选（types.ts）：undefined 时用 nodeId 作为标签（mindmap 节点必须有标签文本）
+      const label = node.data.label ?? nodeId;
       const mindmapType = extractMindmapType(node);
       const icon = extractIcon(node);
       const className = extractClass(node);

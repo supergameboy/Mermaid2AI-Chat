@@ -21,6 +21,7 @@ import type {
   NodeMember,
   ClassRelationType,
   ClassLineType,
+  ClassStereotype,
   MermaidNodeData,
   MermaidEdgeData,
 } from '../../src/types.js';
@@ -51,7 +52,7 @@ function createClassNode(
   options: {
     label?: string;
     members?: NodeMember[];
-    stereotype?: string;
+    stereotype?: ClassStereotype;
     annotations?: string[];
     generics?: string;
     classNames?: string[];

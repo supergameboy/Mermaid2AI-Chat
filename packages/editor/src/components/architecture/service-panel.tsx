@@ -10,7 +10,7 @@
  *   - group: 所属 group（下拉选择，可选"无"）
  */
 
-import type { MermaidNode, ArchitectureGroupInfo, MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { MermaidNode, ArchitectureGroupInfo } from '@mermaid2aichat/serializer';
 import { IconPicker } from '../icon-picker.js';
 
 export interface ArchitectureServicePanelProps {
@@ -26,18 +26,9 @@ export interface ArchitectureServicePanelProps {
   onDelete: () => void;
 }
 
-/** 读取 data 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** Architecture Service 属性面板 */
 export function ArchitectureServicePanel({ node, groups, nodes, onChange, onDelete }: ArchitectureServicePanelProps) {
-  const archIcon = readField<string>(node.data, 'archIcon') ?? '';
+  const archIcon = node.data.archIcon ?? '';
   const label = node.data.label ?? '';
   const parentId = node.parentId ?? '';
 
@@ -65,9 +56,9 @@ export function ArchitectureServicePanel({ node, groups, nodes, onChange, onDele
           onChange={(icon) => {
             const newData = { ...node.data };
             if (icon) {
-              (newData as Record<string, unknown>).archIcon = icon;
+              newData.archIcon = icon;
             } else {
-              delete (newData as Record<string, unknown>).archIcon;
+              delete newData.archIcon;
             }
             onChange({ data: newData });
           }}

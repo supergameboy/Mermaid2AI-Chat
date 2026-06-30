@@ -10,8 +10,7 @@
  *   - "box rgba(255,0,0,0.2) BoxName\n  participant A\n  participant B\nend\n"
  */
 
-import type { MermaidNode, GraphMetadata } from '../../types.js';
-import type { SequenceBoxInfo } from './sequence-serializer.js';
+import type { MermaidNode, GraphMetadata, SequenceBoxInfo } from '../../types.js';
 
 /** 参与者类型 → 关键字 */
 const PARTICIPANT_KEYWORD: Record<string, string> = {
@@ -79,7 +78,7 @@ export function serializeParticipants(
 
 /** 序列化单个参与者 */
 function serializeSingleParticipant(node: MermaidNode): string {
-  const actorType = readStringField(node.data, 'sequenceActorType') ?? 'participant';
+  const actorType = node.data.sequenceActorType ?? 'participant';
   const keyword = PARTICIPANT_KEYWORD[actorType] ?? 'participant';
   const label = node.data.label;
   const hasAlias = label && label !== node.id;
@@ -88,10 +87,4 @@ function serializeSingleParticipant(node: MermaidNode): string {
     return `${keyword} ${node.id} as ${label}`;
   }
   return `${keyword} ${node.id}`;
-}
-
-/** 安全读取字符串字段 */
-function readStringField(data: Record<string, unknown>, key: string): string | undefined {
-  const v = data[key];
-  return typeof v === 'string' ? v : undefined;
 }

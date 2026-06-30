@@ -46,8 +46,9 @@ import { escapeStringLiteral } from '../shared/escape-helpers.js';
  */
 export function serializeEntity(node: MermaidNode): string {
   const { data } = node;
-  const label = data.label;
-  const alias = readField<string>(data, 'alias');
+  // label 可选（types.ts）：undefined 时用 node.id 作为实体名（与其他序列化器一致的默认行为）
+  const label = data.label ?? node.id;
+  const alias = data.alias;
   const attributes = data.attributes ?? [];
 
   // 实体名（含别名: `LABEL[alias]`）
@@ -95,17 +96,4 @@ export function serializeAttribute(attr: NodeAttribute): string {
   }
 
   return parts.join(' ');
-}
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

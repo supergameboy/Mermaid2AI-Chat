@@ -6,22 +6,19 @@
  * - 处理 views_update / active_view_update / reconnect_sync 消息
  * - 发送 switch_view / create_view / close_view / rename_view / reorder_views 消息
  *
- * 多图表类型：
- * - canvas_update 消息携带完整 CanvasState（联合类型）
- * - canvas_edit 消息发送 CanvasSnapshot（图结构类型）
- * - canvas_update_full 消息发送 CanvasState（数据图表类型全量更新）
+ * Stage 7 修订（2026-06-30）：
+ * - 合并 sendCanvasEdit + sendCanvasUpdate 为单一 sendCanvasChange(payload)
+ * - canvas_edit 消息发送完整 CanvasState（payload.fullState，由 editor 包 CanvasEmitter 组装）
+ * - 不再从 activeCanvas + snapshot 拼装 GraphCanvasState — CanvasEmitter 已在 editor 包内完成
  */
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useEditorStore } from '../store.js';
 import type {
-  CanvasSnapshot,
-  CanvasState,
-  GraphCanvasState,
   Viewport,
   WsClientMessage,
   WsServerMessage,
 } from '@mermaid2aichat/serializer';
-import { isGraphCanvasState } from '@mermaid2aichat/serializer';
+import type { CanvasChangePayload } from '@mermaid2aichat/editor';
 
 type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected';
 
@@ -149,40 +146,12 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
 
   // === 发送消息方法 ===
 
-  // 发送画布编辑到服务端（图结构类型快照）
-  const sendCanvasEdit = useCallback((canvas?: CanvasSnapshot) => {
+  // 发送画布变更到服务端（统一出口，Stage 7 合并 sendCanvasEdit + sendCanvasUpdate）
+  // payload.fullState 已经是完整 CanvasState（包括图结构类型的 GraphCanvasState），
+  // 由 editor 包 CanvasEmitter 内部组装，App.tsx 不再需要从 activeCanvas + snapshot 拼装。
+  const sendCanvasChange = useCallback((payload: CanvasChangePayload) => {
     if (wsRef.current?.readyState !== WebSocket.OPEN) return;
-    const s = store.getState();
-    // 从 activeCanvas 构造完整 CanvasState 发送到服务端
-    const activeCanvas = s.getActiveCanvas();
-    // 图结构类型才发送 canvas_edit
-    if (!isGraphCanvasState(activeCanvas)) return;
-    const snapshot = canvas ?? s.getCanvas();
-    // 类型已收窄为 GraphCanvasState，构造完整 CanvasState
-    const fullCanvas: GraphCanvasState = {
-      ...activeCanvas,
-      nodes: snapshot.nodes,
-      edges: snapshot.edges,
-      direction: snapshot.direction,
-      // metadata 优先来自 canvas 参数（GraphCanvas 的 getCanvasSnapshot），否则回退到 activeCanvas
-      ...(snapshot.metadata !== undefined ? { metadata: snapshot.metadata } : {}),
-      // rawCode 优先来自 canvas 参数（GraphCanvas 的 getCanvasSnapshot），否则回退到 activeCanvas
-      ...(snapshot.rawCode !== undefined
-        ? { rawCode: snapshot.rawCode }
-        : activeCanvas.rawCode !== undefined
-          ? { rawCode: activeCanvas.rawCode }
-          : {}),
-      // needsLayout 优先来自 canvas 参数；本地编辑后的快照应为 false，避免覆盖用户布局
-      needsLayout: snapshot.needsLayout ?? false,
-    };
-    const msg: WsClientMessage = { type: 'canvas_edit', payload: fullCanvas };
-    wsRef.current.send(JSON.stringify(msg));
-  }, [store]);
-
-  // 发送画布更新到服务端（数据图表类型全量更新）
-  const sendCanvasUpdate = useCallback((canvas: CanvasState) => {
-    if (wsRef.current?.readyState !== WebSocket.OPEN) return;
-    const msg: WsClientMessage = { type: 'canvas_edit', payload: canvas };
+    const msg: WsClientMessage = { type: 'canvas_edit', payload: payload.fullState };
     wsRef.current.send(JSON.stringify(msg));
   }, []);
 
@@ -252,8 +221,7 @@ export function useWebSocket(url: string = 'ws://localhost:14514/ws') {
 
   return {
     status,
-    sendCanvasEdit,
-    sendCanvasUpdate,
+    sendCanvasChange,
     sendResetConsumed,
     sendViewportEdit,
     // 视图操作

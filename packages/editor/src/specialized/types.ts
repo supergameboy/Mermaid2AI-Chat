@@ -1,6 +1,11 @@
 /**
  * 专用渲染器类型定义 — 数据图表渲染器共用接口
  *
+ * Stage 7 修订（2026-06-30）：
+ *   删除 onCanvasUpdate 字段。数据图表 renderer 通过 useCanvasChange hook
+ *   从 SpecializedShell 的 CanvasChangeContext 获取 handleCanvasChange，
+ *   不再接收 onCanvasUpdate/onCanvasChange prop。
+ *
  * 注意：Gantt 已移至专用 GanttCanvas，不再使用 SpecializedRendererProps
  */
 import type {
@@ -29,8 +34,6 @@ export interface SpecializedRendererProps {
   lastConsumedAt: number | null;
   /** WebSocket 连接状态 */
   connectionStatus: ConnectionStatusType;
-  /** 画布状态更新回调（用户编辑触发，外部负责发送到服务端） */
-  onCanvasUpdate: (canvas: CanvasState) => void;
   /** 重置消费状态回调 */
   onResetConsumed: () => void;
   /** 视口变化回调 */

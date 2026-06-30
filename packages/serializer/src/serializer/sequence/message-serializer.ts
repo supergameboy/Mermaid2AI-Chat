@@ -64,8 +64,8 @@ export function serializeMessage(edge: MermaidEdge, indent = ''): string[] {
   const arrowType = (edge.data.messageType ?? 'solid-arrow') as SequenceArrowType;
   const arrow = ARROW_SYNTAX[arrowType] ?? '->>';
   const message = edge.data.label ?? '';
-  const activate = readBooleanField(edge.data, 'activate');
-  const deactivate = readBooleanField(edge.data, 'deactivate');
+  const activate = edge.data.activate;
+  const deactivate = edge.data.deactivate;
 
   // activate 简写：若 activate=true，使用 + 后缀（不再输出独立 activate 语句）
   // deactivate 简写：若 deactivate=true，使用 - 后缀
@@ -101,10 +101,4 @@ export function serializeActivate(edge: MermaidEdge, indent = ''): string[] {
   void edge;
   void indent;
   return [];
-}
-
-/** 安全读取布尔字段 */
-function readBooleanField(data: Record<string, unknown>, key: string): boolean | undefined {
-  const v = data[key];
-  return typeof v === 'boolean' ? v : undefined;
 }

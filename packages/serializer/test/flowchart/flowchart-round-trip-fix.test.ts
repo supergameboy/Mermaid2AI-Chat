@@ -12,8 +12,8 @@
  *   - subgraph 嵌套覆盖
  */
 import { describe, it, expect } from 'vitest';
-import { parseFlowchartCode } from '../../src/parser/flowchart/flowchart-parser.js';
-import { serializeFlowchart } from '../../src/serializer/flowchart/index.js';
+import { parseMermaid } from '../../src/parse-dispatcher.js';
+import { serializeMermaid } from '../../src/serialize-dispatcher.js';
 import type { GraphCanvasState } from '../../src/types.js';
 
 // ============================================================
@@ -22,7 +22,7 @@ import type { GraphCanvasState } from '../../src/types.js';
 
 /** 解析代码并返回 CanvasState（断言成功） */
 function parse(code: string): GraphCanvasState {
-  const result = parseFlowchartCode(code);
+  const result = parseMermaid(code);
   expect(result.success).toBe(true);
   return result.canvas as GraphCanvasState;
 }
@@ -30,7 +30,7 @@ function parse(code: string): GraphCanvasState {
 /** 往返: parse → serialize → re-parse，返回 { first, second } 两个 CanvasState */
 function roundTrip(code: string): { first: GraphCanvasState; second: GraphCanvasState; serialized: string } {
   const first = parse(code);
-  const serializeResult = serializeFlowchart(first);
+  const serializeResult = serializeMermaid(first);
   expect(serializeResult.errors).toHaveLength(0);
   const second = parse(serializeResult.mermaid);
   return { first, second, serialized: serializeResult.mermaid };
@@ -231,8 +231,8 @@ describe('subgraph 往返', () => {
     assertSemanticEqual(first, second);
 
     // subgraph 数量一致
-    const firstSubgraphs = first.nodes.filter((n) => (n.data as Record<string, unknown>).isSubgraph === true);
-    const secondSubgraphs = second.nodes.filter((n) => (n.data as Record<string, unknown>).isSubgraph === true);
+    const firstSubgraphs = first.nodes.filter((n) => n.data.isSubgraph === true);
+    const secondSubgraphs = second.nodes.filter((n) => n.data.isSubgraph === true);
     expect(secondSubgraphs).toHaveLength(firstSubgraphs.length);
   });
 
@@ -284,8 +284,8 @@ describe('subgraph 往返', () => {
     // subgraph dev 应有显式方向 LR
     const devNode = second.nodes.find((n) => n.id === 'dev');
     expect(devNode).toBeDefined();
-    const devDir = (devNode?.data as Record<string, unknown>).dir;
-    const devHasExplicitDir = (devNode?.data as Record<string, unknown>).hasExplicitDir;
+    const devDir = devNode?.data.dir;
+    const devHasExplicitDir = devNode?.data.hasExplicitDir;
     expect(devDir).toBe('LR');
     expect(devHasExplicitDir).toBe(true);
   });
@@ -323,7 +323,7 @@ describe('样式系统往返', () => {
 
     // 节点 A 的 styles 应保留
     const nodeA = second.nodes.find((n) => n.id === 'A');
-    const styles = (nodeA?.data as Record<string, unknown>).styles as string[] | undefined;
+    const styles = nodeA?.data.styles;
     expect(styles).toBeDefined();
     expect(styles).toContain('fill:#f00');
     expect(styles).toContain('stroke:#900');
@@ -339,7 +339,7 @@ describe('样式系统往返', () => {
 
     // 边的 styles 应保留
     const edge = second.edges[0];
-    const styles = (edge.data as Record<string, unknown>).styles as string[] | undefined;
+    const styles = edge.data.styles;
     expect(styles).toBeDefined();
     expect(styles).toContain('stroke:#f00');
   });
@@ -366,12 +366,12 @@ describe('样式系统往返', () => {
     assertSemanticEqual(first, second);
 
     const nodeA = second.nodes.find((n) => n.id === 'A');
-    const styles = (nodeA?.data as Record<string, unknown>).styles as string[] | undefined;
+    const styles = nodeA?.data.styles;
     expect(styles).toBeDefined();
     expect(styles).toContain('font-size:12px');
     expect(styles).toContain('font-family:Arial');
 
-    const style = (nodeA?.data as Record<string, unknown>).style as Record<string, unknown> | undefined;
+    const style = nodeA?.data.style;
     expect(style).toBeDefined();
     expect(style?.['font-size']).toBe('12px');
     expect(style?.['font-family']).toBe('Arial');
@@ -391,7 +391,7 @@ describe('样式系统往返', () => {
     expect(redClass?.styles).toContain('font-family:Arial');
 
     const nodeA = second.nodes.find((n) => n.id === 'A');
-    const style = (nodeA?.data as Record<string, unknown>).style as Record<string, unknown> | undefined;
+    const style = nodeA?.data.style;
     expect(style).toBeDefined();
     expect(style?.['font-size']).toBe('14px');
     expect(style?.['font-family']).toBe('Arial');
@@ -438,15 +438,15 @@ describe('click 交互往返', () => {
   it('应保持 click href 语义一致', () => {
     const code = `flowchart TD
     A[Click me]
-    click A "https://example.com" _blank`;
+    click A href "https://example.com" _blank`;
 
     const { first, second } = roundTrip(code);
     assertSemanticEqual(first, second);
 
-    // 节点 A 的 clickUrl 应保留
-    const nodeA = second.nodes.find((n) => n.id === 'A');
-    const clickUrl = (nodeA?.data as Record<string, unknown>).clickUrl;
-    expect(clickUrl).toBe('https://example.com');
+    // 决策15：click 事件累积到 metadata.flowClickEvents，不再设置 node.data.clickUrl
+    const clickEvent = second.metadata?.flowClickEvents?.find((e) => e.nodeId === 'A');
+    expect(clickEvent?.link).toBe('https://example.com');
+    expect(clickEvent?.linkTarget).toBe('_blank');
   });
 });
 
@@ -528,7 +528,7 @@ describe('官方示例往返', () => {
     assertSemanticEqual(first, second);
 
     // 3 个 subgraph
-    const subgraphs = second.nodes.filter((n) => (n.data as Record<string, unknown>).isSubgraph === true);
+    const subgraphs = second.nodes.filter((n) => n.data.isSubgraph === true);
     expect(subgraphs).toHaveLength(3);
   });
 
@@ -547,7 +547,7 @@ describe('官方示例往返', () => {
 
     // 样式应保留
     const nodeC = second.nodes.find((n) => n.id === 'C');
-    const stylesC = (nodeC?.data as Record<string, unknown>).styles as string[] | undefined;
+    const stylesC = nodeC?.data.styles;
     expect(stylesC).toContain('fill:#90EE90');
   });
 });

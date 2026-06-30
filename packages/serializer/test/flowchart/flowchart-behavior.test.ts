@@ -8,8 +8,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseFlowchartCode } from '../../src/parser/flowchart/flowchart-parser.js';
-import { serializeFlowchart } from '../../src/serializer/flowchart/index.js';
+import { parseMermaid } from '../../src/parse-dispatcher.js';
+import { serializeMermaid } from '../../src/serialize-dispatcher.js';
 import type { GraphCanvasState, MermaidShapeType, MermaidEdgeStyle } from '../../src/types.js';
 
 // ============================================================
@@ -18,7 +18,7 @@ import type { GraphCanvasState, MermaidShapeType, MermaidEdgeStyle } from '../..
 
 /** 解析代码并返回 CanvasState（断言成功） */
 function parse(code: string): GraphCanvasState {
-  const result = parseFlowchartCode(code);
+  const result = parseMermaid(code);
   expect(result.success).toBe(true);
   return result.canvas as GraphCanvasState;
 }
@@ -89,14 +89,14 @@ describe('官方示例对照', () => {
 
     // 3 个 subgraph 节点
     const subgraphs = canvas.nodes.filter((n) => {
-      const isSubgraph = (n.data as Record<string, unknown>).isSubgraph;
+      const isSubgraph = n.data.isSubgraph;
       return isSubgraph === true;
     });
     expect(subgraphs).toHaveLength(3);
 
     // 6 个普通节点
     const normalNodes = canvas.nodes.filter((n) => {
-      const isSubgraph = (n.data as Record<string, unknown>).isSubgraph;
+      const isSubgraph = n.data.isSubgraph;
       return isSubgraph !== true;
     });
     expect(normalNodes).toHaveLength(6);
@@ -205,7 +205,7 @@ describe('subgraph', () => {
     const canvas = parse(code);
 
     // 2 个 subgraph + 2 个普通节点
-    const subgraphs = canvas.nodes.filter((n) => (n.data as Record<string, unknown>).isSubgraph === true);
+    const subgraphs = canvas.nodes.filter((n) => n.data.isSubgraph === true);
     expect(subgraphs).toHaveLength(2);
 
     // Inner subgraph 的 parentId 应为 Outer
@@ -232,7 +232,7 @@ describe('subgraph', () => {
     const subgraph = canvas.nodes.find((n) => n.id === 'A');
     expect(subgraph).toBeDefined();
 
-    const dir = (subgraph!.data as Record<string, unknown>).dir;
+    const dir = subgraph!.data.dir;
     expect(dir).toBe('LR');
   });
 
@@ -248,7 +248,7 @@ describe('subgraph', () => {
     const subgraph = canvas.nodes.find((n) => n.id === 'Group1');
     expect(subgraph).toBeDefined();
 
-    const subgraphNodes = (subgraph!.data as Record<string, unknown>).subgraphNodes as string[];
+    const subgraphNodes = subgraph!.data.subgraphNodes as string[];
     expect(subgraphNodes).toContain('A');
     expect(subgraphNodes).toContain('B');
     expect(subgraphNodes).toContain('C');
@@ -293,7 +293,7 @@ describe('样式系统', () => {
     const canvas = parse(code);
     const nodeA = canvas.nodes.find((n) => n.id === 'A');
     // style 语句存储在节点的 styles 扩展字段
-    const styles = (nodeA?.data as Record<string, unknown>).styles as string[] | undefined;
+    const styles = nodeA?.data.styles;
     expect(styles).toBeDefined();
     expect(styles).toContain('fill:#f00');
     expect(styles).toContain('stroke:#0f0');
@@ -311,8 +311,10 @@ describe('click 交互', () => {
     click A href "https://example.com" _blank`;
 
     const canvas = parse(code);
-    const nodeA = canvas.nodes.find((n) => n.id === 'A');
-    expect(nodeA?.data.clickUrl).toBe('https://example.com');
+    // 决策15：click 事件累积到 metadata.flowClickEvents，不再设置 node.data.clickUrl
+    const clickEvent = canvas.metadata?.flowClickEvents?.find((e) => e.nodeId === 'A');
+    expect(clickEvent?.link).toBe('https://example.com');
+    expect(clickEvent?.linkTarget).toBe('_blank');
   });
 
   it('应解析 click tooltip', () => {
@@ -321,9 +323,8 @@ describe('click 交互', () => {
     click A callback "tooltip text"`;
 
     const canvas = parse(code);
-    const nodeA = canvas.nodes.find((n) => n.id === 'A');
-    expect(nodeA?.data.tooltip).toBeDefined();
-    expect(nodeA?.data.tooltip).toBe('tooltip text');
+    // 决策15：tooltip 累积到 metadata.flowTooltips，不再设置 node.data.tooltip
+    expect(canvas.metadata?.flowTooltips?.['A']).toBe('tooltip text');
   });
 });
 
@@ -405,15 +406,15 @@ describe('Round-trip 等价', () => {
     it(`应 round-trip 等价：${title}`, () => {
       // 解析 → 序列化 → 重新解析
       const canvas1 = parse(code);
-      const serialized = serializeFlowchart(canvas1);
+      const serialized = serializeMermaid(canvas1);
       expect(serialized.errors).toHaveLength(0);
       expect(serialized.mermaid.length).toBeGreaterThan(0);
 
       const canvas2 = parse(serialized.mermaid);
 
       // 验证语义等价
-      expect(canvas2.nodes.filter((n) => !(n.data as Record<string, unknown>).isSubgraph)).toHaveLength(
-        canvas1.nodes.filter((n) => !(n.data as Record<string, unknown>).isSubgraph).length
+      expect(canvas2.nodes.filter((n) => !n.data.isSubgraph)).toHaveLength(
+        canvas1.nodes.filter((n) => !n.data.isSubgraph).length
       );
       expect(canvas2.edges).toHaveLength(canvas1.edges.length);
     });
@@ -432,7 +433,7 @@ describe('序列化验证', () => {
       edges: [],
       direction: 'LR',
     };
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.mermaid).toContain('flowchart LR');
   });
 
@@ -443,18 +444,8 @@ describe('序列化验证', () => {
       edges: [],
       direction: 'TD',
     };
-    const result = serializeFlowchart(canvas);
+    const result = serializeMermaid(canvas);
     expect(result.mermaid).toContain('flowchart TD');
     expect(result.errors).toHaveLength(0);
-  });
-
-  it('应拒绝非 flowchart 类型', () => {
-    const canvas = {
-      diagramType: 'sequenceDiagram',
-      nodes: [],
-      edges: [],
-    } as unknown as GraphCanvasState;
-    const result = serializeFlowchart(canvas);
-    expect(result.errors.length).toBeGreaterThan(0);
   });
 });

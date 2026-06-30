@@ -5,7 +5,7 @@
  *
  * 数据流:
  *   MermaidNode (type='er-subgraph') → ErSubgraphComponent
- *     → 标题栏 (data.label + data.direction) + 边框 + 子节点容器
+ *     → 标题栏 (data.label + data.dir) + 边框 + 子节点容器
  *
  * React Flow Parent Node 机制:
  *   - 子实体节点通过 parentId 指向 subgraph 节点
@@ -15,17 +15,21 @@
 
 import { memo } from 'react';
 import type { NodeProps, Node } from '@xyflow/react';
-import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** er-subgraph 节点数据（扩展 MermaidNodeData） */
-export interface ErSubgraphNodeData extends MermaidNodeData {
-  /** subgraph 方向（可选，对应 metadata.erSubgraphs[].dir） */
-  direction?: string;
-}
+/**
+ * er-subgraph 节点数据
+ *
+ * dir 字段已在 MermaidNodeData 中显式声明（types.ts），无需在此扩展。
+ * 类型形式选择：必须使用 `type` 别名，不可改回 `interface extends`。
+ * 原因：interface 不享有隐式索引签名推导，会破坏 React Flow
+ * `Node<T extends Record<string, unknown>>` 约束。
+ */
+export type ErSubgraphNodeData = ReactFlowNodeData;
 
 /** React Flow 节点类型 */
 export type ErSubgraphFlowNode = Node<ErSubgraphNodeData, 'er-subgraph'>;
@@ -58,10 +62,10 @@ export const ErSubgraphComponent = memo(function ErSubgraphComponent({
 }: NodeProps<ErSubgraphFlowNode>) {
   const borderColor = selected ? SELECTED_BORDER_COLOR : DEFAULT_BORDER_COLOR;
   const label = data.label || '';
-  const direction = readField<string>(data, 'direction');
+  const dir = data.dir;
 
   // 方向标签
-  const dirLabel = direction ? ` [${direction}]` : '';
+  const dirLabel = dir ? ` [${dir}]` : '';
 
   return (
     <div
@@ -115,16 +119,3 @@ export const ErSubgraphComponent = memo(function ErSubgraphComponent({
 });
 
 ErSubgraphComponent.displayName = 'ErSubgraph';
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}

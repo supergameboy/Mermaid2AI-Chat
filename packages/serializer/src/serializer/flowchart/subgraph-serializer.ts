@@ -68,7 +68,7 @@ function buildContext(allNodes: MermaidNode[], allEdges: MermaidEdge[]): Subgrap
 
   for (const node of allNodes) {
     nodesById.set(node.id, node);
-    const isSubgraph = readField<boolean>(node.data, 'isSubgraph');
+    const isSubgraph = node.data.isSubgraph;
     if (isSubgraph) {
       subgraphIds.add(node.id);
     }
@@ -96,13 +96,13 @@ function serializeSubgraphNode(node: MermaidNode, ctx: SubgraphContext, depth: n
 
   // subgraph 头部: `subgraph id[Title]` 或 `subgraph id[Title]:::className`
   const title = node.data.label ?? node.id;
-  const classNames = readField<string[]>(node.data, 'classNames');
+  const classNames = node.data.classNames;
   const classSuffix = classNames && classNames.length > 0 ? `:::${classNames.join(',')}` : '';
   lines.push(`${indent}subgraph ${node.id}[${title}]${classSuffix}`);
 
   // subgraph 方向（显式声明时输出）
-  const dir = readField<string>(node.data, 'dir');
-  const hasExplicitDir = readField<boolean>(node.data, 'hasExplicitDir');
+  const dir = node.data.dir;
+  const hasExplicitDir = node.data.hasExplicitDir;
   if (dir && hasExplicitDir) {
     lines.push(`${indent}  direction ${dir}`);
   }
@@ -143,13 +143,4 @@ function serializeSubgraphNode(node: MermaidNode, ctx: SubgraphContext, depth: n
 /** 判断节点是否为指定 subgraph 的直接子节点 */
 function isDirectChild(nodeId: string, subgraphId: string, ctx: SubgraphContext): boolean {
   return ctx.parentMap.get(nodeId) === subgraphId;
-}
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: Record<string, unknown>, key: string): T | undefined {
-  const value = data[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
 }

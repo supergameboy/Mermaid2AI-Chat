@@ -27,17 +27,7 @@ import {
   getSmoothStepPath,
   type EdgeProps,
 } from '@xyflow/react';
-import type { MermaidEdgeData, ClassRelationType } from '@mermaid2aichat/serializer';
-
-// ============================================================
-// 类型
-// ============================================================
-
-/** class 关系基数（class 专用，通过索引签名承载） */
-interface ClassCardinality {
-  from: string;
-  to: string;
-}
+import type { MermaidEdgeData, ClassRelationType, ClassCardinality } from '@mermaid2aichat/serializer';
 
 // ============================================================
 // 关系类型 → 样式映射
@@ -80,20 +70,6 @@ function getClassRelationStyle(relationType: ClassRelationType | undefined): {
 }
 
 // ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidEdgeData 的扩展字段 */
-function readField<T>(data: MermaidEdgeData | undefined, key: string): T | undefined {
-  if (!data) return undefined;
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
-// ============================================================
 // 边组件
 // ============================================================
 
@@ -113,7 +89,7 @@ export const ClassEdgeComponent = memo(function ClassEdgeComponent({
   const relationType = edgeData?.relationType as ClassRelationType | undefined;
   const style = getClassRelationStyle(relationType);
 
-  const cardinality = readField<ClassCardinality>(edgeData, 'classCardinality');
+  const cardinality = edgeData?.classCardinality;
   const relationLabel = edgeData?.relationLabel ?? edgeData?.label;
 
   const [edgePath, labelX, labelY] = getSmoothStepPath({

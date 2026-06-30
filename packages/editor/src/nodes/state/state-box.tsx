@@ -15,33 +15,20 @@
 
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
 // 类型
 // ============================================================
 
-/** React Flow 节点类型，data 为 MermaidNodeData */
-export type StateBoxFlowNode = Node<MermaidNodeData, 'state-default'>;
+/** React Flow 节点类型，data 为 ReactFlowNodeData */
+export type StateBoxFlowNode = Node<ReactFlowNodeData, 'state-default'>;
 
 // ============================================================
 // 常量
 // ============================================================
 
 const handleStyle = { width: 8, height: 8 };
-
-// ============================================================
-// 辅助函数
-// ============================================================
-
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readField<T>(data: MermaidNodeData, key: string): T | undefined {
-  const value = (data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
 
 // ============================================================
 // 节点组件
@@ -52,7 +39,7 @@ export const StateBoxComponent = memo(function StateBoxComponent({
   data,
   selected,
 }: NodeProps<StateBoxFlowNode>) {
-  const description = readField<string>(data, 'stateDescription');
+  const description = data.stateDescription;
 
   const borderColor = selected ? '#1890ff' : '#333';
   const borderWidth = selected ? '2px' : '1px';

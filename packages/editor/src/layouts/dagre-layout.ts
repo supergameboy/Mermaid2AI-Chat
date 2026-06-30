@@ -17,13 +17,11 @@
  */
 
 import dagre from 'dagre-cluster-fix';
-console.log('DAGRE_LAYOUT_LOADED_v20260624');
 import type {
   FlowchartDirection,
   GraphMetadata,
   MermaidEdge,
   MermaidNode,
-  MermaidShapeType,
 } from '@mermaid2aichat/serializer';
 import { computeNodeSize } from '../nodes/flowchart/shapes/node-size.js';
 
@@ -305,8 +303,7 @@ function toDagreRankDir(direction: FlowchartDirection): string {
  */
 function getNodeSize(node: MermaidNode): { width: number; height: number } {
   // subgraph 节点需要更大尺寸以容纳子节点
-  const isSubgraph = readNodeDataField<boolean>(node, 'isSubgraph') === true;
-  if (isSubgraph) {
+  if (node.data.isSubgraph === true) {
     return {
       width: node.width ?? SUBGRAPH_DEFAULT_WIDTH,
       height: node.height ?? SUBGRAPH_DEFAULT_HEIGHT,
@@ -315,9 +312,8 @@ function getNodeSize(node: MermaidNode): { width: number; height: number } {
 
   // 非 subgraph 节点：始终用 computeNodeSize 重新计算
   // 确保 node.width/height 与 ShapeRenderer 的渲染尺寸一致
-  const shape = readNodeDataField<MermaidShapeType>(node, 'shape') ?? 'rect';
-  const label = readNodeDataField<string>(node, 'label') ?? '';
-  return computeNodeSize(shape, label);
+  // shape/label 为 optional（边规则节点不携带），用默认值 resolve（与 shape-boundary.ts / 序列化层一致）
+  return computeNodeSize(node.data.shape ?? 'rect', node.data.label ?? node.id);
 }
 
 // ============================================================
@@ -387,36 +383,16 @@ function getChildSize(
  * Mermaid 语法: A --- B（length=1）, A ---- B（length=2）, A ----- B（length=3）
  */
 function readEdgeLength(edge: MermaidEdge): number {
-  const length = readEdgeDataField<number>(edge, 'length');
+  const length = edge.data.length;
   if (typeof length === 'number' && length > 1) {
     return length;
   }
   return 1;
 }
 
-/** 安全读取 MermaidNodeData 的扩展字段 */
-function readNodeDataField<T>(node: MermaidNode, key: string): T | undefined {
-  const value = (node.data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
-}
-
 /** 判断节点是否为 subgraph */
 function isSubgraph(node: MermaidNode): boolean {
-  return readNodeDataField<boolean>(node, 'isSubgraph') === true;
-}
-
-// SUBGRAPH_AUTO_RESIZE_MARKER_v20260624
-
-/** 安全读取 MermaidEdgeData 的扩展字段 */
-function readEdgeDataField<T>(edge: MermaidEdge, key: string): T | undefined {
-  const value = (edge.data as Record<string, unknown>)[key];
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  return value as T;
+  return node.data.isSubgraph === true;
 }
 
 // ============================================================
@@ -555,9 +531,9 @@ export function markSelfLoopEdges(edges: MermaidEdge[]): MermaidEdge[] {
       return { ...edge, data: { ...edge.data, isSelfLoop: true } };
     }
     // 非自环边：确保没有 isSelfLoop 标记
-    if (readEdgeDataField<boolean>(edge, 'isSelfLoop')) {
+    if (edge.data.isSelfLoop) {
       const newData: MermaidEdge['data'] = { ...edge.data };
-      delete (newData as Record<string, unknown>).isSelfLoop;
+      delete newData.isSelfLoop;
       return { ...edge, data: newData };
     }
     return edge;

@@ -1527,8 +1527,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         onDirectionChange={(dir) => {
           setLocalDirection(dir);
           directionRef.current = dir;
+          // 同步更新 metadata.direction，消除方向双源（canvas.direction vs canvas.metadata.direction）
+          // 不同步会导致 round-trip 时 registry.ts 用 stale metadata.direction 覆盖 canvas.direction
+          // applyCanvasChange 内部会同步写入 metadataRef.current + setMetadata + 传入 buildCanvasState
+          const newMetadata: GraphMetadata = { ...metadataRef.current, direction: dir };
           onDirectionChange(dir);
-          applyCanvasChange({ nodes: nodesRef.current, edges: edgesRef.current, recalculate: { layout: true } });
+          applyCanvasChange({
+            nodes: nodesRef.current,
+            edges: edgesRef.current,
+            metadata: newMetadata,
+            recalculate: { layout: true },
+          });
           setTimeout(() => {
             nodesRef.current.forEach((node) => updateNodeInternals(node.id));
           }, 0);

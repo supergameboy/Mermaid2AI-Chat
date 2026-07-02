@@ -1,11 +1,19 @@
 /**
  * subgraph 节点组件 — 渲染子图边框 + 标题栏，子节点由 React Flow Parent Node 机制管理
  *
- * 单一职责：渲染 subgraph 容器视觉（标题栏 + 边框），不负责子节点定位
+ * 单一职责：渲染 subgraph 容器视觉（标题栏 + 边框），消费 data.style 应用样式，不负责子节点定位
  *
  * 数据流:
  *   MermaidNode (data.isSubgraph=true) → SubgraphNodeComponent
+ *     → 读取 data.style（fill/stroke/strokeWidth/color + 额外 CSS）
  *     → 标题栏 (data.label + data.dir) + 边框 + 子节点容器
+ *
+ * Style 消费（对齐 Mermaid `style <subgraphId> fill:xxx` 语义）:
+ *   - data.style.fill → 容器背景 + 标题栏背景
+ *   - data.style.stroke → 边框颜色（选中时被 SELECTED_BORDER_COLOR 覆盖）
+ *   - data.style.strokeWidth → 边框粗细
+ *   - data.style.color → 标题文字颜色
+ *   - 其他 CSS 属性（font-size 等）→ 通过 nodeStyleToCss 应用到标题栏
  *
  * React Flow Parent Node 机制:
  *   - 子节点通过 parentId 指向 subgraph 节点
@@ -16,6 +24,7 @@
 import { memo } from 'react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { MermaidNodeData } from '@mermaid2aichat/serializer';
+import { nodeStyleToCss } from './shapes/node-style-css.js';
 
 // ============================================================
 // 类型
@@ -70,7 +79,16 @@ export const SubgraphNodeComponent = memo(function SubgraphNodeComponent({
   width,
   height,
 }: NodeProps<SubgraphFlowNode>) {
-  const borderColor = selected ? SELECTED_BORDER_COLOR : DEFAULT_BORDER_COLOR;
+  // 消费 data.style（Mermaid `style <subgraphId> fill:xxx` 等语句产出的 NodeStyle）
+  const nodeStyle = data.style;
+  const fillColor = nodeStyle?.fill;
+  const strokeColor = selected ? SELECTED_BORDER_COLOR : (nodeStyle?.stroke ?? DEFAULT_BORDER_COLOR);
+  const strokeWidth = nodeStyle?.strokeWidth ?? 1;
+  const textColor = nodeStyle?.color ?? '#333';
+  const titleBgColor = fillColor ?? DEFAULT_TITLE_BG;
+  const bgColor = fillColor ?? DEFAULT_BG_COLOR;
+  const extraTitleCss = nodeStyleToCss(nodeStyle);
+
   const label = data.label || '';
   const dir = data.dir;
 
@@ -85,9 +103,9 @@ export const SubgraphNodeComponent = memo(function SubgraphNodeComponent({
         height: '100%',
         minWidth: MIN_WIDTH,
         minHeight: MIN_HEIGHT,
-        border: `1px solid ${borderColor}`,
+        border: `${strokeWidth}px solid ${strokeColor}`,
         borderRadius: '4px',
-        backgroundColor: DEFAULT_BG_COLOR,
+        backgroundColor: bgColor,
         position: 'relative',
         boxSizing: 'border-box',
         overflow: 'visible',
@@ -103,14 +121,15 @@ export const SubgraphNodeComponent = memo(function SubgraphNodeComponent({
           alignItems: 'center',
           fontSize: '14px',
           fontWeight: 500,
-          color: '#333',
-          backgroundColor: DEFAULT_TITLE_BG,
-          borderBottom: `1px solid ${borderColor}`,
+          color: textColor,
+          backgroundColor: titleBgColor,
+          borderBottom: `${strokeWidth}px solid ${strokeColor}`,
           borderRadius: '4px 4px 0 0',
           userSelect: 'none',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
+          ...extraTitleCss,
         }}
       >
         {label}{dirLabel}

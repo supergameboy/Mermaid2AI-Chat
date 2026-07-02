@@ -175,8 +175,10 @@ function createDefaultNode(nodeId: string): MermaidNode {
  *
  * id 是主键，永不变化。
  * data 字段通过 mergeNodeData 深层合并（incoming 非 undefined 字段覆盖 existing）。
- * parentId 首次定义生效（first-wins），对齐 Mermaid 官方 addVertex 语义 ——
- *   节点的 subgraph 归属由首次 addVertex 调用决定，后续 addVertex 仅更新属性不改变归属。
+ * parentId 由 registerNode 的 deepest-wins 决策处理，mergeNode 本身跳过 parentId ——
+ *   归属语义：incoming.parentId 的嵌套深度 > existing.parentId 时覆盖（移到内层 subgraph），
+ *   深度相同或更浅时保留 existing（先声明先占，处理平级 subgraph）。
+ *   对齐 Mermaid 官方 addSubGraph 由内向外调用 + makeUniq 先注册先占 = 内层优先归属。
  *   详见 docs/design/node-attribution-fix.md。
  * 其他顶层可选字段（extent/selected 等）按 incoming 非 undefined 覆盖。
  */
@@ -187,7 +189,7 @@ function mergeNode(existing: MermaidNode, incoming: MermaidNode): MermaidNode {
 
   for (const key of Object.keys(incomingRecord)) {
     if (key === 'data' || key === 'id' || key === 'parentId') {
-      continue; // data 单独处理，id 保持 existing，parentId 首次定义生效
+      continue; // data 单独处理，id 保持 existing，parentId 由 registerNode 决策
     }
     const value = incomingRecord[key];
     if (value !== undefined) {
@@ -472,10 +474,15 @@ export class DefaultConverterContext implements ConverterContext {
   // === nodes 受控方法 ===
 
   /**
-   * 注册新节点（决策17 merge 语义）
+   * 注册新节点（决策17 merge 语义 + deepest-wins 归属）
    *
    * 若 nodeId 已存在，按字段优先级 merge（incoming 非 undefined 字段覆盖 existing）。
    * 支持 `A[Hello] --> A[World]` 这种边定义时顺便更新节点标签的场景。
+   *
+   * parentId 归属语义（deepest-wins，对齐 Mermaid 官方内层优先归属）：
+   *   - incoming.parentId 更深 → 覆盖 existing.parentId（移到内层 subgraph）
+   *   - 深度相同或更浅 → 保留 existing.parentId（先声明先占，处理平级 subgraph）
+   *   - incoming.parentId 为 undefined → 保留 existing.parentId（不回退到顶层）
    */
   registerNode(node: MermaidNode): void {
     const existing = this.nodes.get(node.id);
@@ -484,7 +491,35 @@ export class DefaultConverterContext implements ConverterContext {
       return;
     }
     const merged = mergeNode(existing, node);
+    // deepest-wins：incoming.parentId 更深时覆盖 existing.parentId
+    if (node.parentId !== undefined) {
+      const existingDepth = this.getNodeDepth(existing.parentId);
+      const incomingDepth = this.getNodeDepth(node.parentId);
+      if (incomingDepth > existingDepth) {
+        merged.parentId = node.parentId;
+      }
+    }
     this.nodes.set(node.id, merged);
+  }
+
+  /**
+   * 计算节点的 subgraph 嵌套深度
+   *
+   * 顶层节点（parentId 为 undefined）depth=0，直接子节点 depth=1，依此类推。
+   * 用于 registerNode 的 deepest-wins 决策：比较 incoming 与 existing 的 parentId 深度。
+   *
+   * parent 未注册时视为 depth=1（前向引用场景：边端点引用尚未声明的 subgraph，
+   * 但 subgraph 一旦声明其本身深度至少为 1，故按 1 估算保守值）。
+   */
+  private getNodeDepth(parentId: string | undefined): number {
+    if (parentId === undefined) {
+      return 0;
+    }
+    const parent = this.nodes.get(parentId);
+    if (parent === undefined) {
+      return 1;
+    }
+    return 1 + this.getNodeDepth(parent.parentId);
   }
 
   /**

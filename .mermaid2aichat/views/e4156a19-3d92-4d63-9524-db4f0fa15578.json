@@ -37,6 +37,19 @@
     ],
     "edges": [
       {
+        "id": "seq-edge-2",
+        "source": "Alice",
+        "target": "John",
+        "type": "sequence-message",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "John, can you hear me?",
+          "messageType": "solid-arrow",
+          "sequence": 0,
+          "activate": true
+        }
+      },
+      {
         "id": "seq-edge-0",
         "source": "Alice",
         "target": "John",
@@ -45,12 +58,12 @@
           "edgeStyle": "arrow",
           "label": "Hello John, how are you?",
           "messageType": "solid-arrow",
-          "sequence": 0,
+          "sequence": 1,
           "activate": true
         }
       },
       {
-        "id": "seq-edge-2",
+        "id": "seq-edge-4",
         "source": "John",
         "target": "Alice",
         "type": "sequence-message",
@@ -58,21 +71,8 @@
           "edgeStyle": "dotted-arrow",
           "label": "Hi Alice, I can hear you!",
           "messageType": "dotted-arrow",
-          "sequence": 1,
-          "deactivate": true
-        }
-      },
-      {
-        "id": "seq-edge-4",
-        "source": "Alice",
-        "target": "John",
-        "type": "sequence-message",
-        "data": {
-          "edgeStyle": "arrow",
-          "label": "John, can you hear me?",
-          "messageType": "solid-arrow",
           "sequence": 2,
-          "activate": true
+          "deactivate": true
         }
       },
       {
@@ -85,19 +85,6 @@
           "label": "I feel great!",
           "messageType": "dotted-arrow",
           "sequence": 3,
-          "activate": true
-        }
-      },
-      {
-        "id": "seq-edge-7",
-        "source": "Alice",
-        "target": "John",
-        "type": "sequence-message",
-        "data": {
-          "edgeStyle": "arrow",
-          "label": "啊啊啊",
-          "messageType": "solid-arrow",
-          "sequence": 4,
           "deactivate": true
         }
       }
@@ -127,8 +114,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 116.3590897170086,
-    "y": 44.47880031235684,
-    "zoom": 0.8140274938683988
+    "x": -128.41131027677784,
+    "y": 80.54004082072274,
+    "zoom": 1.1334067300330237
   }
 }

@@ -5,7 +5,7 @@
       "id": "e4156a19-3d92-4d63-9524-db4f0fa15578",
       "title": null,
       "createdAt": 1782357638992,
-      "updatedAt": 1782987724595,
+      "updatedAt": 1782993845292,
       "sessionId": null,
       "source": "user",
       "diagramType": "sequenceDiagram",
@@ -47,6 +47,19 @@
         ],
         "edges": [
           {
+            "id": "seq-edge-2",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "John, can you hear me?",
+              "messageType": "solid-arrow",
+              "sequence": 0,
+              "activate": true
+            }
+          },
+          {
             "id": "seq-edge-0",
             "source": "Alice",
             "target": "John",
@@ -55,12 +68,12 @@
               "edgeStyle": "arrow",
               "label": "Hello John, how are you?",
               "messageType": "solid-arrow",
-              "sequence": 0,
+              "sequence": 1,
               "activate": true
             }
           },
           {
-            "id": "seq-edge-2",
+            "id": "seq-edge-4",
             "source": "John",
             "target": "Alice",
             "type": "sequence-message",
@@ -68,21 +81,8 @@
               "edgeStyle": "dotted-arrow",
               "label": "Hi Alice, I can hear you!",
               "messageType": "dotted-arrow",
-              "sequence": 1,
-              "deactivate": true
-            }
-          },
-          {
-            "id": "seq-edge-4",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "John, can you hear me?",
-              "messageType": "solid-arrow",
               "sequence": 2,
-              "activate": true
+              "deactivate": true
             }
           },
           {
@@ -95,19 +95,6 @@
               "label": "I feel great!",
               "messageType": "dotted-arrow",
               "sequence": 3,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-8",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "啊啊啊",
-              "messageType": "solid-arrow",
-              "sequence": 4,
               "deactivate": true
             }
           }
@@ -129,9 +116,7 @@
           "notes": [],
           "autonumber": false,
           "sequenceBoxes": []
-        },
-        "rawCode": "sequenceDiagram\n\n\nAlice->>+John: Hello John, how are you?\nJohn-->>-Alice: Hi Alice, I can hear you!\nAlice->>+John: John, can you hear me?\nJohn-->>+Alice: I feel great!\nAlice->>-John: 啊啊啊\n",
-        "needsLayout": true
+        }
       },
       "consumed": {
         "consumed": false,
@@ -139,261 +124,16 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 113.33031241180058,
-        "y": 105.8300480497073,
-        "zoom": 0.4806750948543508
+        "x": -128.41131027677784,
+        "y": 80.54004082072274,
+        "zoom": 1.1334067300330237
       }
     },
     {
       "id": "b760c173-3f64-440b-9249-2fdb662a938a",
       "title": null,
       "createdAt": 1782393851195,
-      "updatedAt": 1782984466301,
-      "sessionId": null,
-      "source": "user",
-      "diagramType": "flowchart",
-      "canvas": {
-        "diagramType": "flowchart",
-        "nodes": [
-          {
-            "id": "node_1782609067867_0",
-            "type": "default",
-            "position": {
-              "x": -147.18570548852023,
-              "y": -45.303389320564946
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "stadium"
-            },
-            "measured": {
-              "width": 150,
-              "height": 76
-            },
-            "selected": false,
-            "width": 118,
-            "height": 72
-          },
-          {
-            "id": "node_1782609068851_1",
-            "type": "default",
-            "position": {
-              "x": -9.554895845701608,
-              "y": 89.11851197925716
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "ellipse"
-            },
-            "measured": {
-              "width": 150,
-              "height": 76
-            },
-            "selected": true,
-            "dragging": true,
-            "width": 92,
-            "height": 72
-          }
-        ],
-        "edges": [
-          {
-            "type": "smoothstep",
-            "source": "node_1782609067867_0",
-            "target": "node_1782609068851_1",
-            "id": "edge_1782609070331",
-            "data": {
-              "edgeStyle": "arrow"
-            }
-          }
-        ],
-        "direction": "TD",
-        "needsLayout": false
-      },
-      "consumed": {
-        "consumed": false,
-        "lastConsumedAt": null,
-        "canvasSource": "user"
-      },
-      "viewport": {
-        "x": 389.8230745384568,
-        "y": 322.7932314343534,
-        "zoom": 0.8705505632961245
-      }
-    },
-    {
-      "id": "4b09173c-5a9c-45a7-a7b4-fd2be7e7ecb9",
-      "title": null,
-      "createdAt": 1782610914610,
-      "updatedAt": 1782984486937,
-      "sessionId": null,
-      "source": "user",
-      "diagramType": "flowchart",
-      "canvas": {
-        "diagramType": "flowchart",
-        "nodes": [
-          {
-            "id": "node_1782610923126_0",
-            "type": "default",
-            "position": {
-              "x": 20,
-              "y": 46
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 92,
-            "height": 72
-          },
-          {
-            "id": "node_1782610936280_1",
-            "type": "default",
-            "position": {
-              "x": 172,
-              "y": 46
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "rounded",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 92,
-            "height": 72
-          },
-          {
-            "id": "node_1782610943338_2",
-            "type": "default",
-            "position": {
-              "x": 324,
-              "y": 28
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "diamond",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 108,
-            "height": 108
-          },
-          {
-            "id": "node_1782610987917_3",
-            "type": "default",
-            "position": {
-              "x": 492,
-              "y": 20
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "circle",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 124,
-            "height": 124
-          },
-          {
-            "id": "node_1782610992817_4",
-            "type": "default",
-            "position": {
-              "x": 676,
-              "y": 23
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "hexagon",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 159.42857142857144,
-            "height": 118
-          },
-          {
-            "id": "node_1782610997495_5",
-            "type": "default",
-            "position": {
-              "x": 895.4285714285716,
-              "y": 46
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "trapezoid",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 180,
-            "height": 72
-          },
-          {
-            "id": "node_1782611002215_6",
-            "type": "default",
-            "position": {
-              "x": 1135.4285714285716,
-              "y": 40.97607655502392
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "cylinder",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 84,
-            "height": 82.04784688995215
-          },
-          {
-            "id": "node_1782611007137_7",
-            "type": "default",
-            "position": {
-              "x": 1279.4285714285716,
-              "y": 35.23462819564032
-            },
-            "data": {
-              "isSubgraph": false,
-              "label": "新节点",
-              "shape": "triangle"
-            },
-            "width": 108,
-            "height": 93.53074360871936
-          },
-          {
-            "id": "node_1782611011844_8",
-            "type": "default",
-            "position": {
-              "x": 1447.4285714285716,
-              "y": 37
-            },
-            "data": {
-              "isSubgraph": false,
-              "label": "新节点",
-              "shape": "document"
-            },
-            "width": 92,
-            "height": 90
-          }
-        ],
-        "edges": [],
-        "direction": "TB",
-        "needsLayout": false
-      },
-      "consumed": {
-        "consumed": false,
-        "lastConsumedAt": null,
-        "canvasSource": "user"
-      },
-      "viewport": {
-        "x": 406.42498602205364,
-        "y": 470.85179945433265,
-        "zoom": 0.5
-      }
-    },
-    {
-      "id": "483fcfe0-6bae-4615-abb8-85d4248483fd",
-      "title": null,
-      "createdAt": 1782611732462,
-      "updatedAt": 1782984500206,
+      "updatedAt": 1782993131055,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -404,7 +144,7 @@
             "id": "Start",
             "type": "subgraph",
             "position": {
-              "x": 310,
+              "x": 90,
               "y": 70
             },
             "data": {
@@ -475,7 +215,7 @@
             "id": "L0",
             "type": "subgraph",
             "position": {
-              "x": 262,
+              "x": 42,
               "y": 774
             },
             "data": {
@@ -634,8 +374,8 @@
             "id": "L1",
             "type": "subgraph",
             "position": {
-              "x": -10,
-              "y": 2286
+              "x": -145.30108678057456,
+              "y": 2439.9232177477716
             },
             "data": {
               "label": "L1 功能模块级（宏观级-顺序执行）",
@@ -648,26 +388,60 @@
                 "fill": "#f3e5f5"
               },
               "subgraphNodes": [
-                "I1",
-                "I2",
                 "I3",
                 "IN",
                 "ModuleA",
                 "ModuleB"
               ]
             },
-            "width": 743,
-            "height": 3278,
+            "width": 893.4582524456785,
+            "height": 3125.53072354614,
             "measured": {
-              "width": 743,
-              "height": 3250
-            }
+              "width": 893,
+              "height": 3126
+            },
+            "selected": false,
+            "dragging": true
+          },
+          {
+            "id": "ModuleA",
+            "type": "subgraph",
+            "position": {
+              "x": 45,
+              "y": 88
+            },
+            "data": {
+              "label": "模块A完整流程",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "I1",
+                "MA1",
+                "MA2",
+                "MA3",
+                "MA4",
+                "MA5",
+                "MA6",
+                "MA7",
+                "MA8",
+                "MA9"
+              ]
+            },
+            "parentId": "L1",
+            "width": 258,
+            "height": 2660,
+            "measured": {
+              "width": 258,
+              "height": 2660
+            },
+            "selected": false,
+            "dragging": true
           },
           {
             "id": "I1",
             "type": "default",
             "position": {
-              "x": 367,
+              "x": 102,
               "y": 88
             },
             "data": {
@@ -676,20 +450,55 @@
               "isSubgraph": false,
               "labelType": "text"
             },
-            "parentId": "L1",
+            "parentId": "ModuleA",
             "width": 92,
             "height": 72,
             "measured": {
               "width": 92,
               "height": 72
-            }
+            },
+            "selected": false
+          },
+          {
+            "id": "ModuleB",
+            "type": "subgraph",
+            "position": {
+              "x": 414.0642231808059,
+              "y": 387.53072354614005
+            },
+            "data": {
+              "label": "模块B完整流程",
+              "shape": "rect",
+              "isSubgraph": true,
+              "subgraphNodes": [
+                "I2",
+                "MB1",
+                "MB2",
+                "MB3",
+                "MB4",
+                "MB5",
+                "MB6",
+                "MB7",
+                "MB8",
+                "MB9"
+              ]
+            },
+            "parentId": "L1",
+            "width": 258,
+            "height": 2678,
+            "measured": {
+              "width": 258,
+              "height": 2678
+            },
+            "selected": false,
+            "dragging": true
           },
           {
             "id": "I2",
             "type": "default",
             "position": {
-              "x": 501,
-              "y": 440
+              "x": 93,
+              "y": 88
             },
             "data": {
               "label": "模块B设计",
@@ -697,7 +506,7 @@
               "isSubgraph": false,
               "labelType": "text"
             },
-            "parentId": "L1",
+            "parentId": "ModuleB",
             "width": 92,
             "height": 72,
             "measured": {
@@ -709,8 +518,8 @@
             "id": "I3",
             "type": "default",
             "position": {
-              "x": 606,
-              "y": 792
+              "x": 756.4582524456785,
+              "y": 682.03256268103
             },
             "data": {
               "label": "模块C设计",
@@ -730,8 +539,8 @@
             "id": "IN",
             "type": "default",
             "position": {
-              "x": 606,
-              "y": 1002
+              "x": 756.4582524456785,
+              "y": 892.03256268103
             },
             "data": {
               "label": "模块N设计",
@@ -748,42 +557,11 @@
             }
           },
           {
-            "id": "ModuleA",
-            "type": "subgraph",
-            "position": {
-              "x": 45,
-              "y": 380
-            },
-            "data": {
-              "label": "模块A完整流程",
-              "shape": "rect",
-              "isSubgraph": true,
-              "subgraphNodes": [
-                "MA1",
-                "MA2",
-                "MA3",
-                "MA4",
-                "MA5",
-                "MA6",
-                "MA7",
-                "MA8",
-                "MA9"
-              ]
-            },
-            "parentId": "L1",
-            "width": 258,
-            "height": 2468,
-            "measured": {
-              "width": 258,
-              "height": 2468
-            }
-          },
-          {
             "id": "MA1",
             "type": "default",
             "position": {
               "x": 83,
-              "y": 88
+              "y": 440
             },
             "data": {
               "label": "创建模块文档",
@@ -804,7 +582,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 440
+              "y": 632
             },
             "data": {
               "label": "L1设计分析",
@@ -825,7 +603,7 @@
             "type": "default",
             "position": {
               "x": 75,
-              "y": 632
+              "y": 824
             },
             "data": {
               "label": "三套设计方案",
@@ -846,7 +624,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 1038
+              "y": 1230
             },
             "data": {
               "label": "AskUserQuestion选择",
@@ -867,7 +645,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1248
+              "y": 1440
             },
             "data": {
               "label": "记录决策",
@@ -888,7 +666,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1440
+              "y": 1632
             },
             "data": {
               "label": "用户交互设计",
@@ -909,7 +687,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1632
+              "y": 1824
             },
             "data": {
               "label": "数据流转设计",
@@ -930,7 +708,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 2144
+              "y": 2336
             },
             "data": {
               "label": "推荐L2划分",
@@ -951,7 +729,7 @@
             "type": "default",
             "position": {
               "x": 77,
-              "y": 2336
+              "y": 2528
             },
             "data": {
               "label": "写入文档+总结检验",
@@ -968,42 +746,11 @@
             }
           },
           {
-            "id": "ModuleB",
-            "type": "subgraph",
-            "position": {
-              "x": 313,
-              "y": 732
-            },
-            "data": {
-              "label": "模块B完整流程",
-              "shape": "rect",
-              "isSubgraph": true,
-              "subgraphNodes": [
-                "MB1",
-                "MB2",
-                "MB3",
-                "MB4",
-                "MB5",
-                "MB6",
-                "MB7",
-                "MB8",
-                "MB9"
-              ]
-            },
-            "parentId": "L1",
-            "width": 258,
-            "height": 2486,
-            "measured": {
-              "width": 258,
-              "height": 2486
-            }
-          },
-          {
             "id": "MB1",
             "type": "default",
             "position": {
               "x": 83,
-              "y": 88
+              "y": 280
             },
             "data": {
               "label": "创建模块文档",
@@ -1024,7 +771,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 298
+              "y": 490
             },
             "data": {
               "label": "L1设计分析",
@@ -1045,7 +792,7 @@
             "type": "default",
             "position": {
               "x": 75,
-              "y": 668
+              "y": 860
             },
             "data": {
               "label": "三套设计方案",
@@ -1066,7 +813,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 896
+              "y": 1088
             },
             "data": {
               "label": "AskUserQuestion选择",
@@ -1087,7 +834,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1088
+              "y": 1280
             },
             "data": {
               "label": "记录决策",
@@ -1108,7 +855,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1280
+              "y": 1472
             },
             "data": {
               "label": "用户交互设计",
@@ -1129,7 +876,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1792
+              "y": 1984
             },
             "data": {
               "label": "数据流转设计",
@@ -1150,7 +897,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1984
+              "y": 2176
             },
             "data": {
               "label": "推荐L2划分",
@@ -1171,7 +918,7 @@
             "type": "default",
             "position": {
               "x": 77,
-              "y": 2354
+              "y": 2546
             },
             "data": {
               "label": "写入文档+总结检验",
@@ -1191,8 +938,8 @@
             "id": "L2_L3",
             "type": "subgraph",
             "position": {
-              "x": 787,
-              "y": 3588
+              "x": 893.1001596557279,
+              "y": 3619.8300478967185
             },
             "data": {
               "label": "L2-L4 递归细化（中观/微观/原子级）",
@@ -1216,7 +963,9 @@
             "measured": {
               "width": 210,
               "height": 814
-            }
+            },
+            "selected": true,
+            "dragging": true
           },
           {
             "id": "J",
@@ -1306,8 +1055,8 @@
             "id": "Validate",
             "type": "subgraph",
             "position": {
-              "x": 746,
-              "y": 4694
+              "x": 812,
+              "y": 4674
             },
             "data": {
               "label": "验证流程（使用子Agent）",
@@ -1333,7 +1082,9 @@
             "measured": {
               "width": 370,
               "height": 1664
-            }
+            },
+            "selected": false,
+            "dragging": true
           },
           {
             "id": "N",
@@ -2309,7 +2060,7 @@
         ],
         "direction": "TB",
         "metadata": {
-          "direction": "BT"
+          "direction": "TB"
         },
         "needsLayout": false
       },
@@ -2319,16 +2070,185 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 396.1715732284961,
-        "y": -1215.6367841151296,
+        "x": 336.65422615519174,
+        "y": 81.25,
         "zoom": 0.5
       }
     },
     {
-      "id": "8b9a0c13-a356-45bd-96c4-e5b8e184f886",
+      "id": "4b09173c-5a9c-45a7-a7b4-fd2be7e7ecb9",
       "title": null,
-      "createdAt": 1782612144913,
-      "updatedAt": 1782971581420,
+      "createdAt": 1782610914610,
+      "updatedAt": 1782984486937,
+      "sessionId": null,
+      "source": "user",
+      "diagramType": "flowchart",
+      "canvas": {
+        "diagramType": "flowchart",
+        "nodes": [
+          {
+            "id": "node_1782610923126_0",
+            "type": "default",
+            "position": {
+              "x": 20,
+              "y": 46
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 92,
+            "height": 72
+          },
+          {
+            "id": "node_1782610936280_1",
+            "type": "default",
+            "position": {
+              "x": 172,
+              "y": 46
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "rounded",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 92,
+            "height": 72
+          },
+          {
+            "id": "node_1782610943338_2",
+            "type": "default",
+            "position": {
+              "x": 324,
+              "y": 28
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "diamond",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 108,
+            "height": 108
+          },
+          {
+            "id": "node_1782610987917_3",
+            "type": "default",
+            "position": {
+              "x": 492,
+              "y": 20
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "circle",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 124,
+            "height": 124
+          },
+          {
+            "id": "node_1782610992817_4",
+            "type": "default",
+            "position": {
+              "x": 676,
+              "y": 23
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "hexagon",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 159.42857142857144,
+            "height": 118
+          },
+          {
+            "id": "node_1782610997495_5",
+            "type": "default",
+            "position": {
+              "x": 895.4285714285716,
+              "y": 46
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "trapezoid",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 180,
+            "height": 72
+          },
+          {
+            "id": "node_1782611002215_6",
+            "type": "default",
+            "position": {
+              "x": 1135.4285714285716,
+              "y": 40.97607655502392
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "cylinder",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 84,
+            "height": 82.04784688995215
+          },
+          {
+            "id": "node_1782611007137_7",
+            "type": "default",
+            "position": {
+              "x": 1279.4285714285716,
+              "y": 35.23462819564032
+            },
+            "data": {
+              "isSubgraph": false,
+              "label": "新节点",
+              "shape": "triangle"
+            },
+            "width": 108,
+            "height": 93.53074360871936
+          },
+          {
+            "id": "node_1782611011844_8",
+            "type": "default",
+            "position": {
+              "x": 1447.4285714285716,
+              "y": 37
+            },
+            "data": {
+              "isSubgraph": false,
+              "label": "新节点",
+              "shape": "document"
+            },
+            "width": 92,
+            "height": 90
+          }
+        ],
+        "edges": [],
+        "direction": "TB",
+        "needsLayout": false
+      },
+      "consumed": {
+        "consumed": false,
+        "lastConsumedAt": null,
+        "canvasSource": "user"
+      },
+      "viewport": {
+        "x": 406.42498602205364,
+        "y": 470.85179945433265,
+        "zoom": 0.5
+      }
+    },
+    {
+      "id": "483fcfe0-6bae-4615-abb8-85d4248483fd",
+      "title": null,
+      "createdAt": 1782611732462,
+      "updatedAt": 1782994052810,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -2339,8 +2259,8 @@
             "id": "Start",
             "type": "subgraph",
             "position": {
-              "x": 35,
-              "y": 296
+              "x": 90,
+              "y": 70
             },
             "data": {
               "label": "开始",
@@ -2357,18 +2277,14 @@
                 "B"
               ]
             },
-            "width": 398,
-            "height": 220,
-            "measured": {
-              "width": 398,
-              "height": 220
-            }
+            "width": 200,
+            "height": 412
           },
           {
             "id": "A",
             "type": "default",
             "position": {
-              "x": 45,
+              "x": 47,
               "y": 88
             },
             "data": {
@@ -2379,18 +2295,14 @@
             },
             "parentId": "Start",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "B",
             "type": "default",
             "position": {
-              "x": 257,
-              "y": 88
+              "x": 45,
+              "y": 280
             },
             "data": {
               "label": "收集用户初步想法",
@@ -2400,18 +2312,14 @@
             },
             "parentId": "Start",
             "width": 96,
-            "height": 72,
-            "measured": {
-              "width": 96,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "L0",
             "type": "subgraph",
             "position": {
-              "x": 583,
-              "y": 276
+              "x": 42,
+              "y": 774
             },
             "data": {
               "label": "L0 初步想法（概念级）",
@@ -2432,19 +2340,15 @@
                 "H"
               ]
             },
-            "width": 1402,
-            "height": 260,
-            "measured": {
-              "width": 1402,
-              "height": 260
-            }
+            "width": 282,
+            "height": 1220
           },
           {
             "id": "C",
             "type": "default",
             "position": {
-              "x": 45,
-              "y": 108
+              "x": 95,
+              "y": 88
             },
             "data": {
               "label": "识别设计决策点",
@@ -2454,18 +2358,14 @@
             },
             "parentId": "L0",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "D",
             "type": "default",
             "position": {
-              "x": 257,
-              "y": 88
+              "x": 85,
+              "y": 280
             },
             "data": {
               "label": "提供三套设计方案",
@@ -2475,18 +2375,14 @@
             },
             "parentId": "L0",
             "width": 112,
-            "height": 112,
-            "measured": {
-              "width": 112,
-              "height": 112
-            }
+            "height": 112
           },
           {
             "id": "E",
             "type": "default",
             "position": {
-              "x": 489,
-              "y": 108
+              "x": 45,
+              "y": 512
             },
             "data": {
               "label": "AskUserQuestion 用户选择",
@@ -2496,18 +2392,14 @@
             },
             "parentId": "L0",
             "width": 192,
-            "height": 72,
-            "measured": {
-              "width": 192,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "F",
             "type": "default",
             "position": {
-              "x": 801,
-              "y": 108
+              "x": 77,
+              "y": 704
             },
             "data": {
               "label": "记录决策到需求规格说明书",
@@ -2517,18 +2409,14 @@
             },
             "parentId": "L0",
             "width": 128,
-            "height": 72,
-            "measured": {
-              "width": 128,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "G",
             "type": "default",
             "position": {
-              "x": 1049,
-              "y": 108
+              "x": 93,
+              "y": 896
             },
             "data": {
               "label": "推荐L1模块划分",
@@ -2538,18 +2426,14 @@
             },
             "parentId": "L0",
             "width": 96,
-            "height": 72,
-            "measured": {
-              "width": 96,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "H",
             "type": "default",
             "position": {
-              "x": 1265,
-              "y": 108
+              "x": 95,
+              "y": 1088
             },
             "data": {
               "label": "询问用户确认",
@@ -2559,18 +2443,14 @@
             },
             "parentId": "L0",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "L1",
             "type": "subgraph",
             "position": {
-              "x": 2135,
-              "y": 6
+              "x": -10,
+              "y": 2386
             },
             "data": {
               "label": "L1 功能模块级（宏观级-顺序执行）",
@@ -2583,110 +2463,20 @@
                 "fill": "#f3e5f5"
               },
               "subgraphNodes": [
-                "I1",
-                "I2",
-                "I3",
-                "IN",
                 "ModuleA",
-                "ModuleB"
+                "ModuleB",
+                "I3",
+                "IN"
               ]
             },
-            "width": 2933,
-            "height": 722,
-            "measured": {
-              "width": 2933,
-              "height": 722
-            }
-          },
-          {
-            "id": "I1",
-            "type": "default",
-            "position": {
-              "x": 45,
-              "y": 378
-            },
-            "data": {
-              "label": "模块A设计",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "parentId": "L1",
-            "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
-          },
-          {
-            "id": "I2",
-            "type": "default",
-            "position": {
-              "x": 317,
-              "y": 505
-            },
-            "data": {
-              "label": "模块B设计",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "parentId": "L1",
-            "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
-          },
-          {
-            "id": "I3",
-            "type": "default",
-            "position": {
-              "x": 589,
-              "y": 590
-            },
-            "data": {
-              "label": "模块C设计",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "parentId": "L1",
-            "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
-          },
-          {
-            "id": "IN",
-            "type": "default",
-            "position": {
-              "x": 809,
-              "y": 590
-            },
-            "data": {
-              "label": "模块N设计",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "parentId": "L1",
-            "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "width": 743,
+            "height": 3516
           },
           {
             "id": "ModuleA",
             "type": "subgraph",
             "position": {
-              "x": 272,
+              "x": 45,
               "y": 88
             },
             "data": {
@@ -2694,6 +2484,7 @@
               "shape": "rect",
               "isSubgraph": true,
               "subgraphNodes": [
+                "I1",
                 "MA1",
                 "MA2",
                 "MA3",
@@ -2706,19 +2497,32 @@
               ]
             },
             "parentId": "L1",
-            "width": 2326,
-            "height": 256,
-            "measured": {
-              "width": 2326,
-              "height": 256
-            }
+            "width": 258,
+            "height": 2856
+          },
+          {
+            "id": "I1",
+            "type": "default",
+            "position": {
+              "x": 102,
+              "y": 88
+            },
+            "data": {
+              "label": "模块A设计",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "parentId": "ModuleA",
+            "width": 92,
+            "height": 72
           },
           {
             "id": "MA1",
             "type": "default",
             "position": {
-              "x": 45,
-              "y": 106
+              "x": 83,
+              "y": 440
             },
             "data": {
               "label": "创建模块文档",
@@ -2728,18 +2532,14 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA2",
             "type": "default",
             "position": {
-              "x": 317,
-              "y": 106
+              "x": 83,
+              "y": 632
             },
             "data": {
               "label": "L1设计分析",
@@ -2749,18 +2549,14 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA3",
             "type": "default",
             "position": {
-              "x": 529,
-              "y": 88
+              "x": 75,
+              "y": 824
             },
             "data": {
               "label": "三套设计方案",
@@ -2770,18 +2566,14 @@
             },
             "parentId": "ModuleA",
             "width": 108,
-            "height": 108,
-            "measured": {
-              "width": 108,
-              "height": 108
-            }
+            "height": 108
           },
           {
             "id": "MA4",
             "type": "default",
             "position": {
-              "x": 817,
-              "y": 106
+              "x": 45,
+              "y": 1230
             },
             "data": {
               "label": "AskUserQuestion选择",
@@ -2791,18 +2583,14 @@
             },
             "parentId": "ModuleA",
             "width": 168,
-            "height": 72,
-            "measured": {
-              "width": 168,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA5",
             "type": "default",
             "position": {
-              "x": 1143,
-              "y": 106
+              "x": 83,
+              "y": 1440
             },
             "data": {
               "label": "记录决策",
@@ -2812,18 +2600,14 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA6",
             "type": "default",
             "position": {
-              "x": 1395,
-              "y": 106
+              "x": 83,
+              "y": 1810
             },
             "data": {
               "label": "用户交互设计",
@@ -2833,18 +2617,14 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA7",
             "type": "default",
             "position": {
-              "x": 1619,
-              "y": 106
+              "x": 83,
+              "y": 2020
             },
             "data": {
               "label": "数据流转设计",
@@ -2854,18 +2634,14 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA8",
             "type": "default",
             "position": {
-              "x": 1961,
-              "y": 106
+              "x": 83,
+              "y": 2532
             },
             "data": {
               "label": "推荐L2划分",
@@ -2875,18 +2651,14 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MA9",
             "type": "default",
             "position": {
-              "x": 2177,
-              "y": 106
+              "x": 77,
+              "y": 2724
             },
             "data": {
               "label": "写入文档+总结检验",
@@ -2896,24 +2668,21 @@
             },
             "parentId": "ModuleA",
             "width": 104,
-            "height": 72,
-            "measured": {
-              "width": 104,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "ModuleB",
             "type": "subgraph",
             "position": {
-              "x": 544,
-              "y": 342
+              "x": 313,
+              "y": 440
             },
             "data": {
               "label": "模块B完整流程",
               "shape": "rect",
               "isSubgraph": true,
               "subgraphNodes": [
+                "I2",
                 "MB1",
                 "MB2",
                 "MB3",
@@ -2926,19 +2695,32 @@
               ]
             },
             "parentId": "L1",
-            "width": 2344,
-            "height": 256,
-            "measured": {
-              "width": 2344,
-              "height": 256
-            }
+            "width": 258,
+            "height": 3016
+          },
+          {
+            "id": "I2",
+            "type": "default",
+            "position": {
+              "x": 93,
+              "y": 88
+            },
+            "data": {
+              "label": "模块B设计",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "parentId": "ModuleB",
+            "width": 92,
+            "height": 72
           },
           {
             "id": "MB1",
             "type": "default",
             "position": {
-              "x": 45,
-              "y": 106
+              "x": 83,
+              "y": 280
             },
             "data": {
               "label": "创建模块文档",
@@ -2948,18 +2730,14 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB2",
             "type": "default",
             "position": {
-              "x": 265,
-              "y": 106
+              "x": 83,
+              "y": 490
             },
             "data": {
               "label": "L1设计分析",
@@ -2969,18 +2747,14 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB3",
             "type": "default",
             "position": {
-              "x": 575,
-              "y": 88
+              "x": 75,
+              "y": 860
             },
             "data": {
               "label": "三套设计方案",
@@ -2990,18 +2764,14 @@
             },
             "parentId": "ModuleB",
             "width": 108,
-            "height": 108,
-            "measured": {
-              "width": 108,
-              "height": 108
-            }
+            "height": 108
           },
           {
             "id": "MB4",
             "type": "default",
             "position": {
-              "x": 833,
-              "y": 106
+              "x": 45,
+              "y": 1088
             },
             "data": {
               "label": "AskUserQuestion选择",
@@ -3011,18 +2781,14 @@
             },
             "parentId": "ModuleB",
             "width": 168,
-            "height": 72,
-            "measured": {
-              "width": 168,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB5",
             "type": "default",
             "position": {
-              "x": 1123,
-              "y": 106
+              "x": 83,
+              "y": 1458
             },
             "data": {
               "label": "记录决策",
@@ -3032,18 +2798,14 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB6",
             "type": "default",
             "position": {
-              "x": 1347,
-              "y": 106
+              "x": 83,
+              "y": 1668
             },
             "data": {
               "label": "用户交互设计",
@@ -3053,18 +2815,14 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB7",
             "type": "default",
             "position": {
-              "x": 1689,
-              "y": 106
+              "x": 83,
+              "y": 2180
             },
             "data": {
               "label": "数据流转设计",
@@ -3074,18 +2832,14 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB8",
             "type": "default",
             "position": {
-              "x": 1911,
-              "y": 106
+              "x": 83,
+              "y": 2372
             },
             "data": {
               "label": "推荐L2划分",
@@ -3095,18 +2849,14 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "MB9",
             "type": "default",
             "position": {
-              "x": 2195,
-              "y": 106
+              "x": 77,
+              "y": 2884
             },
             "data": {
               "label": "写入文档+总结检验",
@@ -3116,18 +2866,48 @@
             },
             "parentId": "ModuleB",
             "width": 104,
-            "height": 72,
-            "measured": {
-              "width": 104,
-              "height": 72
-            }
+            "height": 72
+          },
+          {
+            "id": "I3",
+            "type": "default",
+            "position": {
+              "x": 606,
+              "y": 692
+            },
+            "data": {
+              "label": "模块C设计",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "parentId": "L1",
+            "width": 92,
+            "height": 72
+          },
+          {
+            "id": "IN",
+            "type": "default",
+            "position": {
+              "x": 606,
+              "y": 902
+            },
+            "data": {
+              "label": "模块N设计",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "parentId": "L1",
+            "width": 92,
+            "height": 72
           },
           {
             "id": "L2_L3",
             "type": "subgraph",
             "position": {
-              "x": 3203,
-              "y": 788
+              "x": 743,
+              "y": 3588
             },
             "data": {
               "label": "L2-L4 递归细化（中观/微观/原子级）",
@@ -3146,12 +2926,8 @@
                 "LM"
               ]
             },
-            "width": 970,
-            "height": 220,
-            "measured": {
-              "width": 970,
-              "height": 220
-            }
+            "width": 210,
+            "height": 1010
           },
           {
             "id": "J",
@@ -3168,18 +2944,14 @@
             },
             "parentId": "L2_L3",
             "width": 120,
-            "height": 72,
-            "measured": {
-              "width": 120,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "K",
             "type": "default",
             "position": {
-              "x": 337,
-              "y": 88
+              "x": 49,
+              "y": 298
             },
             "data": {
               "label": "L3组件级-顺序执行",
@@ -3189,18 +2961,14 @@
             },
             "parentId": "L2_L3",
             "width": 112,
-            "height": 72,
-            "measured": {
-              "width": 112,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "LL",
             "type": "default",
             "position": {
-              "x": 597,
-              "y": 88
+              "x": 57,
+              "y": 668
             },
             "data": {
               "label": "L4实现级-可选",
@@ -3210,18 +2978,14 @@
             },
             "parentId": "L2_L3",
             "width": 96,
-            "height": 72,
-            "measured": {
-              "width": 96,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "LM",
             "type": "default",
             "position": {
-              "x": 813,
-              "y": 88
+              "x": 49,
+              "y": 878
             },
             "data": {
               "label": "L5+持续细化-可选",
@@ -3231,18 +2995,14 @@
             },
             "parentId": "L2_L3",
             "width": 112,
-            "height": 72,
-            "measured": {
-              "width": 112,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "Validate",
             "type": "subgraph",
             "position": {
-              "x": 4323,
-              "y": 722
+              "x": 963,
+              "y": 4150
             },
             "data": {
               "label": "验证流程（使用子Agent）",
@@ -3263,19 +3023,15 @@
                 "S"
               ]
             },
-            "width": 1306,
-            "height": 399,
-            "measured": {
-              "width": 1306,
-              "height": 399
-            }
+            "width": 506,
+            "height": 1152
           },
           {
             "id": "N",
             "type": "default",
             "position": {
               "x": 45,
-              "y": 154
+              "y": 828
             },
             "data": {
               "label": "准备验证任务",
@@ -3285,18 +3041,14 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "O",
             "type": "default",
             "position": {
-              "x": 257,
-              "y": 154
+              "x": 183,
+              "y": 1020
             },
             "data": {
               "label": "调用验证子Agent",
@@ -3306,18 +3058,14 @@
             },
             "parentId": "Validate",
             "width": 112,
-            "height": 72,
-            "measured": {
-              "width": 112,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "P",
             "type": "default",
             "position": {
-              "x": 549,
-              "y": 183
+              "x": 277,
+              "y": 88
             },
             "data": {
               "label": "验证通过?",
@@ -3327,18 +3075,14 @@
             },
             "parentId": "Validate",
             "width": 108,
-            "height": 108,
-            "measured": {
-              "width": 108,
-              "height": 108
-            }
+            "height": 108
           },
           {
             "id": "Q",
             "type": "default",
             "position": {
-              "x": 897,
-              "y": 267
+              "x": 369,
+              "y": 316
             },
             "data": {
               "label": "进入文档集生成",
@@ -3348,18 +3092,14 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "R",
             "type": "default",
             "position": {
-              "x": 897,
-              "y": 135
+              "x": 197,
+              "y": 316
             },
             "data": {
               "label": "修正错误",
@@ -3369,18 +3109,14 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "S",
             "type": "default",
             "position": {
-              "x": 1169,
-              "y": 88
+              "x": 197,
+              "y": 828
             },
             "data": {
               "label": "额外验证流程",
@@ -3390,18 +3126,14 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "DocGen",
             "type": "subgraph",
             "position": {
-              "x": 5447,
-              "y": 1146
+              "x": 1479,
+              "y": 4890
             },
             "data": {
               "label": "标准设计文档集生成",
@@ -3422,12 +3154,8 @@
                 "T6"
               ]
             },
-            "width": 1302,
-            "height": 220,
-            "measured": {
-              "width": 1302,
-              "height": 220
-            }
+            "width": 200,
+            "height": 1980
           },
           {
             "id": "T1",
@@ -3444,18 +3172,14 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "T2",
             "type": "default",
             "position": {
-              "x": 317,
-              "y": 88
+              "x": 45,
+              "y": 280
             },
             "data": {
               "label": "设计类文档",
@@ -3465,18 +3189,14 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "T3",
             "type": "default",
             "position": {
-              "x": 529,
-              "y": 88
+              "x": 45,
+              "y": 792
             },
             "data": {
               "label": "测试类文档",
@@ -3486,18 +3206,14 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "T4",
             "type": "default",
             "position": {
-              "x": 741,
-              "y": 88
+              "x": 45,
+              "y": 1304
             },
             "data": {
               "label": "部署运维文档",
@@ -3507,18 +3223,14 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "T5",
             "type": "default",
             "position": {
-              "x": 953,
-              "y": 88
+              "x": 45,
+              "y": 1496
             },
             "data": {
               "label": "项目管理文档",
@@ -3528,18 +3240,14 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "T6",
             "type": "default",
             "position": {
-              "x": 1165,
-              "y": 88
+              "x": 45,
+              "y": 1848
             },
             "data": {
               "label": "其他文档",
@@ -3549,18 +3257,14 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "FinalValidate",
             "type": "subgraph",
             "position": {
-              "x": 6862.713532453746,
-              "y": 1039.0952547660402
+              "x": 1671,
+              "y": 6650
             },
             "data": {
               "label": "最终批量验证（使用子Agent）",
@@ -3579,21 +3283,15 @@
                 "X"
               ]
             },
-            "width": 642,
-            "height": 405.52302292166496,
-            "measured": {
-              "width": 642,
-              "height": 406
-            },
-            "selected": true,
-            "dragging": true
+            "width": 255,
+            "height": 992
           },
           {
             "id": "U",
             "type": "default",
             "position": {
               "x": 45,
-              "y": 199.52302292166496
+              "y": 440
             },
             "data": {
               "label": "批量验证子Agent",
@@ -3603,18 +3301,14 @@
             },
             "parentId": "FinalValidate",
             "width": 112,
-            "height": 72,
-            "measured": {
-              "width": 112,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "V",
             "type": "default",
             "position": {
-              "x": 277,
-              "y": 237.52302292166496
+              "x": 100,
+              "y": 632
             },
             "data": {
               "label": "全部通过?",
@@ -3624,18 +3318,14 @@
             },
             "parentId": "FinalValidate",
             "width": 108,
-            "height": 108,
-            "measured": {
-              "width": 108,
-              "height": 108
-            }
+            "height": 108
           },
           {
             "id": "W",
             "type": "default",
             "position": {
-              "x": 505,
-              "y": 265.52302292166496
+              "x": 108,
+              "y": 860
             },
             "data": {
               "label": "完成✓",
@@ -3645,17 +3335,13 @@
             },
             "parentId": "FinalValidate",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "X",
             "type": "default",
             "position": {
-              "x": 411.3149383351247,
+              "x": 118,
               "y": 88
             },
             "data": {
@@ -3666,13 +3352,7 @@
             },
             "parentId": "FinalValidate",
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            },
-            "selected": false,
-            "dragging": true
+            "height": 72
           }
         ],
         "edges": [
@@ -3755,50 +3435,6 @@
           },
           {
             "id": "edge-7",
-            "source": "H",
-            "target": "I1",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-8",
-            "source": "I1",
-            "target": "I2",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-9",
-            "source": "I2",
-            "target": "I3",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-10",
-            "source": "I3",
-            "target": "IN",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-11",
             "source": "I1",
             "target": "MA1",
             "type": "default",
@@ -3809,7 +3445,7 @@
             }
           },
           {
-            "id": "edge-12",
+            "id": "edge-8",
             "source": "MA1",
             "target": "MA2",
             "type": "default",
@@ -3820,7 +3456,7 @@
             }
           },
           {
-            "id": "edge-13",
+            "id": "edge-9",
             "source": "MA2",
             "target": "MA3",
             "type": "default",
@@ -3831,7 +3467,7 @@
             }
           },
           {
-            "id": "edge-14",
+            "id": "edge-10",
             "source": "MA3",
             "target": "MA4",
             "type": "default",
@@ -3842,7 +3478,7 @@
             }
           },
           {
-            "id": "edge-15",
+            "id": "edge-11",
             "source": "MA4",
             "target": "MA5",
             "type": "default",
@@ -3853,7 +3489,7 @@
             }
           },
           {
-            "id": "edge-16",
+            "id": "edge-12",
             "source": "MA5",
             "target": "MA6",
             "type": "default",
@@ -3864,7 +3500,7 @@
             }
           },
           {
-            "id": "edge-17",
+            "id": "edge-13",
             "source": "MA6",
             "target": "MA7",
             "type": "default",
@@ -3875,7 +3511,7 @@
             }
           },
           {
-            "id": "edge-18",
+            "id": "edge-14",
             "source": "MA7",
             "target": "MA8",
             "type": "default",
@@ -3886,7 +3522,7 @@
             }
           },
           {
-            "id": "edge-19",
+            "id": "edge-15",
             "source": "MA8",
             "target": "MA9",
             "type": "default",
@@ -3897,7 +3533,7 @@
             }
           },
           {
-            "id": "edge-20",
+            "id": "edge-16",
             "source": "I2",
             "target": "MB1",
             "type": "default",
@@ -3908,7 +3544,7 @@
             }
           },
           {
-            "id": "edge-21",
+            "id": "edge-17",
             "source": "MB1",
             "target": "MB2",
             "type": "default",
@@ -3919,7 +3555,7 @@
             }
           },
           {
-            "id": "edge-22",
+            "id": "edge-18",
             "source": "MB2",
             "target": "MB3",
             "type": "default",
@@ -3930,7 +3566,7 @@
             }
           },
           {
-            "id": "edge-23",
+            "id": "edge-19",
             "source": "MB3",
             "target": "MB4",
             "type": "default",
@@ -3941,7 +3577,7 @@
             }
           },
           {
-            "id": "edge-24",
+            "id": "edge-20",
             "source": "MB4",
             "target": "MB5",
             "type": "default",
@@ -3952,7 +3588,7 @@
             }
           },
           {
-            "id": "edge-25",
+            "id": "edge-21",
             "source": "MB5",
             "target": "MB6",
             "type": "default",
@@ -3963,7 +3599,7 @@
             }
           },
           {
-            "id": "edge-26",
+            "id": "edge-22",
             "source": "MB6",
             "target": "MB7",
             "type": "default",
@@ -3974,7 +3610,7 @@
             }
           },
           {
-            "id": "edge-27",
+            "id": "edge-23",
             "source": "MB7",
             "target": "MB8",
             "type": "default",
@@ -3985,7 +3621,7 @@
             }
           },
           {
-            "id": "edge-28",
+            "id": "edge-24",
             "source": "MB8",
             "target": "MB9",
             "type": "default",
@@ -3993,6 +3629,50 @@
               "edgeStyle": "arrow",
               "length": 1,
               "subgraphId": "ModuleB"
+            }
+          },
+          {
+            "id": "edge-25",
+            "source": "H",
+            "target": "I1",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
+            }
+          },
+          {
+            "id": "edge-26",
+            "source": "I1",
+            "target": "I2",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
+            }
+          },
+          {
+            "id": "edge-27",
+            "source": "I2",
+            "target": "I3",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
+            }
+          },
+          {
+            "id": "edge-28",
+            "source": "I3",
+            "target": "IN",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
             }
           },
           {
@@ -4246,7 +3926,7 @@
             }
           }
         ],
-        "direction": "LR",
+        "direction": "TB",
         "metadata": {
           "direction": "TB"
         },
@@ -4258,11 +3938,267 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": -1036.5857422256831,
-        "y": 366.3544734881765,
+        "x": 313.658544322383,
+        "y": -875.8137267102488,
         "zoom": 0.5
+      }
+    },
+    {
+      "id": "8b9a0c13-a356-45bd-96c4-e5b8e184f886",
+      "title": null,
+      "createdAt": 1782612144913,
+      "updatedAt": 1782992688020,
+      "sessionId": null,
+      "source": "user",
+      "diagramType": "sequenceDiagram",
+      "canvas": {
+        "diagramType": "sequenceDiagram",
+        "nodes": [
+          {
+            "id": "Alice",
+            "type": "sequence-participant",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "data": {
+              "label": "Alice",
+              "shape": "rect",
+              "participantType": "participant",
+              "sequenceActorType": "participant",
+              "sequenceActorWrap": false,
+              "sequenceExplicitlyDeclared": false
+            }
+          },
+          {
+            "id": "John",
+            "type": "sequence-participant",
+            "position": {
+              "x": 200,
+              "y": 0
+            },
+            "data": {
+              "label": "John",
+              "shape": "rect",
+              "participantType": "participant",
+              "sequenceActorType": "participant",
+              "sequenceActorWrap": false,
+              "sequenceExplicitlyDeclared": false
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "seq-edge-0",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "Hello John, how are you?",
+              "messageType": "solid-arrow",
+              "sequence": 0,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-2",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "John, can you hear me?",
+              "messageType": "solid-arrow",
+              "sequence": 1,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-4",
+            "source": "John",
+            "target": "Alice",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "label": "Hi Alice, I can hear you!",
+              "messageType": "dotted-arrow",
+              "sequence": 2,
+              "deactivate": true
+            }
+          },
+          {
+            "id": "seq-edge-6",
+            "source": "John",
+            "target": "Alice",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "label": "I feel great!",
+              "messageType": "dotted-arrow",
+              "sequence": 3,
+              "deactivate": true
+            }
+          }
+        ],
+        "metadata": {
+          "participants": [
+            {
+              "id": "Alice",
+              "label": "Alice",
+              "participantType": "participant"
+            },
+            {
+              "id": "John",
+              "label": "John",
+              "participantType": "participant"
+            }
+          ],
+          "blocks": [],
+          "notes": [],
+          "autonumber": false,
+          "sequenceBoxes": []
+        }
+      },
+      "consumed": {
+        "consumed": false,
+        "lastConsumedAt": null,
+        "canvasSource": "user"
+      },
+      "viewport": {
+        "x": 38.59691143551387,
+        "y": 81.50125668912318,
+        "zoom": 0.6561000000000001
+      }
+    },
+    {
+      "id": "2851cb25-8355-44f3-9dab-725190529367",
+      "title": null,
+      "createdAt": 1782991834700,
+      "updatedAt": 1782992409514,
+      "sessionId": null,
+      "source": "user",
+      "diagramType": "sequenceDiagram",
+      "canvas": {
+        "diagramType": "sequenceDiagram",
+        "nodes": [
+          {
+            "id": "Alice",
+            "type": "sequence-participant",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "data": {
+              "label": "Alice",
+              "shape": "rect",
+              "participantType": "participant",
+              "sequenceActorType": "participant",
+              "sequenceActorWrap": false,
+              "sequenceExplicitlyDeclared": false
+            }
+          },
+          {
+            "id": "John",
+            "type": "sequence-participant",
+            "position": {
+              "x": 200,
+              "y": 0
+            },
+            "data": {
+              "label": "John",
+              "shape": "rect",
+              "participantType": "participant",
+              "sequenceActorType": "participant",
+              "sequenceActorWrap": false,
+              "sequenceExplicitlyDeclared": false
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "seq-edge-0",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "Hello John, how are you?",
+              "messageType": "solid-arrow",
+              "sequence": 0,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-2",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "John, can you hear me?",
+              "messageType": "solid-arrow",
+              "sequence": 1,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-4",
+            "source": "John",
+            "target": "Alice",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "label": "Hi Alice, I can hear you!",
+              "messageType": "dotted-arrow",
+              "sequence": 2,
+              "deactivate": true
+            }
+          },
+          {
+            "id": "seq-edge-6",
+            "source": "John",
+            "target": "Alice",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "label": "I feel great!",
+              "messageType": "dotted-arrow",
+              "sequence": 3,
+              "deactivate": true
+            }
+          }
+        ],
+        "metadata": {
+          "participants": [
+            {
+              "id": "Alice",
+              "label": "Alice",
+              "participantType": "participant"
+            },
+            {
+              "id": "John",
+              "label": "John",
+              "participantType": "participant"
+            }
+          ],
+          "blocks": [],
+          "notes": [],
+          "autonumber": false,
+          "sequenceBoxes": []
+        }
+      },
+      "consumed": {
+        "consumed": false,
+        "canvasSource": "user",
+        "lastConsumedAt": null
+      },
+      "viewport": {
+        "x": 105.15648067084918,
+        "y": 115.5304932996817,
+        "zoom": 0.3912023527412498
       }
     }
   ],
-  "activeViewId": "e4156a19-3d92-4d63-9524-db4f0fa15578"
+  "activeViewId": "483fcfe0-6bae-4615-abb8-85d4248483fd"
 }

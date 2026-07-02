@@ -73,6 +73,9 @@ export function layoutWithDagre(
     marginx: 20,
     marginy: 20,
     edgesep: 20,
+    // 贪心 FAS 算法处理环边，结果不依赖节点插入顺序（dfsFAS 按 g.nodes() 顺序 DFS，
+    // 节点注册顺序扰动会导致环边反转选择不稳定，引发 R/S 这类回边节点位置错乱）
+    acyclicer: 'greedy',
   });
   g.setDefaultEdgeLabel(() => ({}));
 

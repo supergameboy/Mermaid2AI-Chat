@@ -1,13 +1,22 @@
 /**
  * 节点归属 Bug 修复测试
  *
- * 根因：mergeNode 中 parentId 被 incoming 覆盖（incoming-wins），
+ * v1 根因：mergeNode 中 parentId 被 incoming 覆盖（incoming-wins），
  *   导致跨 subgraph 引用的节点被错误归属到后出现的 subgraph。
- * 修复：mergeNode 中 parentId 首次定义生效（first-wins），对齐 Mermaid 官方 addVertex 语义。
+ * v1 修复：mergeNode 中 parentId 首次定义生效（first-wins）。
+ *
+ * v2 修订：经官方 Mermaid 源码 flowDb.ts 验证，归属由 addSubGraph + makeUniq 决定
+ *   （内层 subgraph 先注册 + makeUniq 先注册先占 = 内层优先归属）。
+ *   v1 的 first-wins 对嵌套 subgraph 场景错误（I1 应归属内层 ModuleA 而非外层 L1）。
+ * v2 修复：registerNode 改用 deepest-wins —— incoming.parentId 更深时覆盖 existing.parentId。
+ *   平级 subgraph（同深度）行为不变（保留 existing = first-wins），v1 平级测试无回归。
+ *   场景3（顶层→subgraph，深度 0→1）非平级：v2 修正为移入 subgraph，对齐 Mermaid 官方语义。
  *
  * 测试覆盖：
- *   1. 节点归属场景（bug 修复验证）
- *   2. 编辑操作 round-trip 稳定性（添加/删除/修改节点/子图/连接）
+ *   1. 平级 subgraph 归属场景（v1 回归）
+ *   2. 嵌套 subgraph 归属场景（v2 新增）
+ *   3. 编辑操作 round-trip 稳定性（添加/删除/修改节点/子图/连接）
+ *   4. 原代码 round-trip 完整验证
  *
  * 设计文档：docs/design/node-attribution-fix.md
  */
@@ -90,10 +99,10 @@ function findNode(canvas: GraphCanvasState, id: string): MermaidNode | undefined
 }
 
 // ============================================================
-// 1. 节点归属场景测试
+// 1. 平级 subgraph 节点归属场景测试（v1 回归）
 // ============================================================
 
-describe('节点归属 — parentId 首次定义生效（first-wins）', () => {
+describe('平级 subgraph 节点归属 — 同深度保留 existing（deepest-wins 退化为 first-wins）', () => {
   it('场景1：带形状定义在 Start，裸引用在 L0 → B 归属 Start', () => {
     const code = `flowchart TB
     subgraph Start["开始"]
@@ -132,7 +141,11 @@ describe('节点归属 — parentId 首次定义生效（first-wins）', () => {
     expect(bNode?.data.label).toBe('收集用户初步想法');
   });
 
-  it('场景3：顶层定义，subgraph 内引用 → 节点保持顶层', () => {
+  it('场景3：顶层定义，subgraph 内引用 → 节点移入 subgraph（deepest-wins）', () => {
+    // Mermaid 官方语义：边 A --> B 在 S 内声明，A 进入 S 的 node list，
+    // makeUniq 不移除 A（无其他 subgraph 占有），S 占有 A。
+    // v2 deepest-wins：incoming.parentId=S (depth=1) > existing.parentId=undefined (depth=0) → 覆盖。
+    // 注：此场景非平级 subgraph（深度不同），v1 的"保持顶层"是错误推断，v2 修正。
     const code = `flowchart TB
     A[顶层节点]
     subgraph S["子图"]
@@ -143,7 +156,7 @@ describe('节点归属 — parentId 首次定义生效（first-wins）', () => {
 
     const aNode = findNode(canvas, 'A');
     expect(aNode).toBeDefined();
-    expect(aNode?.parentId).toBeUndefined();
+    expect(aNode?.parentId).toBe('S');
   });
 
   it('场景4：subgraph 内定义，顶层引用 → 节点保持 subgraph 归属', () => {
@@ -242,7 +255,162 @@ describe('节点归属 — parentId 首次定义生效（first-wins）', () => {
 });
 
 // ============================================================
-// 2. 编辑操作 round-trip 稳定性测试
+// 2. 嵌套 subgraph 节点归属场景测试（v2 新增）
+// ============================================================
+
+describe('嵌套 subgraph 节点归属 — deepest-wins 内层优先', () => {
+  it('v2 场景1：I1 在 L1 声明，ModuleA 内作为边端点引用 → 归属 ModuleA', () => {
+    // 对齐 mermaid.live 官方渲染：I1[模块A设计] 在 subgraph ModuleA 内
+    const code = `flowchart TB
+    subgraph L1["L1"]
+        I1[模块A设计]
+        subgraph ModuleA["模块A完整流程"]
+            I1 --> MA1[创建模块文档]
+        end
+    end`;
+
+    const canvas = parse(code);
+
+    const i1Node = findNode(canvas, 'I1');
+    expect(i1Node).toBeDefined();
+    // deepest-wins：ModuleA(depth=2) > L1(depth=1) → 覆盖为 ModuleA
+    expect(i1Node?.parentId).toBe('ModuleA');
+    // label 保留首次定义的"模块A设计"（incoming 裸引用无 label key）
+    expect(i1Node?.data.label).toBe('模块A设计');
+  });
+
+  it('v2 场景2：I1 在 L1 声明，I2 在 L1 声明，分别被 ModuleA/ModuleB 引用', () => {
+    // 用户原始代码结构：I1→ModuleA，I2→ModuleB
+    const code = `flowchart TB
+    subgraph L1["L1"]
+        I1[模块A设计]
+        I2[模块B设计]
+        subgraph ModuleA["模块A完整流程"]
+            I1 --> MA1[创建模块文档]
+        end
+        subgraph ModuleB["模块B完整流程"]
+            I2 --> MB1[创建模块文档]
+        end
+    end`;
+
+    const canvas = parse(code);
+
+    expect(findNode(canvas, 'I1')?.parentId).toBe('ModuleA');
+    expect(findNode(canvas, 'I2')?.parentId).toBe('ModuleB');
+    // label 保留
+    expect(findNode(canvas, 'I1')?.data.label).toBe('模块A设计');
+    expect(findNode(canvas, 'I2')?.data.label).toBe('模块B设计');
+  });
+
+  it('v2 场景3：深层声明，浅层引用 → 不回退到外层（保留更深的归属）', () => {
+    // B 首次在 Inner(depth=2) 定义，随后在 Outer(depth=1) 引用 → 保留 Inner
+    const code = `flowchart TB
+    subgraph Outer["外层"]
+        subgraph Inner["内层"]
+            B[节点B]
+        end
+        B --> C[外层节点C]
+    end`;
+
+    const canvas = parse(code);
+
+    const bNode = findNode(canvas, 'B');
+    expect(bNode).toBeDefined();
+    // deepest-wins：Outer(depth=1) < Inner(depth=2) → 不覆盖，保留 Inner
+    expect(bNode?.parentId).toBe('Inner');
+    expect(bNode?.data.label).toBe('节点B');
+  });
+
+  it('v2 场景4：三层嵌套，节点从中间层移到最内层', () => {
+    // X 在 L2(depth=2) 声明，在 L3(depth=3) 引用 → 移到 L3
+    const code = `flowchart TB
+    subgraph L1["L1"]
+        subgraph L2["L2"]
+            X[节点X]
+            subgraph L3["L3"]
+                X --> Y[节点Y]
+            end
+        end
+    end`;
+
+    const canvas = parse(code);
+
+    const xNode = findNode(canvas, 'X');
+    expect(xNode).toBeDefined();
+    // deepest-wins：L3(depth=3) > L2(depth=2) → 覆盖为 L3
+    expect(xNode?.parentId).toBe('L3');
+    expect(xNode?.data.label).toBe('节点X');
+  });
+
+  it('v2 场景5：内层声明后，外层再带形状重定义 → 不改变归属但更新 label', () => {
+    // B 在 Inner(depth=2) 带形状定义，在 Outer(depth=1) 重新带形状定义
+    // deepest-wins：Outer 更浅 → 不覆盖 parentId，但 mergeNodeData 用 incoming label 覆盖
+    const code = `flowchart TB
+    subgraph Outer["外层"]
+        subgraph Inner["内层"]
+            B[原始标签]
+        end
+        B[新标签]
+    end`;
+
+    const canvas = parse(code);
+
+    const bNode = findNode(canvas, 'B');
+    expect(bNode).toBeDefined();
+    // 归属保留 Inner（更深层）
+    expect(bNode?.parentId).toBe('Inner');
+    // label 被外层重定义覆盖（mergeNodeData：incoming 非 undefined 覆盖 existing）
+    expect(bNode?.data.label).toBe('新标签');
+  });
+
+  it('v2 场景6：round-trip 后嵌套归属保持正确', () => {
+    const code = `flowchart TB
+    subgraph L1["L1"]
+        I1[模块A设计]
+        subgraph ModuleA["模块A完整流程"]
+            I1 --> MA1[创建模块文档]
+        end
+    end`;
+
+    const canvas = parse(code);
+    const serialized = serialize(canvas);
+    const reparsed = parse(serialized);
+
+    // round-trip 后 I1 仍归属 ModuleA
+    expect(findNode(reparsed, 'I1')?.parentId).toBe('ModuleA');
+    expect(findNode(reparsed, 'I1')?.data.label).toBe('模块A设计');
+    // ModuleA 仍嵌套在 L1 内
+    expect(findNode(reparsed, 'ModuleA')?.parentId).toBe('L1');
+  });
+
+  it('v2 场景7：跨层引用 + 平级 subgraph 混合场景', () => {
+    // 混合：B 跨平级 subgraph（Start→L0 同深度，保留 Start）
+    //       I1 跨嵌套 subgraph（L1→ModuleA 不同深度，移到 ModuleA）
+    const code = `flowchart TB
+    subgraph Start["开始"]
+        A[开始] --> B[收集想法]
+    end
+    subgraph L0["L0"]
+        B --> C[识别决策]
+    end
+    subgraph L1["L1"]
+        I1[模块A设计]
+        subgraph ModuleA["模块A"]
+            I1 --> MA1[文档]
+        end
+    end`;
+
+    const canvas = parse(code);
+
+    // B：平级 subgraph，同深度保留 existing → Start
+    expect(findNode(canvas, 'B')?.parentId).toBe('Start');
+    // I1：嵌套 subgraph，deepest-wins → ModuleA
+    expect(findNode(canvas, 'I1')?.parentId).toBe('ModuleA');
+  });
+});
+
+// ============================================================
+// 3. 编辑操作 round-trip 稳定性测试
 // ============================================================
 
 describe('编辑操作 round-trip 稳定性', () => {
@@ -427,7 +595,7 @@ describe('编辑操作 round-trip 稳定性', () => {
     ).toBeDefined();
     // 验证 A 的标签已修改
     expect(findNode(reparsed, 'A')?.data.label).toBe('修改后的A');
-    // 验证 B 仍在 Start 中（first-wins 不受影响）
+    // 验证 B 仍在 Start 中（deepest-wins 同深度保留 existing，等价于 first-wins）
     expect(findNode(reparsed, 'B')?.parentId).toBe('Start');
   });
 
@@ -469,7 +637,7 @@ describe('编辑操作 round-trip 稳定性', () => {
 });
 
 // ============================================================
-// 3. 原代码 round-trip 完整验证
+// 4. 原代码 round-trip 完整验证
 // ============================================================
 
 describe('原代码 round-trip 完整验证', () => {
@@ -504,11 +672,12 @@ describe('原代码 round-trip 完整验证', () => {
     expect(findNode(canvas, 'B')?.parentId).toBe('Start');
 
     // 跨 subgraph 引用的节点归属验证
-    // H 首次在 L0 中定义（G --> H[询问用户确认]）
+    // H 首次在 L0 中定义（G --> H[询问用户确认]），无更深层 subgraph 引用 → 归属 L0
     expect(findNode(canvas, 'H')?.parentId).toBe('L0');
-    // I1 首次在 L1 中定义
-    expect(findNode(canvas, 'I1')?.parentId).toBe('L1');
-    // I2 首次在 ModuleB 中定义
+    // I1 在 L1 中声明（H --> I1[模块A设计]），随后在 ModuleA 中作为边端点引用（I1 --> MA1）
+    // deepest-wins：ModuleA(depth=2) > L1(depth=1) → 归属 ModuleA（对齐 mermaid.live 官方渲染）
+    expect(findNode(canvas, 'I1')?.parentId).toBe('ModuleA');
+    // I2 首次在 ModuleB 中定义（I2[模块B设计]），无更深层引用 → 归属 ModuleB
     expect(findNode(canvas, 'I2')?.parentId).toBe('ModuleB');
 
     // subgraph 嵌套结构验证

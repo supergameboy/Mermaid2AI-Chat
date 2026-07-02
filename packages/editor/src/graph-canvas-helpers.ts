@@ -136,8 +136,11 @@ export function getViewportCenterFlowPosition(
  *   - 顶层节点 = 无 parentId 的节点
  *   - 无入边 = 不在任何 edge.target 中
  *   - 取第一个（按 nodes 数组顺序，保持解析顺序）
- *   - fallback：循环图（所有顶层节点都有入边）→ 第一个顶层节点
- *   - fallback：全嵌套（无顶层节点）→ nodes[0]
+ *   - fallback 1：循环图（所有顶层节点都有入边）→ 任意无入边节点（含 subgraph 内部）
+ *     场景：顶层是环（所有顶层节点都有入边），但某 subgraph 内部存在无入边节点，
+ *     此时用该节点作为布局参考起点，避免布局器从环中任意节点起步导致顺序错乱
+ *   - fallback 2：全有入边 → 第一个顶层节点
+ *   - fallback 3：全嵌套（无顶层节点）→ nodes[0]
  *
  * @param nodes - 画布节点数组
  * @param edges - 画布边数组
@@ -165,6 +168,12 @@ export function findStartNode(
     return startNodes[0];
   }
 
-  // 循环图 fallback：所有顶层节点都有入边
+  // 循环图 fallback：顶层节点全部有入边时，尝试任意无入边节点（含 subgraph 内部）
+  const anyNodeWithoutIncoming = nodes.find((n) => !nodesWithIncoming.has(n.id));
+  if (anyNodeWithoutIncoming !== undefined) {
+    return anyNodeWithoutIncoming;
+  }
+
+  // 全有入边 fallback：第一个顶层节点
   return topLevelNodes[0];
 }

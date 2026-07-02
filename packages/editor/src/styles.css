@@ -469,14 +469,11 @@ html, body, #root {
   cursor: move;
 }
 
-/* 确保节点始终在边之上：edges 和 nodes 容器各自创建独立 stacking context，
-   这样 edge svg 的 z-index 只在 edges 容器内生效，不会覆盖 nodes 容器中的节点 */
-.react-flow__edges {
-  z-index: 0;
-}
-.react-flow__nodes {
-  z-index: 1;
-}
+/* React Flow 12 默认层叠机制：不设置容器 z-index，避免破坏 EdgeWrapper 对子图内边的自动提升。
+   .react-flow__edges 和 .react-flow__nodes 均不创建独立 stacking context，
+   EdgeWrapper 给连接有 parent 节点的边设置的高 inline z-index 能直接在 viewport stacking context 内生效，
+   确保子图内边在 subgraph 节点之上渲染（不被 subgraph 不透明背景遮盖）。
+   详见 docs/design/subgraph-render-fix.md */
 
 /* 移除 React Flow 默认节点类型的多余外框（边框、背景、padding）
    flowchart 使用 SVG 形状渲染，不需要 React Flow 的默认矩形框 */

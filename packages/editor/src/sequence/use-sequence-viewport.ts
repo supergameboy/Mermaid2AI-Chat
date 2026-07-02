@@ -4,7 +4,7 @@
  * 单一职责：管理 viewport 状态（{ x, y, zoom }），处理平移/缩放交互
  * 通过 onViewportChange 回调与外部通信，不直接调用 WebSocket
  *
- * 防循环机制（对齐 GraphCanvas 模式）：
+ * 防循环机制（通过 useSyncedViewport 统一管理，对齐 GraphCanvas 模式）：
  *   - prevSyncViewportRef: 记录上次应用的 syncViewport，防止本地回传触发重复 setViewport
  *   - isApplyingRemoteViewport: 守卫标志，远端 setViewport 期间为 true，拦截 onViewportChange
  *   - setTimeout(0) 重置守卫，确保同一事件循环内 onViewportChange 被拦截
@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Viewport } from '@mermaid2aichat/serializer';
 import { computeZoomViewport, screenToViewBox } from './svg-coords';
+import { useSyncedViewport } from '../hooks/use-synced-viewport.js';
 
 /** 默认 viewport */
 export const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 };
@@ -73,9 +74,16 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
     startViewportY: number;
   } | null>(null);
 
-  // 防循环机制（对齐 GraphCanvas 模式）
-  const prevSyncViewportRef = useRef<Viewport | null>(null);
-  const isApplyingRemoteViewport = useRef(false);
+  // 防循环机制（通过 useSyncedViewport 统一管理，对齐 GraphCanvas 模式）
+  // applyRemoteViewport: 将远端 viewport 写入 viewportRef + setViewportState（供 useEffect 同步应用）
+  // isApplyingRemoteViewport: 守卫 ref，远端 setViewport 期间为 true，applyViewport 内部拦截 onViewportChange
+  const { isApplyingRemoteViewport } = useSyncedViewport({
+    syncViewport,
+    applyRemoteViewport: (vp) => {
+      viewportRef.current = vp;
+      setViewportState(vp);
+    },
+  });
 
   /**
    * 统一 viewport 更新入口：同步 ref + state，可选触发 onViewportChange
@@ -89,7 +97,7 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
     if (notify && !isApplyingRemoteViewport.current) {
       onViewportChangeRef.current(next);
     }
-  }, []);
+  }, [isApplyingRemoteViewport]);
 
   /** 开始平移：将屏幕坐标转为 viewBox 坐标后记录起点 + 当前 viewport 起点 */
   const startPan = useCallback((clientX: number, clientY: number) => {
@@ -130,28 +138,7 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
     applyViewport(DEFAULT_VIEWPORT, true);
   }, [applyViewport]);
 
-  // syncViewport 远端同步（防循环）
-  useEffect(() => {
-    if (syncViewport === null) return; // P2-10 修复：null 时跳过
-    const prev = prevSyncViewportRef.current;
-    // 防止本地回传触发的重复 setViewport
-    if (
-      prev !== null &&
-      prev.x === syncViewport.x &&
-      prev.y === syncViewport.y &&
-      prev.zoom === syncViewport.zoom
-    ) {
-      return;
-    }
-    prevSyncViewportRef.current = { ...syncViewport };
-    isApplyingRemoteViewport.current = true; // 守卫开启
-    viewportRef.current = syncViewport;
-    setViewportState(syncViewport);
-    // setTimeout(0) 确保同一事件循环内 onViewportChange 被守卫拦截
-    setTimeout(() => {
-      isApplyingRemoteViewport.current = false;
-    }, 0);
-  }, [syncViewport]);
+  // syncViewport 远端同步防循环已由 useSyncedViewport 统一管理（见上方 hook 调用）
 
   // wheel 滚轮缩放（原生 addEventListener，passive: false 才能 preventDefault）
   useEffect(() => {

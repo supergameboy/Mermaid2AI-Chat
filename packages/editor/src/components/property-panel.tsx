@@ -11,9 +11,11 @@
  * - classDiagram: 成员编辑 + 关系类型
  * - erDiagram: 实体编辑 + 属性编辑 + 关系编辑（M4 新组件）
  * - stateDiagram: 状态类型
- * - sequenceDiagram: 参与者类型 + 消息线型
  * - mindmap/architecture: 通用字段
  * - 数据图表类型: 显示提示信息
+ *
+ * 注：sequenceDiagram 不使用 PropertyPanel，由 SequenceCanvas 内联渲染
+ *   ParticipantEditor/MessageEditor/NoteEditor/BlockEditor/BoxEditor（专用编辑器）
  */
 import type {
   ClassRelationType,
@@ -22,7 +24,6 @@ import type {
   MermaidNode,
   NodeMember,
   NodeStyle,
-  SequenceArrowType,
   ArchitectureGroupInfo,
 } from '@mermaid2aichat/serializer';
 import { EntityEditor, AttributeEditor, RelationshipEditor } from './er/index.js';
@@ -80,24 +81,6 @@ const CLASS_RELATION_OPTIONS: { value: ClassRelationType; label: string }[] = [
   { value: 'dependency', label: '依赖 (<..)' },
   { value: 'realization', label: '实现 (<|..)' },
   { value: 'lollipop', label: '棒棒糖 (--o)' },
-];
-
-const PARTICIPANT_TYPE_OPTIONS: { value: 'participant' | 'actor'; label: string }[] = [
-  { value: 'participant', label: 'Participant' },
-  { value: 'actor', label: 'Actor' },
-];
-
-const SEQUENCE_MESSAGE_TYPE_OPTIONS: { value: SequenceArrowType; label: string }[] = [
-  { value: 'solid-arrow', label: '实线箭头 (->)' },
-  { value: 'dotted-arrow', label: '虚线箭头 (-->)' },
-  { value: 'solid-open', label: '实线开口 (->>)' },
-  { value: 'dotted-open', label: '虚线开口 (-->>)' },
-  { value: 'solid-cross', label: '实线十字 (-x)' },
-  { value: 'dotted-cross', label: '虚线十字 (--x)' },
-  { value: 'solid-point', label: '实线点 (-)' },
-  { value: 'dotted-point', label: '虚线点 (--)' },
-  { value: 'bidirectional-solid', label: '双向实线 (<->)' },
-  { value: 'bidirectional-dotted', label: '双向虚线 (<-->)' },
 ];
 
 export function PropertyPanel({
@@ -311,26 +294,6 @@ function NodePropertyEditor({
 
         {/* stateDiagram 已在 NodePropertyEditor 入口处由 StatePropertyEditor 完整承载，此处不再处理 */}
 
-        {/* sequenceDiagram: 参与者类型 */}
-        {diagramType === 'sequenceDiagram' && (
-          <label className="panel-label">
-            参与者类型
-            <select
-              className="panel-select"
-              value={node.data.participantType ?? 'participant'}
-              onChange={(e) =>
-                onUpdate(node.id, {
-                  participantType: e.target.value as 'participant' | 'actor',
-                })
-              }
-            >
-              {PARTICIPANT_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
-        )}
-
         {/* classDiagram: 成员编辑 */}
         {diagramType === 'classDiagram' && (
           <MemberEditor
@@ -472,26 +435,6 @@ function EdgePropertyEditor({ edge, diagramType, onUpdate, nodes, onUpdateEdgeFu
             relationshipEdge={edge}
             onUpdate={(data) => onUpdate(edge.id, data)}
           />
-        )}
-
-        {/* sequenceDiagram: 消息线型 */}
-        {diagramType === 'sequenceDiagram' && (
-          <label className="panel-label">
-            消息线型
-            <select
-              className="panel-select"
-              value={edge.data.messageType ?? 'solid-arrow'}
-              onChange={(e) =>
-                onUpdate(edge.id, {
-                  messageType: e.target.value as SequenceArrowType,
-                })
-              }
-            >
-              {SEQUENCE_MESSAGE_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
         )}
 
         <div className="panel-info">

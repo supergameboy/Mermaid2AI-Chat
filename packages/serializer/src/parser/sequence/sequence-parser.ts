@@ -1,7 +1,7 @@
 /**
  * sequence 解析器
  *
- * 单一职责：将 Mermaid sequenceDiagram 代码解析为 CanvasState (GraphCanvasState)
+ * 单一职责：将 Mermaid sequenceDiagram 代码解析为 SequenceCanvasState
  *
  * 数据流:
  *   源代码字符串
@@ -9,7 +9,7 @@
  *     → 创建 SequenceDB 实例，作为 yy 传入 parser
  *     → parser.parse(source) 调用 SequenceDB.apply/parseMessage/... 收集数据
  *     → SequenceDB.getData() 返回 SequenceAST
- *     → mapAstToCanvasState(ast) 映射为 CanvasState
+ *     → mapAstToCanvasState(ast) 映射为 SequenceCanvasState
  *
  * 错误处理:
  *   - jison 抛出的语法错误被捕获，转换为 ParseError[]
@@ -19,25 +19,18 @@
 import { parser as sequenceParser } from '../jison/sequence-parser.js';
 import { preprocessCode } from '../../detector/preprocessor.js';
 import type {
-  CanvasState,
-  GraphCanvasState,
-  MermaidNode,
-  MermaidEdge,
-  MermaidNodeData,
-  MermaidEdgeData,
-  MermaidShapeType,
-  MermaidEdgeStyle,
+  SequenceCanvasState,
+  SequenceParticipant,
+  SequenceMessage,
+  SequenceActorType,
   SequenceArrowType,
   SequenceBlockType,
-  SequenceParticipantInfo,
   SequenceBlockInfo,
   SequenceBoxInfo,
   SequenceNoteInfo,
-  GraphMetadata,
   ParseError,
 } from '../../types.js';
 import type { SequenceAST } from '../../ast/sequence-ast.js';
-import type { Actor, Box, Message } from './types.js';
 import { SequenceDB } from './sequence-db.js';
 // 公共 API：CanvasState → AST 逆向映射（B2 新增，供 B3 渲染层 bounds 算法消费）
 export { mapCanvasStateToAst } from './sequence-ast-mapper.js';
@@ -46,7 +39,6 @@ import {
   PLACEMENT,
   LINETYPE_TO_ARROW_TYPE,
   LINETYPE_TO_BLOCK_TYPE,
-  PARTICIPANT_TYPE,
 } from './constants.js';
 
 // ============================================================
@@ -69,96 +61,94 @@ const sequenceJisonParser: JisonParserInstance = sequenceParser as unknown as Ji
 export interface SequenceParseResult {
   /** 是否解析成功（无语法错误） */
   success: boolean;
-  /** 解析后的 CanvasState（失败时返回空状态） */
-  canvas: GraphCanvasState;
+  /** 解析后的 SequenceCanvasState（失败时返回空状态） */
+  canvas: SequenceCanvasState;
   /** 解析错误列表 */
   errors: ParseError[];
 }
 
 // ============================================================
-// AST → CanvasState 映射
+// AST → SequenceCanvasState 映射
 // ============================================================
 
+/** PARTICIPANT_TYPE 字符串字面量集合，用于校验 actor.type */
+const VALID_ACTOR_TYPES: ReadonlySet<string> = new Set([
+  'participant',
+  'actor',
+  'boundary',
+  'collections',
+  'control',
+  'database',
+  'entity',
+  'queue',
+]);
+
 /**
- * 将 SequenceAST 映射为 CanvasState (GraphCanvasState with diagramType='sequenceDiagram')
+ * 将 SequenceAST 映射为 SequenceCanvasState
  *
- * 映射规则:
- *   - actors → nodes（参与者，shape='rect'，type='sequence-participant'）
- *   - messages（普通消息）→ edges（含 messageType/sequence/activate）
- *   - messages（块标记）→ metadata.blocks（SequenceBlockInfo[]）
- *   - notes → metadata.notes（SequenceNoteInfo[]）
- *   - boxes → metadata.sequenceBoxes（SequenceBoxInfo[]）
- *   - createdActors/destroyedActors → metadata 扩展字段
- *   - sequenceNumbersEnabled → metadata.autonumber
+ * 映射规则（单一数据源）:
+ *   - actors → participants: SequenceParticipant[]
+ *   - messages（普通消息）→ messages: SequenceMessage[]
+ *   - messages（块标记）→ blocks: SequenceBlockInfo[]
+ *   - notes → notes: SequenceNoteInfo[]
+ *   - boxes → boxes: SequenceBoxInfo[]
+ *   - createdActors/destroyedActors → 派生到 message.create/destroy
+ *   - sequenceNumbersEnabled → autonumber
  */
-function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
-  const nodes: MermaidNode[] = [];
-  const edges: MermaidEdge[] = [];
-  const participants: SequenceParticipantInfo[] = [];
+function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
+  const participants: SequenceParticipant[] = [];
+  const messages: SequenceMessage[] = [];
   const blocks: SequenceBlockInfo[] = [];
   const notes: SequenceNoteInfo[] = [];
-  const sequenceBoxes: SequenceBoxInfo[] = [];
+  const boxes: SequenceBoxInfo[] = [];
 
   // ============================================================
-  // 1. 映射 actors → nodes + participants
-  // ============================================================
-  let actorIndex = 0;
-  for (const [actorId, actor] of ast.actors) {
-    const shape: MermaidShapeType = 'rect';
-    const data: MermaidNodeData = {
-      label: actor.description || actor.name,
-      shape,
-      participantType: actor.type === PARTICIPANT_TYPE.ACTOR ? 'actor' : 'participant',
-      // sequence 专用扩展字段（MermaidNodeData 显式字段）
-      sequenceActorType: actor.type,
-      sequenceActorWrap: actor.wrap,
-      sequenceExplicitlyDeclared: actor.explicitlyDeclared,
-      ...(actor.box ? { sequenceBoxName: actor.box.name } : {}),
-      ...(Object.keys(actor.links).length > 0 ? { sequenceLinks: actor.links } : {}),
-      ...(Object.keys(actor.properties).length > 0 ? { sequenceProperties: actor.properties } : {}),
-    };
-
-    nodes.push({
-      id: actorId,
-      type: 'sequence-participant',
-      position: { x: actorIndex * 200, y: 0 },
-      data,
-    });
-
-    participants.push({
-      id: actorId,
-      label: actor.description || actor.name,
-      participantType: actor.type === PARTICIPANT_TYPE.ACTOR ? 'actor' : 'participant',
-    });
-
-    actorIndex++;
-  }
-
-  // ============================================================
-  // 2. 映射 boxes → sequenceBoxes
+  // 1. 映射 boxes → boxes（先构建，供 participants 反查 boxId）
   // ============================================================
   let boxIndex = 0;
+  /** actorKey → boxId 映射，供构建 participants 时反查 boxId */
+  const actorKeyToBoxId = new Map<string, string>();
   for (const box of ast.boxes) {
     const boxId = `box-${boxIndex}`;
-    sequenceBoxes.push({
+    boxes.push({
       id: boxId,
       name: box.name,
       color: box.fill,
       actorKeys: [...box.actorKeys],
     });
+    for (const actorKey of box.actorKeys) {
+      actorKeyToBoxId.set(actorKey, boxId);
+    }
     boxIndex++;
   }
 
   // ============================================================
-  // 3. 遍历 messages，分发到 edges / blocks / notes
+  // 2. 映射 actors → participants
+  // ============================================================
+  for (const [actorId, actor] of ast.actors) {
+    const boxId = actorKeyToBoxId.get(actorId) ?? (actor.box ? `box-${actor.box.name}` : undefined);
+    participants.push({
+      id: actorId,
+      label: actor.description || actor.name,
+      actorType: normalizeActorType(actor.type),
+      ...(actor.explicitlyDeclared !== undefined ? { explicitlyDeclared: actor.explicitlyDeclared } : {}),
+      ...(boxId !== undefined ? { boxId } : {}),
+      ...(actor.wrap ? { wrap: true } : {}),
+      ...(Object.keys(actor.links).length > 0 ? { links: actor.links } : {}),
+      ...(Object.keys(actor.properties).length > 0 ? { properties: actor.properties } : {}),
+    });
+  }
+
+  // ============================================================
+  // 3. 遍历 messages，分发到 messages / blocks / notes
   // ============================================================
   const blockStack: { type: SequenceBlockType; label?: string; startMessage: number }[] = [];
 
   let messageSequence = 0;
-  let lastEdgeIndex: number | undefined; // 跟踪最近创建的 edge 索引，用于关联 deactivate 信号
+  let lastMessageIndex: number | undefined; // 跟踪最近创建的 message 索引，用于关联 deactivate 信号
   let autonumberEnabled = false;
-  // msgIndex → edgeIndex 映射，用于关联 ast.createdActors/destroyedActors 到 edge.data.create/destroy（B2 数据源迁移）
-  const msgIndexToEdgeIndex = new Map<number, number>();
+  // msgIndex → messageIndex 映射，用于关联 ast.createdActors/destroyedActors 到 message.create/destroy
+  const msgIndexToMessageIndex = new Map<number, number>();
 
   for (let i = 0; i < ast.messages.length; i++) {
     const msg = ast.messages[i];
@@ -193,7 +183,7 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
         participantId: noteActor,
         position,
         label: noteMessage,
-        // messageIndex 对齐 edge 的 sequence 字段，便于序列化时按顺序输出
+        // messageIndex 对齐 message 的 sequence 字段，便于序列化时按顺序输出
         messageIndex: messageSequence,
       });
       continue;
@@ -245,21 +235,20 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
 
       // 激活信号
       if (linetype === LINETYPE.ACTIVE_START) {
-        // activate 语句：不生成独立 edge，由渲染层处理
+        // activate 语句：不生成独立 message，由渲染层处理
         continue;
       }
       if (linetype === LINETYPE.ACTIVE_END) {
-        // deactivate 信号：标记最近一条 edge 为 deactivate=true
+        // deactivate 信号：标记最近一条 message 为 deactivate=true
         // 对应 mermaid 语法中的 `-` 后缀（deactivate source）
-        if (lastEdgeIndex !== undefined && edges[lastEdgeIndex]) {
-          const edge = edges[lastEdgeIndex];
-          (edge.data as MermaidEdgeData).deactivate = true;
+        if (lastMessageIndex !== undefined && messages[lastMessageIndex]) {
+          messages[lastMessageIndex].deactivate = true;
         }
         continue;
       }
     }
 
-    // 普通消息 → edge
+    // 普通消息 → SequenceMessage
     if (msg.from && msg.to && linetype !== undefined) {
       const arrowTypeStr = LINETYPE_TO_ARROW_TYPE[linetype];
       // 修复8（P2-4，v7 循环验证修复）：移除 `?? 'solid-arrow'` fallback，
@@ -280,27 +269,21 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
           arrowType = centralTypeStr as SequenceArrowType;
         }
       }
-      const edgeStyle = mapArrowTypeToEdgeStyle(arrowType);
       const messageText = typeof msg.message === 'string' ? msg.message : '';
 
-      const data: MermaidEdgeData = {
-        edgeStyle,
+      const message: SequenceMessage = {
+        id: `seq-msg-${messageSequence}`,
+        from: msg.from,
+        to: msg.to,
         label: messageText,
         messageType: arrowType,
         sequence: messageSequence,
         ...(msg.activate ? { activate: true } : {}),
       };
 
-      const edgeId = `seq-edge-${i}`;
-      edges.push({
-        id: edgeId,
-        source: msg.from,
-        target: msg.to,
-        type: 'sequence-message',
-        data,
-      });
-      lastEdgeIndex = edges.length - 1;
-      msgIndexToEdgeIndex.set(i, lastEdgeIndex);
+      messages.push(message);
+      lastMessageIndex = messages.length - 1;
+      msgIndexToMessageIndex.set(i, lastMessageIndex);
       // 修复6（P2-1，v7 循环验证修复）：messageSequence++ 移入 if 块内
       //   phantom message（msg.from/to 为 undefined，如 central-connection 的 phantom）不递增 sequence，
       //   否则 Note 的 messageIndex 和 Block 的 startMessage/endMessage 会与普通消息的 sequence 错位
@@ -322,48 +305,55 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
   }
 
   // ============================================================
-  // 3.5 派生 edge.data.create/destroy（从 ast.createdActors/destroyedActors）
+  // 3.5 派生 message.create/destroy（从 ast.createdActors/destroyedActors）
   //
-  // 数据源迁移（B2）：createdActors/destroyedActors 从 GraphMetadata 迁移到 edge.data
+  // 数据源（单一数据源在 SequenceMessage）:
   //   - ast.createdActors[actorId] = msgIndex 表示"参与者在第 msgIndex 条消息时被创建"
-  //   - 通过 msgIndexToEdgeIndex 找到对应 edge，设置 edge.data.create = true
-  //   - 仅当 edge.target === actorId 时设置（mermaid 语义约定：create 后跟的消息 target 是被创建参与者）
-  //   - 反向映射（mapCanvasStateToAst）对称地从 edge.data.create 派生 createdActors[edge.target]
+  //   - 通过 msgIndexToMessageIndex 找到对应 message，设置 message.create = true
+  //   - 仅当 message.to === actorId 时设置（mermaid 语义约定：create 后跟的消息 target 是被创建参与者）
+  //   - 反向映射（mapCanvasStateToAst）对称地从 message.create 派生 createdActors[message.to]
   // ============================================================
   for (const [actorId, msgIndex] of ast.createdActors) {
-    const edgeIndex = msgIndexToEdgeIndex.get(msgIndex);
-    if (edgeIndex !== undefined && edges[edgeIndex].target === actorId) {
-      edges[edgeIndex].data.create = true;
+    const messageIndex = msgIndexToMessageIndex.get(msgIndex);
+    if (messageIndex !== undefined && messages[messageIndex].to === actorId) {
+      messages[messageIndex].create = true;
     }
   }
   for (const [actorId, msgIndex] of ast.destroyedActors) {
-    const edgeIndex = msgIndexToEdgeIndex.get(msgIndex);
-    if (edgeIndex !== undefined && edges[edgeIndex].target === actorId) {
-      edges[edgeIndex].data.destroy = true;
+    const messageIndex = msgIndexToMessageIndex.get(msgIndex);
+    if (messageIndex !== undefined && messages[messageIndex].to === actorId) {
+      messages[messageIndex].destroy = true;
     }
   }
 
   // ============================================================
-  // 4. 构建 metadata
+  // 4. 构建 SequenceCanvasState
   // ============================================================
-  const metadata: GraphMetadata = {
+  return {
+    diagramType: 'sequenceDiagram',
     participants,
-    blocks,
+    messages,
     notes,
-    // autonumber 由 sequenceIndex 消息的 visible 字段决定
+    blocks,
+    boxes,
     autonumber: autonumberEnabled,
-    // sequence 专用扩展字段（GraphMetadata 显式字段，单一数据源在 types.ts）
-    sequenceBoxes,
     ...(ast.accTitle ? { accTitle: ast.accTitle } : {}),
     ...(ast.accDescr ? { accDescription: ast.accDescr } : {}),
   };
+}
 
-  return {
-    diagramType: 'sequenceDiagram',
-    nodes,
-    edges,
-    metadata,
-  };
+/**
+ * 校验 actor.type 字符串并断言为 SequenceActorType
+ *
+ * PARTICIPANT_TYPE 常量值（'actor'/'boundary'/...）与 SequenceActorType 字面量完全一致，
+ * 但 Actor.type 类型是 string，需要校验后断言为 SequenceActorType。
+ * 未知值抛错（程序错误不可包容，code-standards.md 第5条）。
+ */
+function normalizeActorType(type: string): SequenceActorType {
+  if (VALID_ACTOR_TYPES.has(type)) {
+    return type as SequenceActorType;
+  }
+  throw new Error(`normalizeActorType: unknown actor type "${type}"`);
 }
 
 /** 判断 LINETYPE 是否为块开始 */
@@ -396,40 +386,12 @@ function isBlockMid(linetype: number): boolean {
     linetype === LINETYPE.CRITICAL_OPTION;
 }
 
-/**
- * 将 SequenceArrowType 映射为 MermaidEdgeStyle
- * sequence 的边样式简化为 arrow/dotted-arrow 两类（实际箭头细由 messageType 区分）
- *
- * 修复7（P2-3，v7 循环验证修复）：central-connection 三种类型使用 `-->`（DOTTED_OPEN_ARROW），
- *   edgeStyle 应映射为 'dotted-arrow'，与 ARROW_SYNTAX 的 `-->` 语义一致。
- *   原代码对 central-connection 返回 'arrow'（solid），与序列化输出 `-->`（dotted）不一致，
- *   渲染层若以 edgeStyle 判定线型会渲染为实线。
- */
-function mapArrowTypeToEdgeStyle(arrowType: SequenceArrowType): MermaidEdgeStyle {
-  // central-connection 三种类型使用 `-->`（dotted），映射为 dotted-arrow
-  if (arrowType === 'central-connection' ||
-      arrowType === 'central-connection-reverse' ||
-      arrowType === 'central-connection-dual') {
-    return 'dotted-arrow';
-  }
-  if (arrowType.startsWith('dotted') || arrowType.includes('-dotted')) {
-    return 'dotted-arrow';
-  }
-  if (arrowType.startsWith('bidirectional-dotted')) {
-    return 'dotted-arrow';
-  }
-  if (arrowType.startsWith('bidirectional')) {
-    return 'bidirectional-arrow';
-  }
-  return 'arrow';
-}
-
 // ============================================================
 // 公共 API
 // ============================================================
 
 /**
- * 解析 sequenceDiagram 代码为 CanvasState
+ * 解析 sequenceDiagram 代码为 SequenceCanvasState
  *
  * 预处理（架构修复）:
  *   - 内部调用 preprocessCode 清理 frontmatter/指令/注释（保持行号一致）
@@ -472,10 +434,14 @@ export function parseSequence(source: string): SequenceParseResult {
     };
 
     // 返回空 canvas + 错误列表
-    const emptyCanvas: GraphCanvasState = {
+    const emptyCanvas: SequenceCanvasState = {
       diagramType: 'sequenceDiagram',
-      nodes: [],
-      edges: [],
+      participants: [],
+      messages: [],
+      notes: [],
+      blocks: [],
+      boxes: [],
+      autonumber: false,
     };
 
     return {

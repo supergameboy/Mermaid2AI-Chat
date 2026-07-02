@@ -11,7 +11,7 @@
 import type { IOperationHandler, OperationResult, OperationContext } from '../types.js';
 import type { GetInputOperation } from '../types.js';
 import type { DiagramType, FlowchartDirection, CanvasSource } from '@mermaid2aichat/serializer';
-import { serializeMermaid, isGraphCanvasState } from '@mermaid2aichat/serializer';
+import { serializeMermaid, isGraphCanvasState, isSequenceCanvasState } from '@mermaid2aichat/serializer';
 import { consumedReducer } from '../../consumed-state-machine.js';
 
 /** GetInput Handler 返回数据 */
@@ -21,8 +21,14 @@ export interface GetInputResult {
   viewId: string;
   title: string | null;
   diagramType?: DiagramType;
+  /** 图结构类型：节点数 */
   nodeCount?: number;
+  /** 图结构类型：边数 */
   edgeCount?: number;
+  /** 时序图：参与者数 */
+  participantCount?: number;
+  /** 时序图：消息数 */
+  messageCount?: number;
   direction?: FlowchartDirection;
   canvasSource?: CanvasSource;
   lastConsumedAt?: number | null;
@@ -68,16 +74,21 @@ export class GetInputHandler implements IOperationHandler<GetInputOperation> {
     const state = store.getState();
     const activeCanvas = state.getActiveCanvas();
 
-    // 非图结构类型不支持 get_input
-    if (!isGraphCanvasState(activeCanvas)) {
+    // 支持图结构类型和时序图，其他类型（数据图表/甘特图）不支持 get_input
+    if (!isGraphCanvasState(activeCanvas) && !isSequenceCanvasState(activeCanvas)) {
       return { success: true, data: { status: 'error', viewId: targetViewId, title, message: `不支持的图表类型: ${activeCanvas.diagramType}` } };
     }
 
+    const graphCanvas = isGraphCanvasState(activeCanvas) ? activeCanvas : null;
+    const sequenceCanvas = isSequenceCanvasState(activeCanvas) ? activeCanvas : null;
+
     const consumedState = state.getActiveConsumed();
 
-    // 空画布
-    if (activeCanvas.nodes.length === 0) {
-      return { success: true, data: { status: 'empty', viewId: targetViewId, title, message: '画布为空，请先在编辑器中绘制流程图' } };
+    // 空画布：图结构类型检查 nodes，时序图检查 participants
+    const isEmpty = (graphCanvas?.nodes.length ?? 0) === 0
+      && (sequenceCanvas?.participants.length ?? 0) === 0;
+    if (isEmpty) {
+      return { success: true, data: { status: 'empty', viewId: targetViewId, title, message: '画布为空，请先在编辑器中绘制内容' } };
     }
 
     // 已消费
@@ -103,9 +114,12 @@ export class GetInputHandler implements IOperationHandler<GetInputOperation> {
         mermaid: serializeResult.mermaid,
         viewId: targetViewId,
         title,
-        nodeCount: activeCanvas.nodes.length,
-        edgeCount: activeCanvas.edges.length,
-        direction: activeCanvas.direction,
+        diagramType: activeCanvas.diagramType,
+        nodeCount: graphCanvas?.nodes.length ?? 0,
+        edgeCount: graphCanvas?.edges.length ?? 0,
+        participantCount: sequenceCanvas?.participants.length ?? 0,
+        messageCount: sequenceCanvas?.messages.length ?? 0,
+        direction: graphCanvas?.direction,
         canvasSource: consumedState.canvasSource,
       },
     };
@@ -135,6 +149,7 @@ export class GetInputHandler implements IOperationHandler<GetInputOperation> {
     // 成功读取（不标记已消费，不广播）
     const serializeResult = serializeMermaid(content.canvas);
     const graphCanvas = isGraphCanvasState(content.canvas) ? content.canvas : null;
+    const sequenceCanvas = isSequenceCanvasState(content.canvas) ? content.canvas : null;
     return {
       success: true,
       data: {
@@ -145,6 +160,8 @@ export class GetInputHandler implements IOperationHandler<GetInputOperation> {
         diagramType: content.canvas.diagramType,
         nodeCount: graphCanvas?.nodes.length ?? 0,
         edgeCount: graphCanvas?.edges.length ?? 0,
+        participantCount: sequenceCanvas?.participants.length ?? 0,
+        messageCount: sequenceCanvas?.messages.length ?? 0,
         direction: graphCanvas?.direction,
         canvasSource: content.consumed.canvasSource,
         note: '读取非活动视图，未标记已消费',

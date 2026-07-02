@@ -45,10 +45,6 @@ export function getLayoutFn(diagramType: GraphDiagramType): LayoutFn {
       // 这些类型使用 dagre 布局
       return (nodes, edges, direction, metadata) =>
         layoutWithDagre(nodes, edges, direction ?? 'TD', metadata);
-    case 'sequenceDiagram':
-      // sequenceDiagram 使用专用 SequenceCanvas，不经过 React Flow
-      // 若到达此处，说明 canvas.tsx 路由有误
-      throw new Error('sequenceDiagram 应使用 SequenceCanvas，不应调用 getLayoutFn');
     case 'mindmap':
       // 树布局：根据 parentId 构建树（mindmap 无边参与布局，edges 原样返回）
       return (nodes, edges) => ({ nodes: layoutMindmap(nodes), edges });

@@ -17,6 +17,7 @@ import {
   serializeMermaid,
   detectDiagramType,
   isGraphCanvasState,
+  isSequenceCanvasState,
   isGanttCanvasState,
   type CanvasState,
   type DiagramType,
@@ -63,12 +64,15 @@ const ALL_DIAGRAM_TYPES: DiagramType[] = [
 
 const GRAPH_DIAGRAM_TYPES: DiagramType[] = [
   'flowchart',
-  'sequenceDiagram',
   'classDiagram',
   'erDiagram',
   'stateDiagram',
   'mindmap',
   'architecture',
+];
+
+const SEQUENCE_DIAGRAM_TYPES: DiagramType[] = [
+  'sequenceDiagram',
 ];
 
 const CHART_DIAGRAM_TYPES: DiagramType[] = [
@@ -157,10 +161,11 @@ describe('M13 渲染集成测试', () => {
   });
 
   describe('CanvasState 类型守卫覆盖完整性', () => {
-    it('isGraphCanvasState 应覆盖所有 7 种图结构类型', () => {
+    it('isGraphCanvasState 应覆盖所有 6 种图结构类型', () => {
       for (const type of GRAPH_DIAGRAM_TYPES) {
         // 构造最小 CanvasState 验证类型守卫
-        // GRAPH_DIAGRAM_TYPES 不含 gantt，gantt 由 isGanttCanvasState 独立识别
+        // GRAPH_DIAGRAM_TYPES 不含 gantt/sequenceDiagram，gantt 由 isGanttCanvasState 独立识别，
+        // sequenceDiagram 由 isSequenceCanvasState 独立识别（SequenceCanvasState 解耦）
         const minimalCanvas = {
           diagramType: type,
           nodes: [],
@@ -170,6 +175,23 @@ describe('M13 渲染集成测试', () => {
 
         expect(isGraphCanvasState(minimalCanvas), `${type} 应被 isGraphCanvasState 识别`).toBe(true);
       }
+    });
+
+    it('isSequenceCanvasState 应识别 sequenceDiagram 类型', () => {
+      // SequenceCanvasState 解耦：sequenceDiagram 不再借用 nodes/edges/metadata，
+      // 使用独立的 participants/messages/notes/blocks/boxes/autonumber 字段
+      const sequenceCanvas = {
+        diagramType: 'sequenceDiagram',
+        participants: [],
+        messages: [],
+        notes: [],
+        blocks: [],
+        boxes: [],
+        autonumber: false,
+      } as unknown as CanvasState;
+      expect(isSequenceCanvasState(sequenceCanvas)).toBe(true);
+      // 解耦后 isGraphCanvasState 对 sequence 永远 false
+      expect(isGraphCanvasState(sequenceCanvas)).toBe(false);
     });
 
     it('isGanttCanvasState 应识别 gantt 类型', () => {
@@ -219,6 +241,9 @@ describe('M13 渲染集成测试', () => {
         const canvas = result.canvas;
         if (type === 'gantt') {
           expect(isGanttCanvasState(canvas)).toBe(true);
+        } else if (SEQUENCE_DIAGRAM_TYPES.includes(type)) {
+          // SequenceCanvasState 解耦：sequence 由 isSequenceCanvasState 独立识别
+          expect(isSequenceCanvasState(canvas)).toBe(true);
         } else if (CHART_DIAGRAM_TYPES.includes(type)) {
           expect(isChartCanvasState(canvas)).toBe(true);
         } else {

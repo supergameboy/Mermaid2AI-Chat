@@ -19,8 +19,10 @@ import {
   detectDiagramType,
   createEmptyCanvasState,
   isGraphDiagramType,
+  isSequenceDiagramType,
   isChartDiagramType,
   isGraphCanvasState,
+  isSequenceCanvasState,
   isGanttCanvasState,
   isPieCanvasState,
   isTimelineCanvasState,
@@ -32,6 +34,7 @@ import type {
   CanvasState,
   DiagramType,
   GraphDiagramType,
+  SequenceDiagramType,
   ChartDiagramType,
 } from '../../src/types.js';
 
@@ -40,14 +43,15 @@ import type {
 // ============================================================
 
 const ALL_DIAGRAM_TYPES: DiagramType[] = [
-  // 图结构类型（7种）
+  // 图结构类型（6种）
   'flowchart',
-  'sequenceDiagram',
   'classDiagram',
   'erDiagram',
   'mindmap',
   'stateDiagram',
   'architecture',
+  // 时序图（1种，独立于 GraphDiagramType）
+  'sequenceDiagram',
   // 数据图表类型（5种）
   'gantt',
   'pie',
@@ -58,12 +62,15 @@ const ALL_DIAGRAM_TYPES: DiagramType[] = [
 
 const GRAPH_DIAGRAM_TYPES: GraphDiagramType[] = [
   'flowchart',
-  'sequenceDiagram',
   'classDiagram',
   'erDiagram',
   'mindmap',
   'stateDiagram',
   'architecture',
+];
+
+const SEQUENCE_DIAGRAM_TYPES: SequenceDiagramType[] = [
+  'sequenceDiagram',
 ];
 
 const CHART_DIAGRAM_TYPES: ChartDiagramType[] = [
@@ -82,7 +89,8 @@ describe('M13 跨模块一致性测试', () => {
   describe('CanvasState 联合类型完整性', () => {
     it('应包含所有 12 种 diagramType', () => {
       expect(ALL_DIAGRAM_TYPES).toHaveLength(12);
-      expect(GRAPH_DIAGRAM_TYPES).toHaveLength(7);
+      expect(GRAPH_DIAGRAM_TYPES).toHaveLength(6);
+      expect(SEQUENCE_DIAGRAM_TYPES).toHaveLength(1);
       expect(CHART_DIAGRAM_TYPES).toHaveLength(5);
     });
 
@@ -93,7 +101,7 @@ describe('M13 跨模块一致性测试', () => {
       expect(intersection).toHaveLength(0);
     });
 
-    it('isGraphDiagramType 应正确识别 7 种图结构类型', () => {
+    it('isGraphDiagramType 应正确识别 6 种图结构类型', () => {
       for (const type of GRAPH_DIAGRAM_TYPES) {
         expect(isGraphDiagramType(type)).toBe(true);
       }
@@ -123,6 +131,13 @@ describe('M13 跨模块一致性测试', () => {
       for (const type of GRAPH_DIAGRAM_TYPES) {
         const canvas = createEmptyCanvasState(type);
         expect(isGraphCanvasState(canvas)).toBe(true);
+        expect(isSequenceCanvasState(canvas)).toBe(false);
+      }
+      // 时序图类型（独立于 GraphCanvasState）
+      for (const type of SEQUENCE_DIAGRAM_TYPES) {
+        const canvas = createEmptyCanvasState(type);
+        expect(isSequenceCanvasState(canvas)).toBe(true);
+        expect(isGraphCanvasState(canvas)).toBe(false);
       }
       // 数据图表类型
       expect(isGanttCanvasState(createEmptyCanvasState('gantt'))).toBe(true);
@@ -204,7 +219,10 @@ describe('M13 跨模块一致性测试', () => {
   describe('migrateCanvasState 完整性', () => {
     it('应支持所有 12 种 diagramType 的迁移', () => {
       for (const type of ALL_DIAGRAM_TYPES) {
-        const raw = { diagramType: type };
+        // sequence 类型迁移要求完整字段（migrateSequenceCanvasState 严格校验）
+        const raw = isSequenceDiagramType(type)
+          ? { diagramType: type, participants: [], messages: [], notes: [], blocks: [], boxes: [], autonumber: false }
+          : { diagramType: type };
         const migrated = migrateCanvasState(raw);
         expect(migrated.diagramType, `migrateCanvasState 应保留 ${type}`).toBe(type);
       }

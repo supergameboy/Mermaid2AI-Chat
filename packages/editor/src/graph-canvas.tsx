@@ -53,7 +53,9 @@ import {
 } from '@mermaid2aichat/serializer';
 import type { CanvasDispatcherProps } from './canvas.js';
 import type { CanvasProps } from './types.js';
-import { createCodeConverter, createCanvasEmitter, type CodeConverter, type CanvasEmitter } from './services/index.js';
+import { idGenerator, createCodeChangeHandler } from './services/index.js';
+import { useCanvasServices } from './hooks/use-canvas-services.js';
+import { useSyncedViewport } from './hooks/use-synced-viewport.js';
 import { getNodeTypes, DirectionContext, ConnectionModeContext, type ConnectionMode } from './nodes/index.js';
 import { getEdgeTypes } from './edges/index.js';
 import { FlowchartEdgeMarkers } from './edges/flowchart/index.js';
@@ -84,11 +86,6 @@ import { useSyncedMermaidCode } from './hooks/use-synced-mermaid-code.js';
 // M0: 触发 architecture icon 自动注册到 IconRegistry
 import './components/architecture-icon-registration.js';
 import './styles.css';
-
-let nodeIdCounter = 0;
-function generateNodeId(): string {
-  return `node_${Date.now()}_${nodeIdCounter++}`;
-}
 
 // React Flow 内部测量变化类型（非用户操作，不应触发 canvas_edit）
 const INTERNAL_CHANGE_TYPES = new Set(['measured', 'dimensions']);
@@ -156,34 +153,15 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   metadataRef.current = metadata;
 
   // ============================================================
-  // Stage 7：CodeConverter + CanvasEmitter 服务实例
+  // Stage 7：CodeConverter + CanvasEmitter 服务实例（通过 useCanvasServices 统一管理）
   // ============================================================
   // CodeConverter：封装 parseMermaid + serializeMermaid，管理 rawCode/previousCanvas 缓存
   // CanvasEmitter：统一画布变更出口，内部调用 canvasToCode 生成 mermaid
   // 实例生命周期与 GraphCanvas 一致（useRef 持有，组件卸载时自动 GC）
-  const codeConverterRef = useRef<CodeConverter | null>(null);
-  if (codeConverterRef.current === null) {
-    codeConverterRef.current = createCodeConverter();
-  }
-  const codeConverter = codeConverterRef.current;
-
-  // onCanvasChange 可能随 App.tsx 重渲染而变化（useCallback 依赖变化时），
-  // 用 ref 持有最新回调，emitter 通过 wrapper 读取 ref.current，避免闭包过期。
-  // 实例只创建一次（稳定 identity），但每次调用都读最新 onCanvasChange。
-  const onCanvasChangeRef = useRef(onCanvasChange);
-  onCanvasChangeRef.current = onCanvasChange;
-
-  const canvasEmitterRef = useRef<CanvasEmitter | null>(null);
-  if (canvasEmitterRef.current === null) {
-    canvasEmitterRef.current = createCanvasEmitter(
-      (payload) => onCanvasChangeRef.current(payload),
-      codeConverter,
-    );
-  }
-  const canvasEmitter = canvasEmitterRef.current;
-
-  /** mermaidCode state — 服务端同步（syncCanvas.rawCode）+ 本地操作（emitCanvasChange 返回值） */
-  const { mermaidCode, setMermaidCode } = useSyncedMermaidCode(syncCanvas, codeConverter);
+  const { codeConverter, canvasEmitter, mermaidCode, setMermaidCode } = useCanvasServices({
+    syncCanvas,
+    onCanvasChange,
+  });
 
   const [localDirection, setLocalDirection] = useState<FlowchartDirection>(syncDirection);
 
@@ -252,9 +230,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     document.addEventListener('mouseup', handleMouseUp);
   }, [leftWidth, rightWidth]);
 
-  const isApplyingRemoteViewport = useRef(false);
-  /** 记录上一次 syncViewport 的值，防止本地 viewport 回传触发的重复 setViewport */
-  const prevSyncViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  // viewport 远端同步防循环（通过 useSyncedViewport 统一管理）
+  const { isApplyingRemoteViewport } = useSyncedViewport({
+    syncViewport,
+    applyRemoteViewport: (vp) => reactFlow.setViewport({ x: vp.x, y: vp.y, zoom: vp.zoom }),
+  });
 
 
 
@@ -277,30 +257,6 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       }));
     setEdges(derivedEdges);
   }, [nodes, diagramType, setEdges]);
-
-  useEffect(() => {
-    if (syncViewport === null) return;
-    // 防止本地 viewport 回传触发的循环：
-    // onMove → onViewportChange → sendViewportEdit → store.setViewportSync
-    // → syncViewport 变化 → setViewport → onMove（循环）
-    // 如果新值与上次应用的值相同，跳过 setViewport
-    const prev = prevSyncViewportRef.current;
-    if (
-      prev !== null &&
-      prev.x === syncViewport.x &&
-      prev.y === syncViewport.y &&
-      prev.zoom === syncViewport.zoom
-    ) {
-      return;
-    }
-    prevSyncViewportRef.current = { x: syncViewport.x, y: syncViewport.y, zoom: syncViewport.zoom };
-    isApplyingRemoteViewport.current = true;
-    reactFlow.setViewport({ x: syncViewport.x, y: syncViewport.y, zoom: syncViewport.zoom });
-    // setTimeout(0) 确保 onMove 回调在同一个事件循环中被守卫拦截
-    setTimeout(() => {
-      isApplyingRemoteViewport.current = false;
-    }, 0);
-  }, [syncViewport, reactFlow]);
 
   /**
    * 构造 GraphCanvasState（同步，无 ref 依赖）
@@ -526,7 +482,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         };
         const newEdge: MermaidEdge = {
           ...connection,
-          id: `edge_${Date.now()}`,
+          id: idGenerator.generate('edge'),
           type: connectionMode === 'nearest' ? 'floating' : 'smoothstep',
           data: { edgeStyle: 'arrow', archEdge },
         };
@@ -553,7 +509,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   /** v4：architecture 添加 group（可选父 group ID 实现嵌套） */
   const handleAddGroup = useCallback((parentId?: string) => {
-    const groupId = `group_${Date.now()}`;
+    const groupId = idGenerator.generate('group');
     const newNode: MermaidNode = {
       id: groupId,
       type: 'arch-group',
@@ -583,7 +539,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   /** v4：architecture 添加 service（可选所属 group ID） */
   const handleAddService = useCallback((groupId?: string) => {
     const newNode: MermaidNode = {
-      id: generateNodeId(),
+      id: idGenerator.generate('node'),
       type: 'arch-service',
       position: { x: Math.random() * 200 + 100, y: Math.random() * 200 + 100 },
       data: {
@@ -601,7 +557,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   /** v4：architecture 添加 junction（可选所属 group ID） */
   const handleAddJunction = useCallback((groupId?: string) => {
     const newNode: MermaidNode = {
-      id: generateNodeId(),
+      id: idGenerator.generate('node'),
       type: 'arch-junction',
       position: { x: Math.random() * 200 + 100, y: Math.random() * 200 + 100 },
       data: {
@@ -625,7 +581,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           return;
         }
         const newNode: MermaidNode = {
-          id: generateNodeId(),
+          id: idGenerator.generate('node'),
           type: 'mindmap-default',
           position: { x: 100, y: 200 },
           data: {
@@ -661,7 +617,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const position = centerNodeAt(shape, DEFAULT_NODE_LABEL, viewportCenter);
 
       const newNode: MermaidNode = {
-        id: generateNodeId(),
+        id: idGenerator.generate('node'),
         type: shape,
         position,
         data: {
@@ -700,7 +656,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const position = centerNodeAt(shape, DEFAULT_NODE_LABEL, flowPosition);
 
       const newNode: MermaidNode = {
-        id: generateNodeId(),
+        id: idGenerator.generate('node'),
         type: shape,
         position,
         data: { label: DEFAULT_NODE_LABEL, shape },
@@ -731,7 +687,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           y: event.clientY,
         });
         const newNode: MermaidNode = {
-          id: generateNodeId(),
+          id: idGenerator.generate('node'),
           type: 'mindmap-default',
           position,
           data: {
@@ -761,7 +717,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       });
       const position = centerNodeAt('rect', DEFAULT_NODE_LABEL, flowPosition);
       const newNode: MermaidNode = {
-        id: generateNodeId(),
+        id: idGenerator.generate('node'),
         type: 'rect',
         position,
         data: { label: DEFAULT_NODE_LABEL, shape: 'rect' },
@@ -797,44 +753,35 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
   }, [applyCanvasChange]);
 
-  const handleCodeChange = useCallback((code: string) => {
-    // Stage 7：使用 CodeConverter.codeToCanvas（封装 parseMermaid + 缓存 rawCode）
-    const result = codeConverter.codeToCanvas(code);
-    if (!result.success) {
-      setCodeError(result.errors.map((e) => e.message).join('; '));
-      return;
-    }
+  const handleCodeChange = useCallback(
+    createCodeChangeHandler({
+      codeConverter,
+      canvasEmitter,
+      setMermaidCode,
+      setCodeError,
+      currentType: syncCanvas.diagramType,
+      onSameTypeUpdate: (newCanvas: CanvasState) => {
+        // 同类型更新：应用解析结果到当前画布
+        if (isGraphCanvasState(newCanvas)) {
+          const { nodes, edges, direction, metadata: newMetadata } = newCanvas;
+          const safeDirection = direction ?? 'TD';
 
-    const newCanvas = result.canvas;
+          // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 emitCanvasChange
+          setLocalDirection(safeDirection);
+          directionRef.current = safeDirection;
+          if (newMetadata) {
+            setMetadata(newMetadata);
+          }
+          setCodeError(null);
 
-    // 图类型变更：通过 emitCanvasChange 通知外部（payload.fullState 携带新 canvas）
-    // 外部（App.tsx）从 payload 获取新 canvas，切换画布类型
-    if (newCanvas.diagramType !== diagramType) {
-      setCodeError(null);
-      // 直接调用 emitCanvasChange 传完整 canvas（非 GraphCanvasState 时 snapshot=undefined）
-      const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
-      setMermaidCode(newMermaid);
-      return;
-    }
-
-    // 同类型更新：应用解析结果到当前画布
-    if (isGraphCanvasState(newCanvas)) {
-      const { nodes, edges, direction, metadata: newMetadata } = newCanvas;
-      const safeDirection = direction ?? 'TD';
-
-      // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 emitCanvasChange
-      setLocalDirection(safeDirection);
-      directionRef.current = safeDirection;
-      if (newMetadata) {
-        setMetadata(newMetadata);
-      }
-      setCodeError(null);
-
-      applyCanvasChange({ nodes, edges, recalculate: { layout: true } });
-    } else {
-      setCodeError('内部错误：类型守卫不匹配');
-    }
-  }, [codeConverter, setLocalDirection, setMetadata, setCodeError, diagramType, canvasEmitter, applyCanvasChange]);
+          applyCanvasChange({ nodes, edges, recalculate: { layout: true } });
+        } else {
+          setCodeError('内部错误：类型守卫不匹配');
+        }
+      },
+    }),
+    [codeConverter, canvasEmitter, setMermaidCode, setCodeError, syncCanvas, setLocalDirection, setMetadata, applyCanvasChange],
+  );
 
   const onSelectionChange = useCallback(({ nodes: selNodes, edges: selEdges }: { nodes: Node[]; edges: Edge[] }) => {
     setSelectedNodeId(selNodes.length === 1 ? selNodes[0].id : null);
@@ -895,7 +842,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     const parentX = parentNode?.position.x ?? 0;
     const parentY = parentNode?.position.y ?? 0;
     const newNode: MermaidNode = {
-      id: generateNodeId(),
+      id: idGenerator.generate('node'),
       type: 'mindmap-default',
       position: { x: parentX + 200, y: parentY + (Math.random() * 100 - 50) },
       data: {
@@ -922,7 +869,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       return;
     }
     const newNode: MermaidNode = {
-      id: generateNodeId(),
+      id: idGenerator.generate('node'),
       type: 'mindmap-default',
       position: {
         x: currentNode.position.x + 50,
@@ -1284,7 +1231,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   /** 创建空 subgraph */
   const handleCreateSubgraph = useCallback(() => {
-    const subgraphId = `subgraph_${Date.now()}`;
+    const subgraphId = idGenerator.generate('subgraph');
     const newNode: MermaidNode = {
       id: subgraphId,
       type: 'subgraph',
@@ -1303,7 +1250,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   /** 创建 subgraph 包含选中节点 */
   const handleCreateSubgraphWithSelected = useCallback(() => {
     if (!contextMenu || contextMenu.nodeIds.length === 0) return;
-    const subgraphId = `subgraph_${Date.now()}`;
+    const subgraphId = idGenerator.generate('subgraph');
     const selectedNodeIds = contextMenu.nodeIds;
 
     // 计算选中节点的边界框，定位 subgraph

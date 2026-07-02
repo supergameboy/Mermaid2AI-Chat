@@ -26,14 +26,14 @@
  *   - central-connection 自环走 isSelfCall 半圆分支（与普通自环一致）
  */
 import { memo } from 'react';
-import type { MermaidEdge, SequenceArrowType } from '@mermaid2aichat/serializer';
+import type { SequenceMessage, SequenceArrowType } from '@mermaid2aichat/serializer';
 import type { ActorLayout, MessageLayoutItem } from './sequence-layout.js';
 import { getArrowMarkerConfig } from './arrow-markers.js';
 import { CentralConnectionRender, deriveCentralConnectionType } from './central-connection-render.js';
 
 interface MessageRowProps {
-  /** 消息边数据（业务数据源，用于 id/label/sequence/activate/deactivate） */
-  message: MermaidEdge;
+  /** 消息数据（业务数据源，用于 id/label/sequence） */
+  message: SequenceMessage;
   /** 消息布局项（来自 layout.messageLayouts[i]，含 bounds/sequence/messageType） */
   layout: MessageLayoutItem;
   /** 起始参与者布局（含 centerX） */
@@ -42,7 +42,7 @@ interface MessageRowProps {
   toActorLayout: ActorLayout;
   /** 是否被选中 */
   selected: boolean;
-  /** 是否显示序号（autonumber，来自 metadata.autonumber） */
+  /** 是否显示序号（autonumber，来自 canvas.autonumber） */
   showSequenceNumber: boolean;
   /** 点击选中回调 */
   onSelect: (id: string) => void;
@@ -72,7 +72,7 @@ function getLineStyle(messageType: SequenceArrowType): {
 /** Grip 手柄配置：undefined 表示不渲染（onReorderStart 未提供时） */
 interface GripHandle {
   messageId: string;
-  messageIndex: number; // = edge.data.sequence（sortedEdges 索引）
+  messageIndex: number; // = message.sequence（sortedMessages 索引）
   onMousedown: (
     messageId: string,
     messageIndex: number,
@@ -159,10 +159,10 @@ export const MessageRow = memo(function MessageRow({
 
   // 处理自调用（source === target）：绘制半圆
   const isSelfCall = sourceX === targetX;
-  const label = message.data.label ?? '';
-  const sequence = typeof message.data.sequence === 'number' ? message.data.sequence : 0;
+  const label = message.label;
+  const sequence = message.sequence;
 
-  // 拖拽排序 grip 配置：仅当 onReorderStart 提供时渲染（messageIndex = sortedEdges 索引 = edge.data.sequence）
+  // 拖拽排序 grip 配置：仅当 onReorderStart 提供时渲染（messageIndex = sortedMessages 索引 = message.sequence）
   const gripHandle: GripHandle | undefined =
     onReorderStart === undefined
       ? undefined

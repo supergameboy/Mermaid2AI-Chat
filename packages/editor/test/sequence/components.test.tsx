@@ -31,8 +31,8 @@ import {
   makeBoxLayout,
   makeActivation,
   makeLoopModel,
-  makeParticipantNode,
-  makeMessageEdge,
+  makeParticipant,
+  makeMessage,
   makeNote,
   makeBlock,
   makeBox,
@@ -45,7 +45,7 @@ import {
 describe('ParticipantRow', () => {
   it('应接收 layout prop 渲染顶部 actor（transform=translate(layout.x, layout.y)）', () => {
     const layout = makeActorLayout({ x: 100, y: 50, width: 150, height: 65 });
-    const participant = makeParticipantNode();
+    const participant = makeParticipant();
 
     const { container } = render(
       <ParticipantRow
@@ -65,7 +65,7 @@ describe('ParticipantRow', () => {
 
   it('mirrorActors=true 时应渲染顶部 + 底部镜像两组（底部在 layout.bottomY 位置）', () => {
     const layout = makeActorLayout({ x: 100, y: 50, bottomY: 400 });
-    const participant = makeParticipantNode();
+    const participant = makeParticipant();
 
     const { container } = render(
       <ParticipantRow
@@ -90,7 +90,7 @@ describe('ParticipantRow', () => {
 
   it('mirrorActors=false 时只渲染顶部一组（不渲染底部镜像）', () => {
     const layout = makeActorLayout({ x: 100, y: 50, bottomY: 400 });
-    const participant = makeParticipantNode();
+    const participant = makeParticipant();
 
     const { container } = render(
       <ParticipantRow
@@ -168,7 +168,7 @@ describe('ActivationBar', () => {
 
 describe('MessageRow', () => {
   it('应接收 layout prop + fromActorLayout + toActorLayout 渲染消息线', () => {
-    const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+    const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
     const layout = makeMessageLayout({
       sequence: 0,
       bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -201,10 +201,11 @@ describe('MessageRow', () => {
     }
   });
 
-  it('messageType 应从 layout 取（不再从 edge.data.messageType 读）', () => {
-    // 故意让 edge.data.messageType 与 layout.messageType 不一致，验证渲染用 layout
-    const message = makeMessageEdge({
-      data: { messageType: 'solid-arrow', sequence: 0 } as never,
+  it('messageType 应从 layout 取（不再从 message.messageType 读）', () => {
+    // 故意让 message.messageType 与 layout.messageType 不一致，验证渲染用 layout
+    const message = makeMessage({
+      messageType: 'solid-arrow',
+      sequence: 0,
     });
     const layout = makeMessageLayout({
       messageType: 'dotted-arrow',
@@ -239,7 +240,7 @@ describe('MessageRow', () => {
 
   describe('central-connection 三种类型渲染圆形节点', () => {
     it('central-connection（forward）应渲染 1 个 circle 在 toX 位置', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -268,7 +269,7 @@ describe('MessageRow', () => {
     });
 
     it('central-connection-reverse（reverse）应渲染 1 个 circle 在 fromX 位置', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -297,7 +298,7 @@ describe('MessageRow', () => {
     });
 
     it('central-connection-dual（dual）应渲染 2 个 circle（fromX + toX）', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -329,7 +330,7 @@ describe('MessageRow', () => {
 
   describe('其他类型不渲染圆形节点', () => {
     it('solid-arrow 不渲染 circle', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -356,7 +357,7 @@ describe('MessageRow', () => {
     });
 
     it('bidirectional-solid 不渲染 circle', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -385,7 +386,7 @@ describe('MessageRow', () => {
 
   describe('central-connection 仍渲染消息线（v11 决策）', () => {
     it('central-connection 应渲染 line 元素', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -418,7 +419,7 @@ describe('MessageRow', () => {
 
   describe('central-connection 不渲染 marker', () => {
     it('central-connection 的 line 元素不应有 marker-start/marker-end 属性', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -450,7 +451,7 @@ describe('MessageRow', () => {
 
   describe('central-connection 自环走 isSelfCall 半圆分支', () => {
     it('central-connection 自环（source === target）应渲染 path 元素（半圆）+ circle 元素', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-1' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-1' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },
@@ -485,10 +486,12 @@ describe('MessageRow', () => {
 
   describe('central-connection 仍渲染标签', () => {
     it('central-connection 应渲染 text 元素', () => {
-      const message = makeMessageEdge({
-        source: 'actor-1',
-        target: 'actor-2',
-        data: { label: 'hello', sequence: 0, messageType: 'central-connection' } as never,
+      const message = makeMessage({
+        from: 'actor-1',
+        to: 'actor-2',
+        label: 'hello',
+        sequence: 0,
+        messageType: 'central-connection',
       });
       const layout = makeMessageLayout({
         sequence: 0,
@@ -520,7 +523,7 @@ describe('MessageRow', () => {
 
   describe('central-connection selected 状态传递', () => {
     it('selected=true 时 circle fill 应为 #1890ff', () => {
-      const message = makeMessageEdge({ source: 'actor-1', target: 'actor-2' });
+      const message = makeMessage({ from: 'actor-1', to: 'actor-2' });
       const layout = makeMessageLayout({
         sequence: 0,
         bounds: { x: 175, y: 150, width: 200, height: 30 },

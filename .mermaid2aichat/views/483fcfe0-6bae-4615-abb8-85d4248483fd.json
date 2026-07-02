@@ -236,8 +236,8 @@
         "id": "L1",
         "type": "subgraph",
         "position": {
-          "x": -44,
-          "y": 2460
+          "x": -10,
+          "y": 2386
         },
         "data": {
           "label": "L1 功能模块级（宏观级-顺序执行）",
@@ -256,11 +256,11 @@
             "IN"
           ]
         },
-        "width": 777,
-        "height": 3442,
+        "width": 743,
+        "height": 3516,
         "measured": {
-          "width": 1193,
-          "height": 3466
+          "width": 743,
+          "height": 3516
         }
       },
       {
@@ -293,9 +293,7 @@
         "measured": {
           "width": 258,
           "height": 2856
-        },
-        "selected": true,
-        "dragging": true
+        }
       },
       {
         "id": "I1",
@@ -511,8 +509,8 @@
         "id": "ModuleB",
         "type": "subgraph",
         "position": {
-          "x": 347,
-          "y": 366
+          "x": 313,
+          "y": 440
         },
         "data": {
           "label": "模块B完整流程",
@@ -753,8 +751,8 @@
         "id": "I3",
         "type": "default",
         "position": {
-          "x": 640,
-          "y": 618
+          "x": 606,
+          "y": 692
         },
         "data": {
           "label": "模块C设计",
@@ -774,8 +772,8 @@
         "id": "IN",
         "type": "default",
         "position": {
-          "x": 640,
-          "y": 828
+          "x": 606,
+          "y": 902
         },
         "data": {
           "label": "模块N设计",
@@ -1332,46 +1330,6 @@
           "labelType": "text"
         },
         "parentId": "FinalValidate",
-        "width": 92,
-        "height": 72,
-        "measured": {
-          "width": 92,
-          "height": 72
-        }
-      },
-      {
-        "id": "node_1783011232359_0",
-        "type": "default",
-        "position": {
-          "x": 311,
-          "y": 130
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "rect",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 92,
-        "height": 72,
-        "measured": {
-          "width": 92,
-          "height": 72
-        }
-      },
-      {
-        "id": "node_1783011234851_1",
-        "type": "default",
-        "position": {
-          "x": 463,
-          "y": 130
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "rect",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
         "width": 92,
         "height": 72,
         "measured": {
@@ -1963,8 +1921,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 454,
-    "y": -802.75,
+    "x": 148.00000000000023,
+    "y": -2090.5,
     "zoom": 0.5
   }
 }

@@ -13,14 +13,20 @@
 import type { IOperationHandler, OperationResult, OperationContext } from '../types.js';
 import type { CreateViewOperation } from '../types.js';
 import type { CanvasState, DiagramType, ParseError } from '@mermaid2aichat/serializer';
-import { parseMermaid, detectDiagramType, isGraphCanvasState } from '@mermaid2aichat/serializer';
+import { parseMermaid, detectDiagramType, isGraphCanvasState, isSequenceCanvasState } from '@mermaid2aichat/serializer';
 
 /** CreateView Handler 返回数据（解析失败时仅含 parseErrors） */
 export interface CreateViewResult {
   viewId?: string;
   diagramType?: DiagramType;
+  /** 图结构类型：节点数 */
   nodeCount?: number;
+  /** 图结构类型：边数 */
   edgeCount?: number;
+  /** 时序图：参与者数 */
+  participantCount?: number;
+  /** 时序图：消息数 */
+  messageCount?: number;
   /** 解析警告（非致命错误） */
   parseErrors: ParseError[];
 }
@@ -48,9 +54,12 @@ export class CreateViewHandler implements IOperationHandler<CreateViewOperation>
       parseErrors = parseResult.errors;
 
       // 解析失败且无有效数据 → 返回错误
+      // 图结构类型检查 nodes.length，时序图检查 participants.length
       const graphCanvas = isGraphCanvasState(canvas) ? canvas : null;
-      const nodeCount = graphCanvas?.nodes.length ?? 0;
-      if (!parseResult.success && nodeCount === 0 && canvas.diagramType === detectedType) {
+      const sequenceCanvas = isSequenceCanvasState(canvas) ? canvas : null;
+      const hasValidData = (graphCanvas?.nodes.length ?? 0) > 0
+        || (sequenceCanvas?.participants.length ?? 0) > 0;
+      if (!parseResult.success && !hasValidData && canvas.diagramType === detectedType) {
         return { success: false, error: 'Mermaid代码解析失败', data: { parseErrors } };
       }
     } else {
@@ -97,8 +106,9 @@ export class CreateViewHandler implements IOperationHandler<CreateViewOperation>
     // 5. 广播视图列表 + 活动视图完整内容
     broadcastEmitter.broadcastViewsStateUpdate(workspaceRoot);
 
-    // 统计节点/边数（图结构类型才有）
+    // 统计节点/边数（图结构类型）或参与者/消息数（时序图）
     const graphCanvas = isGraphCanvasState(canvas) ? canvas : null;
+    const sequenceCanvas = isSequenceCanvasState(canvas) ? canvas : null;
     return {
       success: true,
       data: {
@@ -106,6 +116,8 @@ export class CreateViewHandler implements IOperationHandler<CreateViewOperation>
         diagramType: canvas.diagramType,
         nodeCount: graphCanvas?.nodes.length ?? 0,
         edgeCount: graphCanvas?.edges.length ?? 0,
+        participantCount: sequenceCanvas?.participants.length ?? 0,
+        messageCount: sequenceCanvas?.messages.length ?? 0,
         parseErrors,
       },
     };

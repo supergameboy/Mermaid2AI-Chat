@@ -357,34 +357,26 @@ export interface EdgeMarker {
 
 /**
  * 12 种 Mermaid 图表类型
- * - 图结构类型（7种）：使用 GraphCanvasState，由 React Flow 渲染
+ * - 图结构类型（6种）：使用 GraphCanvasState，由 React Flow 渲染
+ * - 时序图（1种）：使用 SequenceCanvasState，由专用 SVG 渲染器渲染
  * - 数据图表类型（5种）：使用专用 CanvasState，由专用渲染器渲染
  */
 export type DiagramType =
-  // 图结构类型（7种）— 使用 GraphCanvasState
-  | 'flowchart'
-  | 'sequenceDiagram'
-  | 'classDiagram'
-  | 'erDiagram'
-  | 'mindmap'
-  | 'stateDiagram'
-  | 'architecture'
-  // 数据图表类型（5种）— 使用专用 CanvasState
-  | 'gantt'
-  | 'pie'
-  | 'timeline'
-  | 'quadrantChart'
-  | 'xychart';
+  | GraphDiagramType
+  | SequenceDiagramType
+  | ChartDiagramType;
 
-/** 图结构类型集合（7种）— 共用 GraphCanvasState */
+/** 图结构类型集合（6种）— 共用 GraphCanvasState，由 GraphCanvas（React Flow）渲染 */
 export type GraphDiagramType =
   | 'flowchart'
-  | 'sequenceDiagram'
   | 'classDiagram'
   | 'erDiagram'
   | 'mindmap'
   | 'stateDiagram'
   | 'architecture';
+
+/** 时序图类型（独立于 GraphDiagramType）— 使用 SequenceCanvasState */
+export type SequenceDiagramType = 'sequenceDiagram';
 
 /** 数据图表类型集合（5种）— 各有专用 CanvasState */
 export type ChartDiagramType =
@@ -419,13 +411,6 @@ export interface NodeAttribute {
   comment?: string;
 }
 
-/** sequenceDiagram 参与者信息 */
-export interface SequenceParticipantInfo {
-  id: string;
-  label: string;
-  participantType: 'participant' | 'actor';
-}
-
 /** sequenceDiagram 块信息（alt/opt/loop 等） */
 export interface SequenceBlockInfo {
   type: SequenceBlockType;
@@ -440,6 +425,116 @@ export interface SequenceNoteInfo {
   position: 'left' | 'right' | 'over';
   label: string;
   messageIndex: number;
+}
+
+// ============================================================
+// 12.1 Sequence 独立数据模型（独立于 GraphCanvasState，单一数据源）
+// ============================================================
+
+/**
+ * 时序图参与者关键字类型（对应 mermaid 语法）
+ * 来源：对齐官方 mermaid sequenceDb actor.type（8 种字符串字面量）
+ *
+ * 注意：与 jison 解析器内部的 PARTICIPANT_TYPE 数值枚举不同。
+ * SequenceActorType 是 CanvasState 层类型，PARTICIPANT_TYPE 是 jison 层类型，
+ * 两者通过 normalizeActorType(actor.type: number): SequenceActorType 转换。
+ */
+export type SequenceActorType =
+  | 'participant'
+  | 'actor'
+  | 'boundary'
+  | 'collections'
+  | 'control'
+  | 'database'
+  | 'entity'
+  | 'queue';
+
+/**
+ * 时序图参与者（替代原 MermaidNode + metadata.participants 双数据源）
+ *
+ * 单一数据源：participants 数组是权威来源，不再重复存储到 metadata
+ */
+export interface SequenceParticipant {
+  /** 参与者 id（jison 解析的字符串，如 'Alice'） */
+  id: string;
+  /** 显示标签（actor.description || actor.name） */
+  label: string;
+  /** 参与者关键字类型（决定渲染形状） */
+  actorType: SequenceActorType;
+  /** 是否显式声明（participant/actor 语句）vs 消息派生
+   *  undefined 视为显式（UI 创建的参与者默认显式） */
+  explicitlyDeclared?: boolean;
+  /** 所属 box id（可选，通过 boxes 反查） */
+  boxId?: string;
+  /** 是否自动换行 */
+  wrap?: boolean;
+  /** 链接映射（值来自 JSON.parse，类型不确定） */
+  links?: Record<string, unknown>;
+  /** 属性映射（值来自 JSON.parse，类型不确定） */
+  properties?: Record<string, unknown>;
+}
+
+/**
+ * 时序图消息（替代原 MermaidEdge + edge.data 双重编码）
+ *
+ * 单一数据源：messages 数组是权威来源
+ * 删除原 MermaidEdge.edgeStyle（从 messageType 派生，不存储）
+ */
+export interface SequenceMessage {
+  /** 消息 id（`seq-msg-${sequence}`） */
+  id: string;
+  /** 发送方参与者 id */
+  from: string;
+  /** 接收方参与者 id */
+  to: string;
+  /** 消息文本 */
+  label: string;
+  /** 箭头类型（26 种，对应 mermaid 语法） */
+  messageType: SequenceArrowType;
+  /** 时间序号（按顺序，Note/Block 不递增） */
+  sequence: number;
+  /** 激活（+ 后缀） */
+  activate?: boolean;
+  /** 停用（- 后缀） */
+  deactivate?: boolean;
+  /** create 语句 */
+  create?: boolean;
+  /** destroy 语句 */
+  destroy?: boolean;
+}
+
+/**
+ * 时序图画布状态（独立于 GraphCanvasState）
+ *
+ * 设计依据：
+ *   - 时序图使用时间轴布局（参与者水平 + 消息垂直），与 React Flow 的自由布局不匹配
+ *   - SequenceCanvas 是专用 SVG 渲染器，不经过 GraphCanvas/React Flow
+ *   - 字段与时序图业务模型一一对应，不借用 nodes/edges
+ *
+ * 单一数据源：
+ *   - participants/messages/notes/blocks/boxes 各自独立数组，无重复存储
+ *   - 不再有 metadata.participants 与 nodes 的有损重复
+ */
+export interface SequenceCanvasState {
+  diagramType: 'sequenceDiagram';
+  /** 参与者列表（权威数据源） */
+  participants: SequenceParticipant[];
+  /** 消息列表（权威数据源，按 sequence 排序） */
+  messages: SequenceMessage[];
+  /** 注释列表 */
+  notes: SequenceNoteInfo[];
+  /** 块结构列表（alt/opt/loop 等） */
+  blocks: SequenceBlockInfo[];
+  /** Box 分组列表 */
+  boxes: SequenceBoxInfo[];
+  /** 是否启用自动编号 */
+  autonumber: boolean;
+  /** Accessibility 标题 */
+  accTitle?: string;
+  /** Accessibility 描述 */
+  accDescription?: string;
+  /** 原始 Mermaid 代码（用于增量序列化保持格式） */
+  rawCode?: string;
 }
 
 /** classDiagram 命名空间信息 */
@@ -609,8 +704,6 @@ export type MermaidNodeData = {
   stateType?: StateNodeType;
   /** stateDiagram: 状态描述（带描述状态） */
   stateDescription?: string;
-  /** sequenceDiagram: 参与者类型 */
-  participantType?: 'participant' | 'actor';
   /** mindmap: 节点形状 */
   mindmapType?: MindmapNodeType;
   /** mindmap: 节点图标 */
@@ -687,21 +780,6 @@ export type MermaidNodeData = {
   // === erDiagram 扩展字段 ===
   /** erDiagram: 实体颜色索引（用于 ER 渲染器分配颜色） */
   colorIndex?: number;
-  // === sequenceDiagram 扩展字段（对齐 parser/sequence/sequence-parser.ts）===
-  /** sequenceDiagram: 参与者类型原始值（actor/participant 的底层枚举） */
-  sequenceActorType?: string;
-  /** sequenceDiagram: 参与者是否自动换行 */
-  sequenceActorWrap?: boolean;
-  /** sequenceDiagram: 参与者所属 box 名称 */
-  sequenceBoxName?: string;
-  /** sequenceDiagram: 参与者链接映射（值来自 JSON.parse，类型不确定） */
-  sequenceLinks?: Record<string, unknown>;
-  /** sequenceDiagram: 参与者属性映射（值来自 JSON.parse，类型不确定） */
-  sequenceProperties?: Record<string, unknown>;
-  /** sequenceDiagram: 是否为显式声明（participant/actor 语句）vs 消息派生
-   *  undefined 表示 UI 创建或旧数据，序列化时默认视为显式（输出 participant 声明）
-   *  mapCanvasStateToAst 读取时 `?? true` 兜底（UI 创建的 node 视为显式） */
-  sequenceExplicitlyDeclared?: boolean;
 };
 
 // ============================================================
@@ -737,30 +815,6 @@ export type MermaidEdgeData = {
   erIdentification?: ERIdentification;
   /** erDiagram: 角色标签 */
   erRole?: string;
-  /** sequenceDiagram: 消息箭头类型 */
-  messageType?: SequenceArrowType;
-  /** sequenceDiagram: 消息顺序（时间轴位置） */
-  sequence?: number;
-  /** sequenceDiagram: 是否激活参与者 */
-  activate?: boolean;
-  /** sequenceDiagram: 是否停用参与者（对应 `-` 后缀） */
-  deactivate?: boolean;
-  /**
-   * sequenceDiagram: 是否创建目标参与者（对应 `create` 语句）
-   *
-   * B2 前置 B4.1（P1-1 修复）：字段扩展从 B4.1 前置到 B2，保证 mapCanvasStateToAst
-   * 一次性完整实现 createdActors 派生逻辑。数据源迁移：从 metadata.createdActors
-   * 迁移到 edge.data.create，单一数据源在 edge。
-   */
-  create?: boolean;
-  /**
-   * sequenceDiagram: 是否销毁参与者（对应 `destroy` 语句）
-   *
-   * B2 前置 B4.1（P1-1 修复）：字段扩展从 B4.1 前置到 B2，保证 mapCanvasStateToAst
-   * 一次性完整实现 destroyedActors 派生逻辑。数据源迁移：从 metadata.destroyedActors
-   * 迁移到 edge.data.destroy，单一数据源在 edge。
-   */
-  destroy?: boolean;
   /** stateDiagram: 转换标签 */
   transitionLabel?: string;
   /** architecture: 边方向信息 */
@@ -879,14 +933,6 @@ export interface Viewport {
  * v4 决策6：删除 `[key: string]: unknown` 索引签名，所有扩展字段显式类型化。
  */
 export interface GraphMetadata {
-  /** sequenceDiagram 专用: 参与者信息 */
-  participants?: SequenceParticipantInfo[];
-  /** sequenceDiagram 专用: 块信息（alt/opt/loop 等） */
-  blocks?: SequenceBlockInfo[];
-  /** sequenceDiagram 专用: 注释信息 */
-  notes?: SequenceNoteInfo[];
-  /** sequenceDiagram 专用: autonumber 状态 */
-  autonumber?: boolean;
   /** classDiagram 专用: 命名空间信息 */
   namespaces?: ClassNamespaceInfo[];
   /** classDiagram 专用: classDef 定义 */
@@ -937,13 +983,6 @@ export interface GraphMetadata {
   classNotes?: ClassNoteInfo[];
   /** classDiagram: 样式类定义（classDef 定义的样式类） */
   classStyleClasses?: StyleClass[];
-  // === sequenceDiagram 扩展字段 ===
-  /** sequenceDiagram: Box 分组信息（box 语句定义的参与者分组） */
-  sequenceBoxes?: SequenceBoxInfo[];
-  // 修复5（P3-1，v7 循环验证修复）：createdActors/destroyedActors 字段已删除
-  //   B2 数据源迁移将 createdActors/destroyedActors 从 GraphMetadata 迁移到 edge.data.create/destroy
-  //   单一数据源在 MermaidEdgeData.create/destroy（types.ts MermaidEdgeData 定义）
-  //   序列化器（sequence-serializer.ts）从 canvas.edges 派生 Map，不再读取 GraphMetadata
 }
 
 // ============================================================
@@ -951,7 +990,7 @@ export interface GraphMetadata {
 // ============================================================
 
 /**
- * 图结构类型共用状态（7种图结构类型使用）
+ * 图结构类型共用状态（6种图结构类型使用）
  * nodes/edges 为权威数据源，其他字段为派生或元数据
  */
 export interface GraphCanvasState {
@@ -969,9 +1008,6 @@ export interface GraphCanvasState {
    * - true：节点位置尚未由布局算法计算（如刚从 Mermaid 代码解析而来），
    *   GraphCanvas 应在同步后执行 structural 布局。
    * - false/undefined：位置已确定，禁止覆盖。
-   *
-   * 注意：sequenceDiagram 虽为 GraphDiagramType，但由 SequenceCanvas 专用渲染器处理，
-   * 不消费此标志；设置后无实际副作用。
    */
   needsLayout?: boolean;
 }
@@ -1168,6 +1204,7 @@ export interface XYSeries {
  */
 export type CanvasState =
   | GraphCanvasState
+  | SequenceCanvasState
   | GanttCanvasState
   | PieCanvasState
   | TimelineCanvasState
@@ -1198,7 +1235,6 @@ export interface GraphCanvasUpdate {
 
 const GRAPH_DIAGRAM_TYPES: ReadonlySet<GraphDiagramType> = new Set([
   'flowchart',
-  'sequenceDiagram',
   'classDiagram',
   'erDiagram',
   'mindmap',
@@ -1224,9 +1260,19 @@ export function isChartDiagramType(type: DiagramType): type is ChartDiagramType 
   return CHART_DIAGRAM_TYPES.has(type as ChartDiagramType);
 }
 
+/** 判断图表类型是否为时序图 */
+export function isSequenceDiagramType(type: DiagramType): type is SequenceDiagramType {
+  return type === 'sequenceDiagram';
+}
+
 /** 判断画布状态是否为图结构类型 */
 export function isGraphCanvasState(state: CanvasState): state is GraphCanvasState {
   return isGraphDiagramType(state.diagramType);
+}
+
+/** 判断画布状态是否为时序图 */
+export function isSequenceCanvasState(state: CanvasState): state is SequenceCanvasState {
+  return state.diagramType === 'sequenceDiagram';
 }
 
 /** 判断画布状态是否为 Gantt 甘特图 */
@@ -1282,6 +1328,11 @@ export function migrateCanvasState(state: unknown): CanvasState {
   // 类型断言: 经过 string 检查后，断言为 DiagramType
   const typedDiagramType = diagramType as DiagramType;
 
+  // 时序图独立迁移分支（SequenceCanvasState，独立于 GraphCanvasState）
+  if (isSequenceDiagramType(typedDiagramType)) {
+    return withRawCode(migrateSequenceCanvasState(raw), rawCode);
+  }
+
   if (isGraphDiagramType(typedDiagramType)) {
     return withRawCode(migrateGraphCanvasState(raw, typedDiagramType), rawCode);
   }
@@ -1302,6 +1353,53 @@ export function migrateCanvasState(state: unknown): CanvasState {
   }
 }
 
+/**
+ * 迁移 sequence 画布状态
+ *
+ * 设计决策（开发阶段原则）：
+ *   - 项目当前为开发阶段，不需要向后兼容，不做数据迁移（institution.md 第10条）
+ *   - 仅做结构校验：raw 必须包含 participants/messages/notes/blocks/boxes/autonumber 字段
+ *   - 字段缺失或类型不匹配 → 抛错（程序错误不可包容，code-standards.md 第5条）
+ *   - 禁止 fallback：不尝试从旧 GraphCanvasState 结构（nodes/edges/metadata）转换
+ *     （institution.md 第7条：fallback 是掩盖主逻辑缺陷的低级做法）
+ *
+ * 测试数据修复：
+ *   - 测试 helper 必须改为构造新类型（阶段 6 处理）
+ *   - 不通过 migrateSequenceCanvasState 容错来兼容旧 helper
+ */
+function migrateSequenceCanvasState(raw: Record<string, unknown>): SequenceCanvasState {
+  if (!Array.isArray(raw.participants)) {
+    throw new Error(`migrateSequenceCanvasState: participants 必须是数组，实际: ${typeof raw.participants}`);
+  }
+  if (!Array.isArray(raw.messages)) {
+    throw new Error(`migrateSequenceCanvasState: messages 必须是数组，实际: ${typeof raw.messages}`);
+  }
+  if (!Array.isArray(raw.notes)) {
+    throw new Error(`migrateSequenceCanvasState: notes 必须是数组，实际: ${typeof raw.notes}`);
+  }
+  if (!Array.isArray(raw.blocks)) {
+    throw new Error(`migrateSequenceCanvasState: blocks 必须是数组，实际: ${typeof raw.blocks}`);
+  }
+  if (!Array.isArray(raw.boxes)) {
+    throw new Error(`migrateSequenceCanvasState: boxes 必须是数组，实际: ${typeof raw.boxes}`);
+  }
+  if (typeof raw.autonumber !== 'boolean') {
+    throw new Error(`migrateSequenceCanvasState: autonumber 必须是 boolean，实际: ${typeof raw.autonumber}`);
+  }
+
+  return {
+    diagramType: 'sequenceDiagram',
+    participants: raw.participants as SequenceParticipant[],
+    messages: raw.messages as SequenceMessage[],
+    notes: raw.notes as SequenceNoteInfo[],
+    blocks: raw.blocks as SequenceBlockInfo[],
+    boxes: raw.boxes as SequenceBoxInfo[],
+    autonumber: raw.autonumber,
+    ...(typeof raw.accTitle === 'string' ? { accTitle: raw.accTitle } : {}),
+    ...(typeof raw.accDescription === 'string' ? { accDescription: raw.accDescription } : {}),
+  };
+}
+
 /** 在迁移后的画布上保留原始 Mermaid 代码 */
 function withRawCode<T extends CanvasState>(canvas: T, rawCode: string | undefined): T {
   if (rawCode === undefined) return canvas;
@@ -1313,6 +1411,18 @@ function withRawCode<T extends CanvasState>(canvas: T, rawCode: string | undefin
  * 用于图表类型切换时初始化新类型的空白画布
  */
 export function createEmptyCanvasState(diagramType: DiagramType): CanvasState {
+  if (isSequenceDiagramType(diagramType)) {
+    return {
+      diagramType: 'sequenceDiagram',
+      participants: [],
+      messages: [],
+      notes: [],
+      blocks: [],
+      boxes: [],
+      autonumber: false,
+    };
+  }
+
   if (isGraphDiagramType(diagramType)) {
     return {
       diagramType,

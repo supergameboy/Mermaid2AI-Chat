@@ -6,7 +6,7 @@
 import { memo } from 'react';
 import type {
   SequenceNoteInfo,
-  SequenceParticipantInfo,
+  SequenceParticipant,
 } from '@mermaid2aichat/serializer';
 
 export interface NoteEditorProps {
@@ -15,7 +15,7 @@ export interface NoteEditorProps {
   /** 注释在 notes 数组中的索引 */
   noteIndex: number;
   /** 可用的参与者列表 */
-  participants: SequenceParticipantInfo[];
+  participants: SequenceParticipant[];
   /** 更新回调 */
   onUpdate: (data: Partial<SequenceNoteInfo>) => void;
 }

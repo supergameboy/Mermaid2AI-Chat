@@ -2,13 +2,14 @@
  * CodeEditor — Mermaid 代码编辑器（可编辑，实时同步画布）
  *
  * 职责：显示当前画布序列化后的 Mermaid 代码，支持用户编辑并提交（失焦或 Ctrl+Enter）
- * M0 增强：
  *   - 空代码处理：清空代码不报错，显示提示
- *   - 图类型识别提示：当代码检测到的类型与当前类型不一致时显示提示
  *   - diagramType 显示：在标题栏显示当前图表类型
+ *
+ * 设计说明：Mermaid 代码编辑导致的图类型切换由 createCodeChangeHandler 统一处理（直切 + 保留代码），
+ *           CodeEditor 不显示类型切换提示——类型不一致是用户编辑代码的自然现象，无需额外提示。
  */
-import { useState, useEffect, useRef, useMemo, memo } from 'react';
-import { detectDiagramType, type DiagramType } from '@mermaid2aichat/serializer';
+import { useState, useEffect, useRef, memo } from 'react';
+import { type DiagramType } from '@mermaid2aichat/serializer';
 
 interface CodeEditorProps {
   /** Mermaid 代码（由 Canvas 序列化后传入） */
@@ -17,7 +18,7 @@ interface CodeEditorProps {
   onCodeChange?: (code: string) => void;
   /** 解析错误信息（null 表示无错误） */
   error?: string | null;
-  /** M0 新增：当前图表类型（用于显示提示） */
+  /** 当前图表类型（用于标题栏 badge 显示） */
   diagramType?: DiagramType;
 }
 
@@ -50,11 +51,6 @@ export const CodeEditor = memo(function CodeEditor({ code, onCodeChange, error, 
     }
   }, [code, isFocused]);
 
-  // M0: 基于 localCode 检测图类型（用户编辑时实时检测，避免基于 mermaidCode 永远匹配当前类型）
-  const detectedType = useMemo<DiagramType | null>(() => {
-    return detectDiagramType(localCode);
-  }, [localCode]);
-
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     userEditedRef.current = true;
     setLocalCode(e.target.value);
@@ -80,12 +76,6 @@ export const CodeEditor = memo(function CodeEditor({ code, onCodeChange, error, 
     }
   };
 
-  // 类型变更提示（当前类型与检测到的类型不一致时）
-  const hasTypeMismatch = detectedType && diagramType && detectedType !== diagramType;
-  const typeHint = hasTypeMismatch
-    ? `检测到 ${DIAGRAM_TYPE_LABELS[detectedType]}（当前 ${DIAGRAM_TYPE_LABELS[diagramType]}），提交后将切换`
-    : null;
-
   return (
     <div className="code-editor">
       <div className="code-editor-title">
@@ -105,7 +95,6 @@ export const CodeEditor = memo(function CodeEditor({ code, onCodeChange, error, 
         spellCheck={false}
         placeholder="输入 Mermaid 代码（清空将清空画布）"
       />
-      {typeHint && <div className="code-editor-hint">{typeHint}</div>}
       {error && <div className="code-editor-error">{error}</div>}
     </div>
   );

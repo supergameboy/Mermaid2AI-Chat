@@ -51,9 +51,9 @@ describe('Sequence metadata 解析行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
-      expect(node).toBeDefined();
-      expect(node?.data.sequenceActorType).toBe('queue');
+      const participant = result.canvas.participants[0];
+      expect(participant).toBeDefined();
+      expect(participant?.actorType).toBe('queue');
     });
 
     it('应解析 alias 字段（alias 透传到 description）', () => {
@@ -63,10 +63,10 @@ describe('Sequence metadata 解析行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
-      expect(node).toBeDefined();
+      const participant = result.canvas.participants[0];
+      expect(participant).toBeDefined();
       // alias 字段透传到 actor.description（当 description 未显式设置时）
-      expect(node?.data.label).toBe('My Queue');
+      expect(participant?.label).toBe('My Queue');
     });
 
     it('应同时解析 type 和 alias（多行 yaml）', () => {
@@ -78,10 +78,10 @@ alias: 'My Queue'}`;
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
-      expect(node).toBeDefined();
-      expect(node?.data.sequenceActorType).toBe('queue');
-      expect(node?.data.label).toBe('My Queue');
+      const participant = result.canvas.participants[0];
+      expect(participant).toBeDefined();
+      expect(participant?.actorType).toBe('queue');
+      expect(participant?.label).toBe('My Queue');
     });
 
     it('应支持 yaml 数组语法（多行 type + tags 数组）', () => {
@@ -94,9 +94,9 @@ tags: [a, b, c]}`;
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
-      expect(node).toBeDefined();
-      expect(node?.data.sequenceActorType).toBe('queue');
+      const participant = result.canvas.participants[0];
+      expect(participant).toBeDefined();
+      expect(participant?.actorType).toBe('queue');
     });
   });
 
@@ -108,10 +108,10 @@ tags: [a, b, c]}`;
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
-      expect(node).toBeDefined();
+      const participant = result.canvas.participants[0];
+      expect(participant).toBeDefined();
       // 验证点 (1) 无 metadata 不报错 (2) type 默认值 'participant'
-      expect(node?.data.sequenceActorType).toBe('participant');
+      expect(participant?.actorType).toBe('participant');
     });
   });
 
@@ -130,11 +130,11 @@ tags: [a, b, c]}`;
 
       // 验证点 (1) 不抛异常中断解析
       expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
-      expect(node).toBeDefined();
+      const participant = result.canvas.participants[0];
+      expect(participant).toBeDefined();
       // 验证点 (2) 使用默认值 type='participant'
       // yaml.load 抛异常被捕获，doc={}（空对象），doc.type=undefined，effectiveType=undefined ?? 'participant' = 'participant'
-      expect(node?.data.sequenceActorType).toBe('participant');
+      expect(participant?.actorType).toBe('participant');
       // 验证点 (3) 行为对齐官方 sequenceDb.addActor（try-catch 返回默认值）
     });
   });

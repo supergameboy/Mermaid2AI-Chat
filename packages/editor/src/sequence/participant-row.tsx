@@ -9,12 +9,12 @@
  *   - 删除原 PARTICIPANT_TOP_Y/PARTICIPANT_HEIGHT/PARTICIPANT_WIDTH 常量依赖（已被 layout 取代）
  */
 import { memo } from 'react';
-import type { MermaidNode } from '@mermaid2aichat/serializer';
+import type { SequenceParticipant, SequenceActorType } from '@mermaid2aichat/serializer';
 import type { ActorLayout } from './sequence-layout.js';
 
 interface ParticipantRowProps {
-  /** 参与者节点数据（业务数据源，用于 label/participantType） */
-  participant: MermaidNode;
+  /** 参与者数据（业务数据源，用于 label/actorType） */
+  participant: SequenceParticipant;
   /** 参与者布局（来自 layout.actors.get(id)，含 x/y/width/height/centerX/centerY/bottomY） */
   layout: ActorLayout;
   /** 是否渲染底部镜像 actor（来自 SEQUENCE_LAYOUT_CONFIG.mirrorActors） */
@@ -29,10 +29,16 @@ interface ParticipantRowProps {
   onConnectionStart?: (participantId: string, clientX: number, clientY: number) => void;
 }
 
-/** 参与者类型 → 图标映射 */
-const PARTICIPANT_ICONS: Record<string, string> = {
+/** 参与者类型 → 图标映射（覆盖 8 种 SequenceActorType） */
+const PARTICIPANT_ICONS: Record<SequenceActorType, string> = {
   actor: '👤',
   participant: '📦',
+  boundary: '🎯',
+  collections: '📚',
+  control: '🎮',
+  database: '🗄️',
+  entity: '🔷',
+  queue: '📥',
 };
 
 /** 连接点配置：undefined 表示不渲染连接点（底部 mirror） */
@@ -117,8 +123,8 @@ export const ParticipantRow = memo(function ParticipantRow({
   onEdit,
   onConnectionStart,
 }: ParticipantRowProps) {
-  const icon = PARTICIPANT_ICONS[participant.data.participantType ?? 'participant'] ?? '📦';
-  const label = participant.data.label;
+  const icon = PARTICIPANT_ICONS[participant.actorType] ?? '📦';
+  const label = participant.label;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();

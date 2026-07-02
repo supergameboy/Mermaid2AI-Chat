@@ -1,7 +1,7 @@
 /**
  * sequence 序列化器 — 参与者序列化
  *
- * 单一职责：将 MermaidNode[]（参与者）序列化为 Mermaid participant/actor 代码
+ * 单一职责：将 SequenceParticipant[] 序列化为 Mermaid participant/actor 代码
  *
  * 输出格式:
  *   - "participant A as Alice\n"
@@ -10,10 +10,10 @@
  *   - "box rgba(255,0,0,0.2) BoxName\n  participant A\n  participant B\nend\n"
  */
 
-import type { MermaidNode, GraphMetadata, SequenceBoxInfo } from '../../types.js';
+import type { SequenceParticipant, SequenceBoxInfo, SequenceActorType } from '../../types.js';
 
-/** 参与者类型 → 关键字 */
-const PARTICIPANT_KEYWORD: Record<string, string> = {
+/** 参与者类型 → 关键字（SequenceActorType 字面量与关键字一致） */
+const PARTICIPANT_KEYWORD: Record<SequenceActorType, string> = {
   'actor': 'actor',
   'participant': 'participant',
   'boundary': 'boundary',
@@ -27,12 +27,12 @@ const PARTICIPANT_KEYWORD: Record<string, string> = {
 /**
  * 序列化参与者
  *
- * @param nodes - 参与者节点列表
+ * @param participants - 参与者列表（单一数据源）
  * @param boxes - Box 分组列表
  * @returns 序列化后的代码行数组
  */
 export function serializeParticipants(
-  nodes: MermaidNode[],
+  participants: SequenceParticipant[],
   boxes: SequenceBoxInfo[],
 ): string[] {
   const lines: string[] = [];
@@ -52,9 +52,9 @@ export function serializeParticipants(
     lines.push(`box${colorPart}${namePart}`);
 
     for (const actorKey of box.actorKeys) {
-      const node = nodes.find((n) => n.id === actorKey);
-      if (node) {
-        lines.push(`  ${serializeSingleParticipant(node)}`);
+      const participant = participants.find((p) => p.id === actorKey);
+      if (participant) {
+        lines.push(`  ${serializeSingleParticipant(participant)}`);
       }
     }
 
@@ -63,17 +63,17 @@ export function serializeParticipants(
   }
 
   // 输出无 box 的参与者
-  for (const node of nodes) {
-    if (!boxedActorKeys.has(node.id)) {
+  for (const participant of participants) {
+    if (!boxedActorKeys.has(participant.id)) {
       // 跳过消息派生的参与者（非显式声明）
-      // sequenceExplicitlyDeclared === false 表示从消息引用派生，不应输出 participant 声明
+      // explicitlyDeclared === false 表示从消息引用派生，不应输出 participant 声明
       // undefined（UI 创建或旧数据）默认视为显式，正常输出
-      if (node.data.sequenceExplicitlyDeclared === false) continue;
-      lines.push(serializeSingleParticipant(node));
+      if (participant.explicitlyDeclared === false) continue;
+      lines.push(serializeSingleParticipant(participant));
     }
   }
 
-  if (nodes.length > 0) {
+  if (participants.length > 0) {
     lines.push('');
   }
 
@@ -81,14 +81,13 @@ export function serializeParticipants(
 }
 
 /** 序列化单个参与者 */
-function serializeSingleParticipant(node: MermaidNode): string {
-  const actorType = node.data.sequenceActorType ?? 'participant';
-  const keyword = PARTICIPANT_KEYWORD[actorType] ?? 'participant';
-  const label = node.data.label;
-  const hasAlias = label && label !== node.id;
+function serializeSingleParticipant(participant: SequenceParticipant): string {
+  const keyword = PARTICIPANT_KEYWORD[participant.actorType];
+  const label = participant.label;
+  const hasAlias = label && label !== participant.id;
 
   if (hasAlias) {
-    return `${keyword} ${node.id} as ${label}`;
+    return `${keyword} ${participant.id} as ${label}`;
   }
-  return `${keyword} ${node.id}`;
+  return `${keyword} ${participant.id}`;
 }

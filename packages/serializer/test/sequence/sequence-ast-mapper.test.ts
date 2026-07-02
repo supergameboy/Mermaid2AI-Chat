@@ -2,14 +2,14 @@
  * mapCanvasStateToAst 逆向映射行为验证测试
  *
  * TC-B2-001 验证点：
- *   1. nodes → actors Map 正确
- *   2. edges → messages[] 正确（含 activate/create/destroy）
- *   3. metadata.notes → notes[] 正确
- *   4. metadata.sequenceBoxes → boxes[] 正确
- *   5. metadata.blocks → messages[] 块标记正确
- *   6. edge.data.create/destroy → createdActors/destroyedActors Map 正确
- *   7. metadata.autonumber → sequenceNumbersEnabled 正确
- *   8. metadata.accTitle/accDescription → accTitle/accDescr 正确
+ *   1. participants → actors Map 正确
+ *   2. messages → messages[] 正确（含 activate/create/destroy）
+ *   3. notes → notes[] 正确
+ *   4. boxes → boxes[] 正确
+ *   5. blocks → messages[] 块标记正确
+ *   6. message.create/destroy → createdActors/destroyedActors Map 正确
+ *   7. autonumber → sequenceNumbersEnabled 正确
+ *   8. accTitle/accDescription → accTitle/accDescr 正确
  *
  * 数据流对称性验证：mapCanvasStateToAst 是 mapAstToCanvasState 的逆向映射，
  * messages 数组顺序应与正向映射等价（普通消息/Note/块标记按 messageSequence 排序）。
@@ -18,9 +18,10 @@ import { describe, it, expect } from 'vitest';
 import { mapCanvasStateToAst } from '../../src/parser/sequence/sequence-ast-mapper.js';
 import { LINETYPE, PLACEMENT } from '../../src/parser/sequence/constants.js';
 import type {
-  GraphCanvasState,
-  MermaidNode,
-  MermaidEdge,
+  SequenceCanvasState,
+  SequenceParticipant,
+  SequenceMessage,
+  SequenceActorType,
   SequenceArrowType,
   SequenceBlockInfo,
   SequenceNoteInfo,
@@ -31,60 +32,37 @@ import type {
 // 测试辅助函数
 // ============================================================
 
-function createSequenceCanvas(
-  nodes: MermaidNode[] = [],
-  edges: MermaidEdge[] = [],
-  metadata: Record<string, unknown> = {},
-): GraphCanvasState {
+function createSequenceCanvas(partial: Partial<SequenceCanvasState> = {}): SequenceCanvasState {
   return {
     diagramType: 'sequenceDiagram',
-    nodes,
-    edges,
-    metadata,
+    participants: [],
+    messages: [],
+    notes: [],
+    blocks: [],
+    boxes: [],
+    autonumber: false,
+    ...partial,
   };
 }
 
-function createParticipantNode(
+function createParticipant(
   id: string,
   label?: string,
-  actorType: 'participant' | 'actor' = 'participant',
-): MermaidNode {
-  return {
-    id,
-    type: 'sequence-participant',
-    position: { x: 0, y: 0 },
-    data: {
-      label: label ?? id,
-      shape: 'rect',
-      participantType: actorType,
-      sequenceActorType: actorType === 'actor' ? 'actor' : 'participant',
-      sequenceActorWrap: false,
-    },
-  };
+  actorType: SequenceActorType = 'participant',
+): SequenceParticipant {
+  return { id, label: label ?? id, actorType, explicitlyDeclared: true };
 }
 
-function createMessageEdge(
+function createMessage(
   id: string,
-  source: string,
-  target: string,
-  message: string,
+  from: string,
+  to: string,
+  label: string,
   messageType: SequenceArrowType = 'solid-arrow',
-  sequence = 0,
+  sequence: number = 0,
   extra: { activate?: boolean; deactivate?: boolean; create?: boolean; destroy?: boolean } = {},
-): MermaidEdge {
-  return {
-    id,
-    source,
-    target,
-    type: 'sequence-message',
-    data: {
-      edgeStyle: messageType.startsWith('dotted') ? 'dotted-arrow' : 'arrow',
-      label: message,
-      messageType,
-      sequence,
-      ...extra,
-    },
-  };
+): SequenceMessage {
+  return { id, from, to, label, messageType, sequence, ...extra };
 }
 
 // ============================================================
@@ -93,14 +71,16 @@ function createMessageEdge(
 
 describe('mapCanvasStateToAst 逆向映射验证', () => {
   // ----------------------------------------------------------
-  // 验证点 1: nodes → actors Map
+  // 验证点 1: participants → actors Map
   // ----------------------------------------------------------
-  describe('验证点1: nodes → actors Map', () => {
-    it('应将 nodes 映射为 actors Map（id → Actor）', () => {
-      const canvas = createSequenceCanvas([
-        createParticipantNode('A', 'Alice'),
-        createParticipantNode('B', 'Bob'),
-      ]);
+  describe('验证点1: participants → actors Map', () => {
+    it('应将 participants 映射为 actors Map（id → Actor）', () => {
+      const canvas = createSequenceCanvas({
+        participants: [
+          createParticipant('A', 'Alice'),
+          createParticipant('B', 'Bob'),
+        ],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -116,11 +96,13 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应按 nodes 顺序构建 prevActor/nextActor 双向链表', () => {
-      const canvas = createSequenceCanvas([
-        createParticipantNode('A', 'Alice'),
-        createParticipantNode('B', 'Bob'),
-        createParticipantNode('C', 'Carol'),
-      ]);
+      const canvas = createSequenceCanvas({
+        participants: [
+          createParticipant('A', 'Alice'),
+          createParticipant('B', 'Bob'),
+          createParticipant('C', 'Carol'),
+        ],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -136,10 +118,12 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应保留参与者类型（actor/participant）', () => {
-      const canvas = createSequenceCanvas([
-        createParticipantNode('A', 'Alice', 'actor'),
-        createParticipantNode('B', 'Bob', 'participant'),
-      ]);
+      const canvas = createSequenceCanvas({
+        participants: [
+          createParticipant('A', 'Alice', 'actor'),
+          createParticipant('B', 'Bob', 'participant'),
+        ],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -149,14 +133,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 2: edges → messages[]
+  // 验证点 2: messages → messages[]
   // ----------------------------------------------------------
-  describe('验证点2: edges → messages[]', () => {
-    it('应将 edges 映射为 messages[]（含 from/to/message/type）', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-      );
+  describe('验证点2: messages → messages[]', () => {
+    it('应将 messages 映射为 messages[]（含 from/to/message/type）', () => {
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -175,14 +159,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应将 messageType 反向映射为 LINETYPE', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'msg1', 'solid-arrow', 0),
-          createMessageEdge('e2', 'A', 'B', 'msg2', 'dotted-arrow', 1),
-          createMessageEdge('e3', 'A', 'B', 'msg3', 'solid-open', 2),
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'msg1', 'solid-arrow', 0),
+          createMessage('e2', 'A', 'B', 'msg2', 'dotted-arrow', 1),
+          createMessage('e3', 'A', 'B', 'msg3', 'solid-open', 2),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -200,14 +184,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应将 central-connection messageType 映射为对应 LINETYPE', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'msg1', 'central-connection', 0),
-          createMessageEdge('e2', 'A', 'B', 'msg2', 'central-connection-reverse', 1),
-          createMessageEdge('e3', 'A', 'B', 'msg3', 'central-connection-dual', 2),
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'msg1', 'central-connection', 0),
+          createMessage('e2', 'A', 'B', 'msg2', 'central-connection-reverse', 1),
+          createMessage('e3', 'A', 'B', 'msg3', 'central-connection-dual', 2),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -217,10 +201,10 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应保留 activate 字段', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { activate: true })],
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { activate: true })],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -229,14 +213,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应按 sequence 排序 messages', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e2', 'A', 'B', 'second', 'solid-arrow', 1),
-          createMessageEdge('e1', 'A', 'B', 'first', 'solid-arrow', 0),
-          createMessageEdge('e3', 'A', 'B', 'third', 'solid-arrow', 2),
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e2', 'A', 'B', 'second', 'solid-arrow', 1),
+          createMessage('e1', 'A', 'B', 'first', 'solid-arrow', 0),
+          createMessage('e3', 'A', 'B', 'third', 'solid-arrow', 2),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -248,18 +232,18 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 3: metadata.notes → notes[]
+  // 验证点 3: notes → notes[]
   // ----------------------------------------------------------
-  describe('验证点3: metadata.notes → notes[]', () => {
-    it('应将 metadata.notes 映射为 notes[]', () => {
+  describe('验证点3: notes → notes[]', () => {
+    it('应将 notes 映射为 notes[]', () => {
       const notes: SequenceNoteInfo[] = [
         { participantId: 'B', position: 'left', label: 'Note text', messageIndex: 0 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-        { notes },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+        notes,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -274,11 +258,10 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
         { participantId: 'A', position: 'right', label: 'right note', messageIndex: 0 },
         { participantId: 'B', position: 'over', label: 'over note', messageIndex: 0 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [],
-        { notes },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        notes,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -290,14 +273,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       const notes: SequenceNoteInfo[] = [
         { participantId: 'B', position: 'left', label: 'Note1', messageIndex: 1 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'first', 'solid-arrow', 0),
-          createMessageEdge('e2', 'A', 'B', 'second', 'solid-arrow', 1),
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'first', 'solid-arrow', 0),
+          createMessage('e2', 'A', 'B', 'second', 'solid-arrow', 1),
         ],
-        { notes },
-      );
+        notes,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -318,18 +301,17 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 4: metadata.sequenceBoxes → boxes[]
+  // 验证点 4: boxes → boxes[]
   // ----------------------------------------------------------
-  describe('验证点4: metadata.sequenceBoxes → boxes[]', () => {
-    it('应将 metadata.sequenceBoxes 映射为 boxes[]', () => {
+  describe('验证点4: boxes → boxes[]', () => {
+    it('应将 boxes 映射为 boxes[]', () => {
       const sequenceBoxes: SequenceBoxInfo[] = [
         { id: 'box-0', name: 'Group1', color: 'rgba(0,255,0,0.5)', actorKeys: ['A', 'B'] },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [],
-        { sequenceBoxes },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        boxes: sequenceBoxes,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -343,15 +325,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       const sequenceBoxes: SequenceBoxInfo[] = [
         { id: 'box-0', name: 'Group1', color: 'transparent', actorKeys: ['A', 'B'] },
       ];
-      const canvas = createSequenceCanvas(
-        [
-          createParticipantNode('A'),
-          createParticipantNode('B'),
-          createParticipantNode('C'),
+      const canvas = createSequenceCanvas({
+        participants: [
+          createParticipant('A'),
+          createParticipant('B'),
+          createParticipant('C'),
         ],
-        [],
-        { sequenceBoxes },
-      );
+        boxes: sequenceBoxes,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -364,18 +345,18 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 5: metadata.blocks → messages[] 块标记
+  // 验证点 5: blocks → messages[] 块标记
   // ----------------------------------------------------------
-  describe('验证点5: metadata.blocks → messages[] 块标记', () => {
+  describe('验证点5: blocks → messages[] 块标记', () => {
     it('应将 block start/end 映射为 messages 中的块标记消息', () => {
       const blocks: SequenceBlockInfo[] = [
         { type: 'loop', label: '3 times', startMessage: 0, endMessage: 1 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-        { blocks },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+        blocks,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -392,14 +373,14 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       const blocks: SequenceBlockInfo[] = [
         { type: 'loop', label: 'loop', startMessage: 0, endMessage: 1 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'inside', 'solid-arrow', 0),
-          createMessageEdge('e2', 'A', 'B', 'outside', 'solid-arrow', 1),
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'inside', 'solid-arrow', 0),
+          createMessage('e2', 'A', 'B', 'outside', 'solid-arrow', 1),
         ],
-        { blocks },
-      );
+        blocks,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -417,11 +398,11 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       const blocks: SequenceBlockInfo[] = [
         { type: 'alt', label: 'Yes', startMessage: 0, endMessage: 1 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'msg', 'solid-arrow', 0)],
-        { blocks },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'msg', 'solid-arrow', 0)],
+        blocks,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -433,11 +414,11 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       const blocks: SequenceBlockInfo[] = [
         { type: 'rect', label: 'rgb(255,0,0)', startMessage: 0, endMessage: 1 },
       ];
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'msg', 'solid-arrow', 0)],
-        { blocks },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'msg', 'solid-arrow', 0)],
+        blocks,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -448,34 +429,34 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 6: edge.data.create/destroy → createdActors/destroyedActors
+  // 验证点 6: message.create/destroy → createdActors/destroyedActors
   // ----------------------------------------------------------
-  describe('验证点6: edge.data.create/destroy → createdActors/destroyedActors', () => {
-    it('应从 edge.data.create 派生 createdActors Map', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { create: true }),
+  describe('验证点6: message.create/destroy → createdActors/destroyedActors', () => {
+    it('应从 message.create 派生 createdActors Map', () => {
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { create: true }),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
       expect(ast.createdActors.size).toBe(1);
       expect(ast.createdActors.has('B')).toBe(true);
-      // 值为消息序号（edge 对应 Message 在 messages 数组中的索引）
+      // 值为消息序号（message 在 messages 数组中的索引）
       const msgIndex = ast.createdActors.get('B');
       expect(msgIndex).toBeDefined();
       expect(typeof msgIndex).toBe('number');
     });
 
-    it('应从 edge.data.destroy 派生 destroyedActors Map', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { destroy: true }),
+    it('应从 message.destroy 派生 destroyedActors Map', () => {
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { destroy: true }),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -487,13 +468,13 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应正确派生多个 create/destroy', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B'), createParticipantNode('C')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'msg1', 'solid-arrow', 0, { create: true }),
-          createMessageEdge('e2', 'A', 'C', 'msg2', 'solid-arrow', 1, { destroy: true }),
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B'), createParticipant('C')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'msg1', 'solid-arrow', 0, { create: true }),
+          createMessage('e2', 'A', 'C', 'msg2', 'solid-arrow', 1, { destroy: true }),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -504,15 +485,15 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('create 和 destroy 同时存在时应正确派生', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [
-          createMessageEdge('e1', 'A', 'B', 'msg', 'solid-arrow', 0, {
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [
+          createMessage('e1', 'A', 'B', 'msg', 'solid-arrow', 0, {
             create: true,
             destroy: true,
           }),
         ],
-      );
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -522,15 +503,15 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 7: metadata.autonumber → sequenceNumbersEnabled
+  // 验证点 7: autonumber → sequenceNumbersEnabled
   // ----------------------------------------------------------
-  describe('验证点7: metadata.autonumber → sequenceNumbersEnabled', () => {
+  describe('验证点7: autonumber → sequenceNumbersEnabled', () => {
     it('autonumber=true 时 sequenceNumbersEnabled 应为 true', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-        { autonumber: true },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+        autonumber: true,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -538,11 +519,11 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('autonumber=false 时 sequenceNumbersEnabled 应为 false', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-        { autonumber: false },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+        autonumber: false,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -550,11 +531,10 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('autonumber 未设置时 sequenceNumbersEnabled 应为 false', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-        {},
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -562,11 +542,11 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('autonumber=true 时应在 messages 数组开头插入 AUTONUMBER 消息', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A'), createParticipantNode('B')],
-        [createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
-        { autonumber: true },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A'), createParticipant('B')],
+        messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
+        autonumber: true,
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -578,15 +558,15 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   });
 
   // ----------------------------------------------------------
-  // 验证点 8: metadata.accTitle/accDescription → accTitle/accDescr
+  // 验证点 8: accTitle/accDescription → accTitle/accDescr
   // ----------------------------------------------------------
-  describe('验证点8: metadata.accTitle/accDescription → accTitle/accDescr', () => {
+  describe('验证点8: accTitle/accDescription → accTitle/accDescr', () => {
     it('应映射 accTitle 和 accDescription', () => {
-      const canvas = createSequenceCanvas(
-        [createParticipantNode('A')],
-        [],
-        { accTitle: 'My Title', accDescription: 'My Description' },
-      );
+      const canvas = createSequenceCanvas({
+        participants: [createParticipant('A')],
+        accTitle: 'My Title',
+        accDescription: 'My Description',
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -595,7 +575,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('未设置时应为 undefined', () => {
-      const canvas = createSequenceCanvas([createParticipantNode('A')], [], {});
+      const canvas = createSequenceCanvas({ participants: [createParticipant('A')] });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -609,30 +589,28 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   // ----------------------------------------------------------
   describe('综合验证: 完整 CanvasState → AST', () => {
     it('应正确重建包含所有元素的 CanvasState', () => {
-      const canvas = createSequenceCanvas(
-        [
-          createParticipantNode('A', 'Alice'),
-          createParticipantNode('B', 'Bob'),
+      const canvas = createSequenceCanvas({
+        participants: [
+          createParticipant('A', 'Alice'),
+          createParticipant('B', 'Bob'),
         ],
-        [
-          createMessageEdge('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { activate: true }),
-          createMessageEdge('e2', 'B', 'A', 'Hi', 'dotted-arrow', 1, { create: true }),
+        messages: [
+          createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0, { activate: true }),
+          createMessage('e2', 'B', 'A', 'Hi', 'dotted-arrow', 1, { create: true }),
         ],
-        {
-          autonumber: true,
-          accTitle: 'Test Title',
-          accDescription: 'Test Description',
-          notes: [
-            { participantId: 'B', position: 'left', label: 'Note1', messageIndex: 0 },
-          ] as SequenceNoteInfo[],
-          blocks: [
-            { type: 'loop', label: '3 times', startMessage: 0, endMessage: 2 },
-          ] as SequenceBlockInfo[],
-          sequenceBoxes: [
-            { id: 'box-0', name: 'Group1', color: 'transparent', actorKeys: ['A'] },
-          ] as SequenceBoxInfo[],
-        },
-      );
+        autonumber: true,
+        accTitle: 'Test Title',
+        accDescription: 'Test Description',
+        notes: [
+          { participantId: 'B', position: 'left', label: 'Note1', messageIndex: 0 },
+        ] as SequenceNoteInfo[],
+        blocks: [
+          { type: 'loop', label: '3 times', startMessage: 0, endMessage: 2 },
+        ] as SequenceBlockInfo[],
+        boxes: [
+          { id: 'box-0', name: 'Group1', color: 'transparent', actorKeys: ['A'] },
+        ] as SequenceBoxInfo[],
+      });
 
       const ast = mapCanvasStateToAst(canvas);
 
@@ -665,7 +643,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     });
 
     it('应处理空 CanvasState', () => {
-      const canvas = createSequenceCanvas([], [], {});
+      const canvas = createSequenceCanvas();
 
       const ast = mapCanvasStateToAst(canvas);
 

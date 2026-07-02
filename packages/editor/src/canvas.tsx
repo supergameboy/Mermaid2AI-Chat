@@ -20,7 +20,7 @@
  *   - gantt/数据图表分支统一用 SpecializedShell 包装（统一序列化出口 + 工具栏 + CodeEditor）
  */
 import type { CanvasState } from '@mermaid2aichat/serializer';
-import { isGraphCanvasState, isGanttCanvasState } from '@mermaid2aichat/serializer';
+import { isGraphCanvasState, isGanttCanvasState, isSequenceCanvasState } from '@mermaid2aichat/serializer';
 import type { CanvasProps } from './types.js';
 import { GraphCanvas } from './graph-canvas.js';
 import { SequenceCanvas } from './sequence/sequence-canvas.js';
@@ -48,7 +48,12 @@ export function Canvas(props: CanvasDispatcherProps) {
   // SequenceCanvas 内部持有 CodeConverter + CanvasEmitter（与 GraphCanvas 同模式）
   // 外层包裹 ErrorBoundary 兜底：源头拦截（validateActivationPairing）已挡住已知非法操作，
   // ErrorBoundary 主要应对未来扩展引入的未预见渲染错误，避免整个画布白屏
-  if (syncCanvas.diagramType === 'sequenceDiagram' && isGraphCanvasState(syncCanvas)) {
+  //
+  // 类型守卫修复（SequenceCanvasState 解耦）：
+  //   原条件 `diagramType === 'sequenceDiagram' && isGraphCanvasState(syncCanvas)` 在类型层
+  //   修复后 isGraphCanvasState 对 sequence 永远返回 false，导致 SequenceCanvas 永远不渲染。
+  //   改用 isSequenceCanvasState 类型守卫，将 syncCanvas 收窄为 SequenceCanvasState。
+  if (isSequenceCanvasState(syncCanvas)) {
     return (
       <SequenceCanvasErrorBoundary>
         <SequenceCanvas

@@ -196,9 +196,10 @@ describe('SequenceCanvas 改造验证（B3.3）', () => {
     });
   });
 
-  describe('应构造 graphCanvas + ast + layout（数据流）', () => {
-    it('应使用 mapCanvasStateToAst(graphCanvas)', () => {
-      expect(source).toMatch(/mapCanvasStateToAst\(\s*graphCanvas/);
+  describe('应构造 canvasState + ast + layout（数据流）', () => {
+    it('应使用 mapCanvasStateToAst(canvasState)', () => {
+      // SequenceCanvasState 解耦：变量名从 graphCanvas 改为 canvasState（专用字段替代 nodes/edges/metadata）
+      expect(source).toMatch(/mapCanvasStateToAst\(\s*canvasState/);
     });
     it('应使用 calculateLayout(ast)', () => {
       expect(source).toMatch(/calculateLayout\(\s*ast/);

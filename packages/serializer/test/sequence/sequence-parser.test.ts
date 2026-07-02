@@ -23,8 +23,8 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence('sequenceDiagram\n');
       expect(result.success).toBe(true);
       expect(result.canvas.diagramType).toBe('sequenceDiagram');
-      expect(result.canvas.nodes).toHaveLength(0);
-      expect(result.canvas.edges).toHaveLength(0);
+      expect(result.canvas.participants).toHaveLength(0);
+      expect(result.canvas.messages).toHaveLength(0);
     });
 
     it('应解析基本 sequenceDiagram', () => {
@@ -35,18 +35,18 @@ describe('SequenceParser 行为验证', () => {
       expect(result.success).toBe(true);
       expect(result.errors).toHaveLength(0);
       expect(result.canvas.diagramType).toBe('sequenceDiagram');
-      expect(result.canvas.nodes).toHaveLength(2);
-      expect(result.canvas.edges).toHaveLength(1);
+      expect(result.canvas.participants).toHaveLength(2);
+      expect(result.canvas.messages).toHaveLength(1);
 
-      const alice = result.canvas.nodes.find((n) => n.id === 'Alice');
-      const bob = result.canvas.nodes.find((n) => n.id === 'Bob');
-      expect(alice?.data.label).toBe('Alice');
-      expect(bob?.data.label).toBe('Bob');
+      const alice = result.canvas.participants.find((p) => p.id === 'Alice');
+      const bob = result.canvas.participants.find((p) => p.id === 'Bob');
+      expect(alice?.label).toBe('Alice');
+      expect(bob?.label).toBe('Bob');
 
-      const edge = result.canvas.edges[0];
-      expect(edge?.source).toBe('Alice');
-      expect(edge?.target).toBe('Bob');
-      expect(edge?.data.messageType).toBe('solid-arrow');
+      const message = result.canvas.messages[0];
+      expect(message?.from).toBe('Alice');
+      expect(message?.to).toBe('Bob');
+      expect(message?.messageType).toBe('solid-arrow');
     });
   });
 
@@ -66,8 +66,8 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      expect(result.canvas.edges).toHaveLength(1);
-      expect(result.canvas.edges[0]?.data.messageType).toBe(expectedType);
+      expect(result.canvas.messages).toHaveLength(1);
+      expect(result.canvas.messages[0]?.messageType).toBe(expectedType);
     });
   });
 
@@ -81,9 +81,9 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      expect(result.canvas.nodes).toHaveLength(1);
-      const node = result.canvas.nodes[0];
-      expect(node?.data.participantType).toBe(type);
+      expect(result.canvas.participants).toHaveLength(1);
+      const participant = result.canvas.participants[0];
+      expect(participant?.actorType).toBe(type);
     });
 
     it('应解析 participant as 别名', () => {
@@ -92,9 +92,9 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      expect(result.canvas.nodes).toHaveLength(1);
-      expect(result.canvas.nodes[0]?.id).toBe('A');
-      expect(result.canvas.nodes[0]?.data.label).toBe('Alice');
+      expect(result.canvas.participants).toHaveLength(1);
+      expect(result.canvas.participants[0]?.id).toBe('A');
+      expect(result.canvas.participants[0]?.label).toBe('Alice');
     });
   });
 
@@ -106,7 +106,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const notes = result.canvas.metadata?.notes ?? [];
+      const notes = result.canvas.notes;
       expect(notes.length).toBeGreaterThan(0);
       const note = notes[0];
       expect(note?.position).toBe('left');
@@ -120,7 +120,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const notes = result.canvas.metadata?.notes ?? [];
+      const notes = result.canvas.notes;
       expect(notes.length).toBeGreaterThan(0);
       expect(notes[0]?.position).toBe('right');
     });
@@ -132,7 +132,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const notes = result.canvas.metadata?.notes ?? [];
+      const notes = result.canvas.notes;
       expect(notes.length).toBeGreaterThan(0);
       expect(notes[0]?.position).toBe('over');
     });
@@ -150,7 +150,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const blocks = result.canvas.metadata?.blocks ?? [];
+      const blocks = result.canvas.blocks;
       expect(blocks.length).toBeGreaterThan(0);
       expect(blocks.some((b) => b.type === 'alt')).toBe(true);
     });
@@ -164,7 +164,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const blocks = result.canvas.metadata?.blocks ?? [];
+      const blocks = result.canvas.blocks;
       expect(blocks.some((b) => b.type === 'loop')).toBe(true);
     });
 
@@ -177,7 +177,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const blocks = result.canvas.metadata?.blocks ?? [];
+      const blocks = result.canvas.blocks;
       expect(blocks.some((b) => b.type === 'opt')).toBe(true);
     });
 
@@ -191,7 +191,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const blocks = result.canvas.metadata?.blocks ?? [];
+      const blocks = result.canvas.blocks;
       expect(blocks.some((b) => b.type === 'par')).toBe(true);
     });
 
@@ -205,7 +205,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const blocks = result.canvas.metadata?.blocks ?? [];
+      const blocks = result.canvas.blocks;
       expect(blocks.some((b) => b.type === 'critical')).toBe(true);
     });
 
@@ -218,7 +218,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const blocks = result.canvas.metadata?.blocks ?? [];
+      const blocks = result.canvas.blocks;
       expect(blocks.some((b) => b.type === 'break')).toBe(true);
     });
   });
@@ -231,10 +231,10 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      expect(result.canvas.edges).toHaveLength(2);
+      expect(result.canvas.messages).toHaveLength(2);
       // 第一条消息带 activate=true
-      const edge1 = result.canvas.edges[0];
-      expect(edge1?.data.activate).toBe(true);
+      const message1 = result.canvas.messages[0];
+      expect(message1?.activate).toBe(true);
     });
   });
 
@@ -247,7 +247,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      expect(result.canvas.metadata?.autonumber).toBe(true);
+      expect(result.canvas.autonumber).toBe(true);
     });
   });
 
@@ -262,7 +262,7 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      const boxes = (result.canvas.metadata as Record<string, unknown> | undefined)?.sequenceBoxes as Array<{ name: string; color: string; actorKeys: string[] }> | undefined;
+      const boxes = result.canvas.boxes;
       expect(boxes).toBeDefined();
       expect(boxes?.length).toBe(1);
       expect(boxes?.[0]?.name).toBe('Group1');
@@ -288,8 +288,8 @@ describe('SequenceParser 行为验证', () => {
       const result = parseSequence(code);
 
       expect(result.success).toBe(true);
-      expect(result.canvas.nodes).toHaveLength(3);
-      expect(result.canvas.edges).toHaveLength(3);
+      expect(result.canvas.participants).toHaveLength(3);
+      expect(result.canvas.messages).toHaveLength(3);
     });
   });
 });

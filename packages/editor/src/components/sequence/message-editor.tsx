@@ -2,28 +2,34 @@
  * MessageEditor — 时序图消息属性编辑面板
  *
  * 单一职责：编辑消息的 from/to/文本/箭头类型/激活/停用
+ *
+ * SequenceCanvasState 解耦：
+ *   - props 从 MermaidEdge 改为 SequenceMessage（单一数据源）
+ *   - 字段映射：data.label→label、data.messageType→messageType、data.activate→activate、
+ *     data.deactivate→deactivate、data.sequence→sequence、source→from、target→to
+ *   - participants 参数类型从 SequenceParticipantInfo[] 改为 SequenceParticipant[]
  */
 import { memo } from 'react';
 import type {
-  MermaidEdge,
+  SequenceMessage,
   SequenceArrowType,
-  SequenceParticipantInfo,
+  SequenceParticipant,
 } from '@mermaid2aichat/serializer';
 
 export interface MessageEditorProps {
-  /** 当前编辑的消息边 */
-  message: MermaidEdge;
+  /** 当前编辑的消息 */
+  message: SequenceMessage;
   /** 可用的参与者列表 */
-  participants: SequenceParticipantInfo[];
+  participants: SequenceParticipant[];
   /** 更新 data 字段回调 */
-  onUpdate: (data: Partial<MermaidEdge['data']>) => void;
-  /** 更新 source 字段回调 */
+  onUpdate: (data: Partial<SequenceMessage>) => void;
+  /** 更新 from 字段回调 */
   onUpdateSource: (source: string) => void;
-  /** 更新 target 字段回调 */
+  /** 更新 to 字段回调 */
   onUpdateTarget: (target: string) => void;
 }
 
-/** 箭头类型选项（对齐 SequenceArrowType） */
+/** 箭头类型选项（对齐 SequenceArrowType，30 项完整版） */
 const ARROW_TYPE_OPTIONS: { value: SequenceArrowType; label: string }[] = [
   { value: 'solid-arrow', label: '实线箭头 (->>)' },
   { value: 'dotted-arrow', label: '虚线箭头 (-->>) ' },
@@ -64,8 +70,6 @@ export const MessageEditor = memo(function MessageEditor({
   onUpdateSource,
   onUpdateTarget,
 }: MessageEditorProps) {
-  const data = message.data;
-
   return (
     <div className="panel-content">
       {/* From */}
@@ -73,7 +77,7 @@ export const MessageEditor = memo(function MessageEditor({
         From
         <select
           className="panel-select"
-          value={message.source}
+          value={message.from}
           onChange={(e) => onUpdateSource(e.target.value)}
         >
           {participants.map((p) => (
@@ -87,7 +91,7 @@ export const MessageEditor = memo(function MessageEditor({
         To
         <select
           className="panel-select"
-          value={message.target}
+          value={message.to}
           onChange={(e) => onUpdateTarget(e.target.value)}
         >
           {participants.map((p) => (
@@ -102,7 +106,7 @@ export const MessageEditor = memo(function MessageEditor({
         <input
           className="panel-input"
           type="text"
-          value={data.label ?? ''}
+          value={message.label}
           placeholder="（无消息文本）"
           onChange={(e) => onUpdate({ label: e.target.value })}
         />
@@ -113,7 +117,7 @@ export const MessageEditor = memo(function MessageEditor({
         箭头类型
         <select
           className="panel-select"
-          value={data.messageType ?? 'solid-arrow'}
+          value={message.messageType}
           onChange={(e) =>
             onUpdate({ messageType: e.target.value as SequenceArrowType })
           }
@@ -128,7 +132,7 @@ export const MessageEditor = memo(function MessageEditor({
       <label className="panel-label panel-checkbox-row">
         <input
           type="checkbox"
-          checked={data.activate === true}
+          checked={message.activate === true}
           onChange={(e) => onUpdate({ activate: e.target.checked })}
         />
         激活目标 (+)
@@ -138,7 +142,7 @@ export const MessageEditor = memo(function MessageEditor({
       <label className="panel-label panel-checkbox-row">
         <input
           type="checkbox"
-          checked={data.deactivate === true}
+          checked={message.deactivate === true}
           onChange={(e) => onUpdate({ deactivate: e.target.checked })}
         />
         停用目标 (-)
@@ -150,9 +154,7 @@ export const MessageEditor = memo(function MessageEditor({
       </div>
       <div className="panel-info">
         <span className="info-label">顺序:</span>
-        <span className="info-value">
-          {typeof data.sequence === 'number' ? data.sequence + 1 : '未知'}
-        </span>
+        <span className="info-value">{message.sequence + 1}</span>
       </div>
     </div>
   );

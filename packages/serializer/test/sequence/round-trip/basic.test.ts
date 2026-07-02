@@ -28,8 +28,8 @@ describe('Sequence Round-trip 等价', () => {
       // 重新解析序列化后的代码，验证语义等价
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
-      expect(reparsed.canvas.nodes.length).toBe(parsed.canvas.nodes.length);
-      expect(reparsed.canvas.edges.length).toBe(parsed.canvas.edges.length);
+      expect(reparsed.canvas.participants.length).toBe(parsed.canvas.participants.length);
+      expect(reparsed.canvas.messages.length).toBe(parsed.canvas.messages.length);
     });
 
     it('应 round-trip 多消息', () => {
@@ -44,7 +44,7 @@ describe('Sequence Round-trip 等价', () => {
       const serialized = serializeSequence(parsed.canvas);
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
-      expect(reparsed.canvas.edges).toHaveLength(3);
+      expect(reparsed.canvas.messages).toHaveLength(3);
     });
   });
 
@@ -61,7 +61,7 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      const blocksBefore = parsed.canvas.metadata?.blocks ?? [];
+      const blocksBefore = parsed.canvas.blocks;
       expect(blocksBefore.length).toBeGreaterThan(0);
       expect(blocksBefore.some((b) => b.type === 'alt')).toBe(true);
 
@@ -73,7 +73,7 @@ describe('Sequence Round-trip 等价', () => {
       // 重新解析，验证 blocks 不丢失
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
-      const blocksAfter = reparsed.canvas.metadata?.blocks ?? [];
+      const blocksAfter = reparsed.canvas.blocks;
       expect(blocksAfter.length).toBeGreaterThan(0);
       expect(blocksAfter.some((b) => b.type === 'alt')).toBe(true);
     });
@@ -90,7 +90,7 @@ describe('Sequence Round-trip 等价', () => {
       const reparsed = parseSequence(serialized.mermaid);
 
       expect(reparsed.success).toBe(true);
-      const blocksAfter = reparsed.canvas.metadata?.blocks ?? [];
+      const blocksAfter = reparsed.canvas.blocks;
       expect(blocksAfter.some((b) => b.type === 'loop')).toBe(true);
     });
 
@@ -102,14 +102,14 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      const notesBefore = parsed.canvas.metadata?.notes ?? [];
+      const notesBefore = parsed.canvas.notes;
       expect(notesBefore.length).toBeGreaterThan(0);
 
       const serialized = serializeSequence(parsed.canvas);
       expect(serialized.mermaid).toContain('Note left of Bob');
 
       const reparsed = parseSequence(serialized.mermaid);
-      const notesAfter = reparsed.canvas.metadata?.notes ?? [];
+      const notesAfter = reparsed.canvas.notes;
       expect(notesAfter.length).toBeGreaterThan(0);
       expect(notesAfter[0]?.position).toBe('left');
       expect(notesAfter[0]?.participantId).toBe('Bob');
@@ -130,7 +130,7 @@ describe('Sequence Round-trip 等价', () => {
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
       // 验证 activate 状态保留
-      const hasActivate = reparsed.canvas.edges.some((e) => e.data.activate === true);
+      const hasActivate = reparsed.canvas.messages.some((m) => m.activate === true);
       expect(hasActivate).toBe(true);
     });
 
@@ -141,13 +141,13 @@ describe('Sequence Round-trip 等价', () => {
     Bob-->>Alice: Hi`;
 
       const parsed = parseSequence(original);
-      expect(parsed.canvas.metadata?.autonumber).toBe(true);
+      expect(parsed.canvas.autonumber).toBe(true);
 
       const serialized = serializeSequence(parsed.canvas);
       expect(serialized.mermaid).toContain('autonumber');
 
       const reparsed = parseSequence(serialized.mermaid);
-      expect(reparsed.canvas.metadata?.autonumber).toBe(true);
+      expect(reparsed.canvas.autonumber).toBe(true);
     });
 
     it('box 应正确 round-trip', () => {
@@ -161,7 +161,7 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      const boxesBefore = (parsed.canvas.metadata as Record<string, unknown> | undefined)?.sequenceBoxes as Array<{ name: string }> | undefined;
+      const boxesBefore = parsed.canvas.boxes;
       expect(boxesBefore).toBeDefined();
       expect(boxesBefore?.length).toBe(1);
 
@@ -170,7 +170,7 @@ describe('Sequence Round-trip 等价', () => {
       expect(serialized.mermaid).toContain('Group1');
 
       const reparsed = parseSequence(serialized.mermaid);
-      const boxesAfter = (reparsed.canvas.metadata as Record<string, unknown> | undefined)?.sequenceBoxes as Array<{ name: string }> | undefined;
+      const boxesAfter = reparsed.canvas.boxes;
       expect(boxesAfter).toBeDefined();
       expect(boxesAfter?.length).toBe(1);
     });
@@ -192,12 +192,12 @@ describe('Sequence Round-trip 等价', () => {
 
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
-      expect(parsed.canvas.edges[0]?.data.messageType).toBe(expectedType);
+      expect(parsed.canvas.messages[0]?.messageType).toBe(expectedType);
 
       const serialized = serializeSequence(parsed.canvas);
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
-      expect(reparsed.canvas.edges[0]?.data.messageType).toBe(expectedType);
+      expect(reparsed.canvas.messages[0]?.messageType).toBe(expectedType);
     });
   });
 
@@ -235,7 +235,7 @@ describe('Sequence Round-trip 等价', () => {
         const parsed = parseSequence(original);
         expect(parsed.success).toBe(true);
         // v5 修复1 验证：messageType 应为 central-connection 类型，而非错误派生为 'dotted-open'
-        expect(parsed.canvas.edges[0]?.data.messageType).toBe(expectedType);
+        expect(parsed.canvas.messages[0]?.messageType).toBe(expectedType);
 
         // 2. 序列化：验证 v5 修复2（ARROW_SYNTAX 使用正向 `-->`）
         const serialized = serializeSequence(parsed.canvas);
@@ -245,7 +245,7 @@ describe('Sequence Round-trip 等价', () => {
         const reparsed = parseSequence(serialized.mermaid);
         expect(reparsed.success).toBe(true);
         // 重解析后 messageType 应完整还原
-        expect(reparsed.canvas.edges[0]?.data.messageType).toBe(expectedType);
+        expect(reparsed.canvas.messages[0]?.messageType).toBe(expectedType);
       },
     );
   });
@@ -255,10 +255,10 @@ describe('Sequence Round-trip 等价', () => {
   //
   // 双重验证点：
   //   1. 显式声明的判别信号：addActor 第 4 参数 type（= jison obj.draw）
-  //      - 定义（'participant'/'actor'/...）→ 显式声明 → sequenceExplicitlyDeclared: true
-  //      - undefined → 消息派生 → sequenceExplicitlyDeclared: false
+  //      - 定义（'participant'/'actor'/...）→ 显式声明 → explicitlyDeclared: true
+  //      - undefined → 消息派生 → explicitlyDeclared: false
   //
-  //   2. 序列化输出控制：serializeParticipants 跳过 sequenceExplicitlyDeclared === false 的节点
+  //   2. 序列化输出控制：serializeParticipants 跳过 explicitlyDeclared === false 的节点
   //      （undefined 默认视为显式，UI 创建兼容）
   //
   // 核心断言：
@@ -281,11 +281,11 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      // 验证派生 actor 的 sequenceExplicitlyDeclared === false
-      const aliceNode = parsed.canvas.nodes.find((n) => n.id === 'Alice');
-      const johnNode = parsed.canvas.nodes.find((n) => n.id === 'John');
-      expect(aliceNode?.data.sequenceExplicitlyDeclared).toBe(false);
-      expect(johnNode?.data.sequenceExplicitlyDeclared).toBe(false);
+      // 验证派生 actor 的 explicitlyDeclared === false
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'Alice');
+      const johnParticipant = parsed.canvas.participants.find((p) => p.id === 'John');
+      expect(aliceParticipant?.explicitlyDeclared).toBe(false);
+      expect(johnParticipant?.explicitlyDeclared).toBe(false);
 
       // 序列化输出不应包含 participant 声明
       const serialized = serializeSequence(parsed.canvas);
@@ -295,11 +295,11 @@ describe('Sequence Round-trip 等价', () => {
       expect(serialized.mermaid).not.toMatch(/^participant\s/m);
       expect(serialized.mermaid).not.toMatch(/^actor\s/m);
 
-      // 重新解析后语义等价（nodes/edges 数量一致）
+      // 重新解析后语义等价（participants/messages 数量一致）
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
-      expect(reparsed.canvas.nodes.length).toBe(parsed.canvas.nodes.length);
-      expect(reparsed.canvas.edges.length).toBe(parsed.canvas.edges.length);
+      expect(reparsed.canvas.participants.length).toBe(parsed.canvas.participants.length);
+      expect(reparsed.canvas.messages.length).toBe(parsed.canvas.messages.length);
     });
 
     it('显式 participant + 派生 actor：只输出显式声明的 participant', () => {
@@ -312,10 +312,10 @@ describe('Sequence Round-trip 等价', () => {
       expect(parsed.success).toBe(true);
 
       // 验证显式声明跟踪
-      const aliceNode = parsed.canvas.nodes.find((n) => n.id === 'Alice');
-      const johnNode = parsed.canvas.nodes.find((n) => n.id === 'John');
-      expect(aliceNode?.data.sequenceExplicitlyDeclared).toBe(true);
-      expect(johnNode?.data.sequenceExplicitlyDeclared).toBe(false);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'Alice');
+      const johnParticipant = parsed.canvas.participants.find((p) => p.id === 'John');
+      expect(aliceParticipant?.explicitlyDeclared).toBe(true);
+      expect(johnParticipant?.explicitlyDeclared).toBe(false);
 
       // 序列化输出应含 `participant Alice` 但不含 `participant John`
       const serialized = serializeSequence(parsed.canvas);
@@ -326,8 +326,8 @@ describe('Sequence Round-trip 等价', () => {
       // 重新解析后语义等价
       const reparsed = parseSequence(serialized.mermaid);
       expect(reparsed.success).toBe(true);
-      expect(reparsed.canvas.nodes.length).toBe(parsed.canvas.nodes.length);
-      expect(reparsed.canvas.edges.length).toBe(parsed.canvas.edges.length);
+      expect(reparsed.canvas.participants.length).toBe(parsed.canvas.participants.length);
+      expect(reparsed.canvas.messages.length).toBe(parsed.canvas.messages.length);
 
       // round-trip 稳定：再次序列化后输出不变
       const reserialized = serializeSequence(reparsed.canvas);
@@ -342,10 +342,10 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      const bossNode = parsed.canvas.nodes.find((n) => n.id === 'Boss');
-      const workerNode = parsed.canvas.nodes.find((n) => n.id === 'Worker');
-      expect(bossNode?.data.sequenceExplicitlyDeclared).toBe(true);
-      expect(workerNode?.data.sequenceExplicitlyDeclared).toBe(false);
+      const bossParticipant = parsed.canvas.participants.find((p) => p.id === 'Boss');
+      const workerParticipant = parsed.canvas.participants.find((p) => p.id === 'Worker');
+      expect(bossParticipant?.explicitlyDeclared).toBe(true);
+      expect(workerParticipant?.explicitlyDeclared).toBe(false);
 
       const serialized = serializeSequence(parsed.canvas);
       expect(serialized.errors).toHaveLength(0);
@@ -366,12 +366,12 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      const aliceNode = parsed.canvas.nodes.find((n) => n.id === 'Alice');
-      const bobNode = parsed.canvas.nodes.find((n) => n.id === 'Bob');
-      const carolNode = parsed.canvas.nodes.find((n) => n.id === 'Carol');
-      expect(aliceNode?.data.sequenceExplicitlyDeclared).toBe(true);
-      expect(bobNode?.data.sequenceExplicitlyDeclared).toBe(true);
-      expect(carolNode?.data.sequenceExplicitlyDeclared).toBe(false);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'Alice');
+      const bobParticipant = parsed.canvas.participants.find((p) => p.id === 'Bob');
+      const carolParticipant = parsed.canvas.participants.find((p) => p.id === 'Carol');
+      expect(aliceParticipant?.explicitlyDeclared).toBe(true);
+      expect(bobParticipant?.explicitlyDeclared).toBe(true);
+      expect(carolParticipant?.explicitlyDeclared).toBe(false);
 
       const serialized = serializeSequence(parsed.canvas);
       expect(serialized.errors).toHaveLength(0);
@@ -391,13 +391,13 @@ describe('Sequence Round-trip 等价', () => {
       const parsed = parseSequence(original);
       expect(parsed.success).toBe(true);
 
-      const aliceNode = parsed.canvas.nodes.find((n) => n.id === 'Alice');
-      // Alice 被显式声明 → sequenceExplicitlyDeclared === true
-      expect(aliceNode?.data.sequenceExplicitlyDeclared).toBe(true);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'Alice');
+      // Alice 被显式声明 → explicitlyDeclared === true
+      expect(aliceParticipant?.explicitlyDeclared).toBe(true);
 
-      const bobNode = parsed.canvas.nodes.find((n) => n.id === 'Bob');
+      const bobParticipant = parsed.canvas.participants.find((p) => p.id === 'Bob');
       // Bob 始终派生 → false
-      expect(bobNode?.data.sequenceExplicitlyDeclared).toBe(false);
+      expect(bobParticipant?.explicitlyDeclared).toBe(false);
 
       const serialized = serializeSequence(parsed.canvas);
       expect(serialized.errors).toHaveLength(0);

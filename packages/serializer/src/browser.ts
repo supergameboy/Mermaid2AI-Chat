@@ -32,6 +32,7 @@ export type {
   // 图表类型
   DiagramType,
   GraphDiagramType,
+  SequenceDiagramType,
   ChartDiagramType,
   // 类型专用子类型
   ClassRelationType,
@@ -45,6 +46,9 @@ export type {
   ERAttributeKey,
   SequenceArrowType,
   SequenceBlockType,
+  SequenceActorType,
+  SequenceParticipant,
+  SequenceMessage,
   StateNodeType,
   StateStmtType,
   StateNotePosition,
@@ -53,7 +57,6 @@ export type {
   ArchitectureAlignment,
   NodeMember,
   NodeAttribute,
-  SequenceParticipantInfo,
   SequenceBlockInfo,
   SequenceNoteInfo,
   ClassNamespaceInfo,
@@ -71,6 +74,7 @@ export type {
   // 画布状态
   CanvasState,
   GraphCanvasState,
+  SequenceCanvasState,
   GraphCanvasUpdate,
   GanttCanvasState,
   GanttSection,
@@ -118,7 +122,9 @@ export type {
 export {
   isGraphDiagramType,
   isChartDiagramType,
+  isSequenceDiagramType,
   isGraphCanvasState,
+  isSequenceCanvasState,
   isGanttCanvasState,
   isPieCanvasState,
   isTimelineCanvasState,

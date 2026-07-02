@@ -175,10 +175,6 @@ export function getNodeTypes(diagramType: GraphDiagramType): NodeTypes {
       return mindmapNodeTypes;
     case 'architecture':
       return architectureNodeTypes;
-    case 'sequenceDiagram':
-      // sequenceDiagram 使用专用 SequenceCanvas，不经过 React Flow
-      // 若到达此处，说明 canvas.tsx 路由有误
-      throw new Error('sequenceDiagram 应使用 SequenceCanvas，不应调用 getNodeTypes');
     default: {
       // 穷尽检查
       const _exhaustive: never = diagramType;

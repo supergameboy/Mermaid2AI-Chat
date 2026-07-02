@@ -18,3 +18,14 @@ export {
   type CanvasChangePayload,
   createCanvasEmitter,
 } from './canvas-emitter.js';
+
+export {
+  type IdGenerator,
+  createIdGenerator,
+  idGenerator,
+} from './id-generator.js';
+
+export {
+  type CreateCodeChangeHandlerOptions,
+  createCodeChangeHandler,
+} from './code-change-handler.js';

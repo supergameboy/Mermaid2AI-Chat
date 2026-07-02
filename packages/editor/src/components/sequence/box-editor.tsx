@@ -6,7 +6,7 @@
 import { memo } from 'react';
 import type {
   SequenceBoxInfo,
-  SequenceParticipantInfo,
+  SequenceParticipant,
 } from '@mermaid2aichat/serializer';
 
 export interface BoxEditorProps {
@@ -15,7 +15,7 @@ export interface BoxEditorProps {
   /** Box 在 sequenceBoxes 数组中的索引 */
   boxIndex: number;
   /** 可用的参与者列表 */
-  participants: SequenceParticipantInfo[];
+  participants: SequenceParticipant[];
   /** 更新回调 */
   onUpdate: (data: Partial<SequenceBoxInfo>) => void;
 }

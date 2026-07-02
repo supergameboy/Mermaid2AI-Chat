@@ -12,7 +12,6 @@ import type { DragEvent, ReactElement } from 'react';
 import {
   isChartDiagramType,
   type DiagramType,
-  type GraphDiagramType,
   type MermaidShapeType,
 } from '@mermaid2aichat/serializer';
 import { getTemplatesForDiagramType, type NodeTemplate } from './node-templates.js';
@@ -36,7 +35,7 @@ export function NodeLibrary({ diagramType, onAddNode }: NodeLibraryProps): React
     return null;
   }
 
-  const templates = getTemplatesForDiagramType(diagramType as GraphDiagramType);
+  const templates = getTemplatesForDiagramType(diagramType);
 
   // 拖拽开始：将形状类型写入 dataTransfer
   const handleDragStart = (e: DragEvent<HTMLButtonElement>, template: NodeTemplate) => {

@@ -24,22 +24,23 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  isGraphCanvasState,
+  isSequenceCanvasState,
   mapCanvasStateToAst,
   type CanvasState,
-  type GraphCanvasState,
-  type GraphMetadata,
-  type MermaidEdge,
-  type MermaidNode,
+  type SequenceCanvasState,
+  type SequenceParticipant,
+  type SequenceMessage,
+  type SequenceActorType,
   type SequenceBlockInfo,
   type SequenceBoxInfo,
   type SequenceNoteInfo,
-  type SequenceParticipantInfo,
   type DiagramType,
   type FlowchartDirection,
+  type MermaidShapeType,
 } from '@mermaid2aichat/serializer';
 import type { CanvasProps } from '../types.js';
-import { createCodeConverter, createCanvasEmitter, type CodeConverter, type CanvasEmitter } from '../services/index.js';
+import { idGenerator, createCodeChangeHandler } from '../services/index.js';
+import { useCanvasServices } from '../hooks/use-canvas-services.js';
 import { Toolbar } from '../components/toolbar.js';
 import { NodeLibrary } from '../components/node-library.js';
 import { ConsumedBadge } from '../components/consumed-badge.js';
@@ -48,7 +49,6 @@ import { CodeEditor } from '../components/code-editor.js';
 import { InlineEditor } from '../components/inline-editor.js';
 import { showToast } from '../components/toast.js';
 import type { ConnectionMode } from '../nodes/index.js';
-import { useSyncedMermaidCode } from '../hooks/use-synced-mermaid-code.js';
 import {
   ParticipantRow,
   MessageRow,
@@ -85,12 +85,12 @@ import '../styles.css';
 
 /** SequenceCanvas Props — 继承 CanvasProps，syncCanvas 为时序图专用
  *
- * Stage 7 修订：删除 onCanvasUpdate 字段，统一走 CanvasProps.onCanvasChange。
- * 时序图的 fullState（携带 metadata）通过 payload.fullState 传出。
+ * SequenceCanvasState 解耦：syncCanvas 类型从 GraphCanvasState 改为 SequenceCanvasState。
+ * 时序图不再借用 nodes/edges/metadata，使用独立的 participants/messages/notes/blocks/boxes/autonumber。
  */
 export interface SequenceCanvasProps extends CanvasProps {
-  /** syncCanvas 是 GraphCanvasState 且 diagramType='sequenceDiagram' */
-  syncCanvas: GraphCanvasState;
+  /** syncCanvas 是 SequenceCanvasState（diagramType='sequenceDiagram'） */
+  syncCanvas: SequenceCanvasState;
 }
 
 /** 选中项类型 */
@@ -107,29 +107,17 @@ interface Selection {
 // 辅助函数
 // ============================================================
 
-let participantIdCounter = 0;
-function generateParticipantId(): string {
-  return `seq_part_${Date.now()}_${participantIdCounter++}`;
-}
-
-let messageIdCounter = 0;
-function generateMessageId(): string {
-  return `seq_msg_${Date.now()}_${messageIdCounter++}`;
-}
-
-/** 从 metadata 安全读取 SequenceBoxInfo[] */
-function readSequenceBoxes(metadata: GraphMetadata | undefined): SequenceBoxInfo[] {
-  if (!metadata) return [];
-  const v = metadata.sequenceBoxes;
-  if (!Array.isArray(v)) return [];
-  return v;
-}
+/**
+ * SequenceCanvasState 解耦：删除 readSequenceBoxes 辅助函数
+ *   - 原因：boxes 现在是 SequenceCanvasState 的独立字段，不再从 metadata.sequenceBoxes 读取
+ *   - 单一数据源：canvas.boxes 直接使用，无需 helper
+ */
 
 /**
  * B2 v7 修复5 遗留死代码清理（B3.1 顺手修复）：
  *   - readCreatedActors / readDestroyedActors 已删除
  *   - 原因：B2 v7 修复5 删除了 GraphMetadata.createdActors/destroyedActors 字段定义
- *     （数据源迁移到 edge.data.create/destroy，单一数据源原则）
+ *     （数据源迁移到 message.create/destroy，单一数据源原则）
  *   - 这两个 helper 函数引用已删除的字段，且从未被使用（grep 验证仅定义处出现）
  *   - 删除死代码符合"禁止过渡期代码"和"架构缺陷必须解决"原则
  */
@@ -175,12 +163,17 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   } = props;
 
   // ============================================================
-  // 内部状态
+  // 内部状态（SequenceCanvasState 解耦：用专用字段替代 nodes/edges/metadata）
   // ============================================================
 
-  const [nodes, setNodes] = useState<MermaidNode[]>(syncCanvas.nodes);
-  const [edges, setEdges] = useState<MermaidEdge[]>(syncCanvas.edges);
-  const [metadata, setMetadata] = useState<GraphMetadata | undefined>(syncCanvas.metadata);
+  const [participants, setParticipants] = useState<SequenceParticipant[]>(syncCanvas.participants);
+  const [messages, setMessages] = useState<SequenceMessage[]>(syncCanvas.messages);
+  const [notes, setNotes] = useState<SequenceNoteInfo[]>(syncCanvas.notes);
+  const [blocks, setBlocks] = useState<SequenceBlockInfo[]>(syncCanvas.blocks);
+  const [boxes, setBoxes] = useState<SequenceBoxInfo[]>(syncCanvas.boxes);
+  const [autonumber, setAutonumber] = useState<boolean>(syncCanvas.autonumber);
+  const [accTitle, setAccTitle] = useState<string | undefined>(syncCanvas.accTitle);
+  const [accDescription, setAccDescription] = useState<string | undefined>(syncCanvas.accDescription);
 
   const [selection, setSelection] = useState<Selection | null>(null);
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
@@ -190,98 +183,99 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const [localDirection] = useState<FlowchartDirection>('TD');
 
   // refs 用于回调中读取最新值
-  const nodesRef = useRef(nodes);
-  const edgesRef = useRef(edges);
-  const metadataRef = useRef(metadata);
-  nodesRef.current = nodes;
-  edgesRef.current = edges;
-  metadataRef.current = metadata;
+  const participantsRef = useRef(participants);
+  const messagesRef = useRef(messages);
+  const notesRef = useRef(notes);
+  const blocksRef = useRef(blocks);
+  const boxesRef = useRef(boxes);
+  const autonumberRef = useRef(autonumber);
+  const accTitleRef = useRef(accTitle);
+  const accDescriptionRef = useRef(accDescription);
+  participantsRef.current = participants;
+  messagesRef.current = messages;
+  notesRef.current = notes;
+  blocksRef.current = blocks;
+  boxesRef.current = boxes;
+  autonumberRef.current = autonumber;
+  accTitleRef.current = accTitle;
+  accDescriptionRef.current = accDescription;
 
   // ============================================================
-  // Stage 7：CodeConverter + CanvasEmitter 服务实例
+  // Stage 7：CodeConverter + CanvasEmitter 服务实例（通过 useCanvasServices 统一管理）
   // ============================================================
   // CodeConverter：封装 parseMermaid + serializeMermaid，管理 rawCode/previousCanvas 缓存
   // CanvasEmitter：统一画布变更出口，内部调用 canvasToCode 生成 mermaid
   // 实例生命周期与 SequenceCanvas 一致（useRef 持有，组件卸载时自动 GC）
-  const codeConverterRef = useRef<CodeConverter | null>(null);
-  if (codeConverterRef.current === null) {
-    codeConverterRef.current = createCodeConverter();
-  }
-  const codeConverter = codeConverterRef.current;
-
-  // onCanvasChange 可能随 App.tsx 重渲染而变化，用 ref 持有最新回调避免闭包过期
-  const onCanvasChangeRef = useRef(onCanvasChange);
-  onCanvasChangeRef.current = onCanvasChange;
-
-  const canvasEmitterRef = useRef<CanvasEmitter | null>(null);
-  if (canvasEmitterRef.current === null) {
-    canvasEmitterRef.current = createCanvasEmitter(
-      (payload) => onCanvasChangeRef.current(payload),
-      codeConverter,
-    );
-  }
-  const canvasEmitter = canvasEmitterRef.current;
-
-  /** mermaidCode state — 服务端同步（syncCanvas.rawCode）+ 本地操作（emitCanvasChange 返回值） */
-  const { mermaidCode, setMermaidCode } = useSyncedMermaidCode(syncCanvas, codeConverter);
+  const { codeConverter, canvasEmitter, mermaidCode, setMermaidCode } = useCanvasServices({
+    syncCanvas,
+    onCanvasChange,
+  });
 
   // ============================================================
-  // 同步外部状态
+  // 同步外部状态（SequenceCanvasState 解耦：从 syncCanvas 专用字段同步）
   // ============================================================
 
   useEffect(() => {
-    setNodes(syncCanvas.nodes);
-  }, [syncCanvas.nodes]);
+    setParticipants(syncCanvas.participants);
+  }, [syncCanvas.participants]);
 
   useEffect(() => {
-    setEdges(syncCanvas.edges);
-  }, [syncCanvas.edges]);
+    setMessages(syncCanvas.messages);
+  }, [syncCanvas.messages]);
 
   useEffect(() => {
-    setMetadata(syncCanvas.metadata);
-  }, [syncCanvas.metadata]);
+    setNotes(syncCanvas.notes);
+  }, [syncCanvas.notes]);
+
+  useEffect(() => {
+    setBlocks(syncCanvas.blocks);
+  }, [syncCanvas.blocks]);
+
+  useEffect(() => {
+    setBoxes(syncCanvas.boxes);
+  }, [syncCanvas.boxes]);
+
+  useEffect(() => {
+    setAutonumber(syncCanvas.autonumber);
+  }, [syncCanvas.autonumber]);
+
+  useEffect(() => {
+    setAccTitle(syncCanvas.accTitle);
+  }, [syncCanvas.accTitle]);
+
+  useEffect(() => {
+    setAccDescription(syncCanvas.accDescription);
+  }, [syncCanvas.accDescription]);
 
   // ============================================================
-  // 派生数据
+  // 派生数据（SequenceCanvasState 解耦：直接使用 state，无需从 metadata 派生）
   // ============================================================
 
-  const participants: SequenceParticipantInfo[] = useMemo(() => {
-    return metadata?.participants ?? nodes.map((n) => ({
-      id: n.id,
-      label: n.data.label ?? n.id,
-      participantType: (n.data.participantType ?? 'participant') as 'participant' | 'actor',
-    }));
-  }, [metadata, nodes]);
-
-  const blocks = useMemo(() => metadata?.blocks ?? [], [metadata]);
-  const notes = useMemo(() => metadata?.notes ?? [], [metadata]);
-  const boxes = useMemo(() => readSequenceBoxes(metadata), [metadata]);
-  const autonumber = useMemo(() => metadata?.autonumber === true, [metadata]);
-
-  const sortedEdges = useMemo(() => {
-    return [...edges].sort((a, b) => {
-      const sa = typeof a.data.sequence === 'number' ? a.data.sequence : 0;
-      const sb = typeof b.data.sequence === 'number' ? b.data.sequence : 0;
-      return sa - sb;
-    });
-  }, [edges]);
+  const sortedMessages = useMemo(() => {
+    return [...messages].sort((a, b) => a.sequence - b.sequence);
+  }, [messages]);
 
   // ============================================================
   // B3.3 改造（v9）：派生 SequenceAST + LayoutResult（单一数据源）
   // ============================================================
-  // 数据流：GraphCanvasState → mapCanvasStateToAst → SequenceAST → calculateLayout → LayoutResult
+  // 数据流：SequenceCanvasState → mapCanvasStateToAst → SequenceAST → calculateLayout → LayoutResult
   // 渲染层（8 个子组件）从 layout 派生 props，删除原 lastMessageY/activationRanges/
   // participantIndexMap/canvasWidth/canvasHeight 等重复计算
   // 详见 B3-L2 设计文档 v9 调用路径 + SequenceCanvas 改造细节
 
-  const graphCanvas = useMemo<GraphCanvasState>(() => ({
+  const canvasState = useMemo<SequenceCanvasState>(() => ({
     diagramType: 'sequenceDiagram',
-    nodes,
-    edges,
-    metadata,
-  }), [nodes, edges, metadata]);
+    participants,
+    messages,
+    notes,
+    blocks,
+    boxes,
+    autonumber,
+    ...(accTitle !== undefined ? { accTitle } : {}),
+    ...(accDescription !== undefined ? { accDescription } : {}),
+  }), [participants, messages, notes, blocks, boxes, autonumber, accTitle, accDescription]);
 
-  const ast = useMemo(() => mapCanvasStateToAst(graphCanvas), [graphCanvas]);
+  const ast = useMemo(() => mapCanvasStateToAst(canvasState), [canvasState]);
   const layout = useMemo(() => calculateLayout(ast), [ast]);
 
   // canvasWidth/canvasHeight/viewBox 直接来自 layout（单一数据源，删除原 useMemo 重复计算）
@@ -302,11 +296,16 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // ============================================================
 
   const notifyUpdate = useCallback(() => {
-    const canvas: GraphCanvasState = {
+    const canvas: SequenceCanvasState = {
       diagramType: 'sequenceDiagram',
-      nodes: nodesRef.current,
-      edges: edgesRef.current,
-      metadata: metadataRef.current,
+      participants: participantsRef.current,
+      messages: messagesRef.current,
+      notes: notesRef.current,
+      blocks: blocksRef.current,
+      boxes: boxesRef.current,
+      autonumber: autonumberRef.current,
+      ...(accTitleRef.current !== undefined ? { accTitle: accTitleRef.current } : {}),
+      ...(accDescriptionRef.current !== undefined ? { accDescription: accDescriptionRef.current } : {}),
     };
     // emitCanvasChange 内部调用 canvasToCode 生成 mermaid + 组装 payload + 调用 onCanvasChange
     // 返回值 mermaid 用于更新本地 mermaidCode state（喂 CodeEditor）
@@ -315,21 +314,21 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }, [canvasEmitter]);
 
   /**
-   * 校验 edges 并在非法时 Toast 提示（源头拦截统一入口）
+   * 校验 messages 并在非法时 Toast 提示（源头拦截统一入口）
    *
    * 算法：
-   *   1. 调用 validateActivationPairing(edges) 模拟 newActivation/endActivation 栈操作
-   *   2. valid=true → return true（调用方负责 setEdges + setTimeout notifyUpdate）
+   *   1. 调用 validateActivationPairing(messages) 模拟 newActivation/endActivation 栈操作
+   *   2. valid=true → return true（调用方负责 setMessages + setTimeout notifyUpdate）
    *   3. valid=false → showToast(issues[0].message, 'error') + return false（调用方不写入）
    *
-   * 注意：本函数不负责 setEdges/notifyUpdate，仅负责校验 + Toast。
+   * 注意：本函数不负责 setMessages/notifyUpdate，仅负责校验 + Toast。
    * 调用方根据返回值决定是否写入，便于复合场景（如 handleDeleteParticipant
-   * 需要同时 setNodes/setEdges/setMetadata，校验失败时全部不写入）。
+   * 需要同时 setParticipants/setMessages/setNotes，校验失败时全部不写入）。
    *
    * @returns 是否合法（true=可以写入，false=已 Toast 提示，不要写入）
    */
-  const validateAndToast = useCallback((edges: MermaidEdge[]): boolean => {
-    const result = validateActivationPairing(edges);
+  const validateAndToast = useCallback((messages: SequenceMessage[]): boolean => {
+    const result = validateActivationPairing(messages);
     if (!result.valid) {
       const firstIssue = result.issues[0];
       if (firstIssue) {
@@ -344,43 +343,45 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // 代码编辑
   // ============================================================
 
-  const handleCodeChange = useCallback((code: string) => {
-    // Stage 7：使用 CodeConverter.codeToCanvas（封装 parseMermaid + 缓存 rawCode）
-    const result = codeConverter.codeToCanvas(code);
-    if (!result.success) {
-      setCodeError(result.errors.map((e) => e.message).join('; '));
-      return;
-    }
-
-    const newCanvas = result.canvas;
-    if (newCanvas.diagramType !== 'sequenceDiagram') {
-      // 图类型变更：通过 emitCanvasChange 通知外部（payload.fullState 携带新 canvas）
-      // 外部（App.tsx）从 payload 获取新 canvas，切换画布类型
-      setCodeError(null);
-      const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
-      setMermaidCode(newMermaid);
-      return;
-    }
-
-    // 同类型更新：应用解析结果（使用类型守卫而非类型断言）
-    if (!isGraphCanvasState(newCanvas)) {
-      setCodeError('内部错误：解析结果不是 GraphCanvasState');
-      return;
-    }
-    // 源头拦截：校验激活/停用配对，非法时不写入并保持上一份合法状态
-    if (!validateAndToast(newCanvas.edges)) {
-      setCodeError('代码中存在激活/停用配对失配，画布保持上一份合法状态');
-      return;
-    }
-    setNodes(newCanvas.nodes);
-    setEdges(newCanvas.edges);
-    setMetadata(newCanvas.metadata);
-    setCodeError(null);
-    setSelection(null);
-    // Stage 7：同步调用 emitCanvasChange（无 setTimeout）
-    const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
-    setMermaidCode(newMermaid);
-  }, [codeConverter, canvasEmitter, validateAndToast]);
+  // 图类型变更检查 + 解析失败处理由 createCodeChangeHandler 统一封装（根因 A 修复）
+  // onSameTypeUpdate 保留 SequenceCanvas 专属逻辑：isSequenceCanvasState 守卫 + 激活配对校验 + 字段写入
+  const handleCodeChange = useCallback(
+    createCodeChangeHandler({
+      codeConverter,
+      canvasEmitter,
+      setMermaidCode,
+      setCodeError,
+      currentType: syncCanvas.diagramType,
+      onSameTypeUpdate: (newCanvas: CanvasState) => {
+        // 同类型更新：isSequenceCanvasState 守卫
+        // （SequenceCanvasState 解耦后 isGraphCanvasState 对 sequence 永远 false）
+        if (!isSequenceCanvasState(newCanvas)) {
+          setCodeError('内部错误：解析结果不是 SequenceCanvasState');
+          return;
+        }
+        // 源头拦截：校验激活/停用配对，非法时不写入并保持上一份合法状态
+        if (!validateAndToast(newCanvas.messages)) {
+          setCodeError('代码中存在激活/停用配对失配，画布保持上一份合法状态');
+          return;
+        }
+        // 应用解析结果（直接写入专用字段，替代原 setNodes/setEdges/setMetadata）
+        setParticipants(newCanvas.participants);
+        setMessages(newCanvas.messages);
+        setNotes(newCanvas.notes);
+        setBlocks(newCanvas.blocks);
+        setBoxes(newCanvas.boxes);
+        setAutonumber(newCanvas.autonumber);
+        if (newCanvas.accTitle !== undefined) setAccTitle(newCanvas.accTitle);
+        if (newCanvas.accDescription !== undefined) setAccDescription(newCanvas.accDescription);
+        setCodeError(null);
+        setSelection(null);
+        // Stage 7：同步调用 emitCanvasChange（无 setTimeout）
+        const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
+        setMermaidCode(newMermaid);
+      },
+    }),
+    [codeConverter, canvasEmitter, setMermaidCode, validateAndToast, syncCanvas.diagramType],
+  );
 
   // ============================================================
   // 选中和编辑
@@ -425,26 +426,16 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // ============================================================
 
   const confirmParticipantEdit = useCallback((id: string, newLabel: string) => {
-    setNodes((nds) => nds.map((n) =>
-      n.id === id ? { ...n, data: { ...n.data, label: newLabel } } : n
+    setParticipants((ps) => ps.map((p) =>
+      p.id === id ? { ...p, label: newLabel } : p
     ));
-    // 同步更新 metadata.participants
-    setMetadata((prev) => {
-      if (!prev?.participants) return prev;
-      return {
-        ...prev,
-        participants: prev.participants.map((p) =>
-          p.id === id ? { ...p, label: newLabel } : p
-        ),
-      };
-    });
     setEditingParticipantId(null);
     setTimeout(() => notifyUpdate(), 0);
   }, [notifyUpdate]);
 
   const confirmMessageEdit = useCallback((id: string, newLabel: string) => {
-    setEdges((eds) => eds.map((e) =>
-      e.id === id ? { ...e, data: { ...e.data, label: newLabel || undefined } } : e
+    setMessages((ms) => ms.map((m) =>
+      m.id === id ? { ...m, label: newLabel } : m
     ));
     setEditingMessageId(null);
     setTimeout(() => notifyUpdate(), 0);
@@ -454,87 +445,58 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // 属性面板更新
   // ============================================================
 
-  const handleUpdateParticipant = useCallback((id: string, data: Partial<MermaidNode['data']>) => {
-    setNodes((nds) => nds.map((n) =>
-      n.id === id ? { ...n, data: { ...n.data, ...data } } : n
+  const handleUpdateParticipant = useCallback((id: string, data: Partial<SequenceParticipant>) => {
+    setParticipants((ps) => ps.map((p) =>
+      p.id === id ? { ...p, ...data } : p
     ));
-    // 同步 metadata.participants
-    setMetadata((prev) => {
-      if (!prev?.participants) return prev;
-      return {
-        ...prev,
-        participants: prev.participants.map((p) =>
-          p.id === id
-            ? {
-                ...p,
-                ...(data.label !== undefined ? { label: data.label } : {}),
-                ...(data.participantType !== undefined ? { participantType: data.participantType as 'participant' | 'actor' } : {}),
-              }
-            : p
-        ),
-      };
-    });
     setTimeout(() => notifyUpdate(), 0);
   }, [notifyUpdate]);
 
-  const handleUpdateMessage = useCallback((id: string, data: Partial<MermaidEdge['data']>) => {
-    const nextEdges = edgesRef.current.map((e) =>
-      e.id === id ? { ...e, data: { ...e.data, ...data } } : e
+  const handleUpdateMessage = useCallback((id: string, data: Partial<SequenceMessage>) => {
+    const nextMessages = messagesRef.current.map((m) =>
+      m.id === id ? { ...m, ...data } : m
     );
-    if (!validateAndToast(nextEdges)) return;
-    setEdges(nextEdges);
+    if (!validateAndToast(nextMessages)) return;
+    setMessages(nextMessages);
     setTimeout(() => notifyUpdate(), 0);
   }, [validateAndToast, notifyUpdate]);
 
   const handleUpdateMessageSource = useCallback((id: string, source: string) => {
-    const nextEdges = edgesRef.current.map((e) =>
-      e.id === id ? { ...e, source } : e
+    const nextMessages = messagesRef.current.map((m) =>
+      m.id === id ? { ...m, from: source } : m
     );
-    if (!validateAndToast(nextEdges)) return;
-    setEdges(nextEdges);
+    if (!validateAndToast(nextMessages)) return;
+    setMessages(nextMessages);
     setTimeout(() => notifyUpdate(), 0);
   }, [validateAndToast, notifyUpdate]);
 
   const handleUpdateMessageTarget = useCallback((id: string, target: string) => {
-    const nextEdges = edgesRef.current.map((e) =>
-      e.id === id ? { ...e, target } : e
+    const nextMessages = messagesRef.current.map((m) =>
+      m.id === id ? { ...m, to: target } : m
     );
-    if (!validateAndToast(nextEdges)) return;
-    setEdges(nextEdges);
+    if (!validateAndToast(nextMessages)) return;
+    setMessages(nextMessages);
     setTimeout(() => notifyUpdate(), 0);
   }, [validateAndToast, notifyUpdate]);
 
   const handleUpdateNote = useCallback((noteIndex: number, data: Partial<SequenceNoteInfo>) => {
-    setMetadata((prev) => {
-      if (!prev?.notes) return prev;
-      const newNotes = prev.notes.map((n, i) =>
-        i === noteIndex ? { ...n, ...data } : n
-      );
-      return { ...prev, notes: newNotes };
-    });
+    setNotes((prev) => prev.map((n, i) =>
+      i === noteIndex ? { ...n, ...data } : n
+    ));
     setTimeout(() => notifyUpdate(), 0);
   }, [notifyUpdate]);
 
   const handleUpdateBlock = useCallback((blockIndex: number, data: Partial<SequenceBlockInfo>) => {
-    setMetadata((prev) => {
-      if (!prev?.blocks) return prev;
-      const newBlocks = prev.blocks.map((b, i) =>
-        i === blockIndex ? { ...b, ...data } : b
-      );
-      return { ...prev, blocks: newBlocks };
-    });
+    setBlocks((prev) => prev.map((b, i) =>
+      i === blockIndex ? { ...b, ...data } : b
+    ));
     setTimeout(() => notifyUpdate(), 0);
   }, [notifyUpdate]);
 
   const handleUpdateBox = useCallback((boxIndex: number, data: Partial<SequenceBoxInfo>) => {
-    setMetadata((prev) => {
-      const currentBoxes = readSequenceBoxes(prev);
-      if (currentBoxes.length === 0) return prev;
-      const newBoxes = currentBoxes.map((b, i) =>
-        i === boxIndex ? { ...b, ...data } : b
-      );
-      return { ...prev, sequenceBoxes: newBoxes } as GraphMetadata;
-    });
+    setBoxes((prev) => prev.map((b, i) =>
+      i === boxIndex ? { ...b, ...data } : b
+    ));
     setTimeout(() => notifyUpdate(), 0);
   }, [notifyUpdate]);
 
@@ -542,31 +504,18 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // 添加参与者
   // ============================================================
 
-  const handleAddParticipant = useCallback((_shape: MermaidNode['data']['shape']) => {
-    const newId = generateParticipantId();
-    const isActor = _shape === 'rounded';
-    const newNode: MermaidNode = {
+  const handleAddParticipant = useCallback((_shape: MermaidShapeType) => {
+    const newId = idGenerator.generate('seq_part');
+    // shape → actorType 映射：seq-actor → 'actor'，其他（seq-participant 等）→ 'participant'
+    // 未来若节点库扩展更多 seq-* 模板，可在此映射到对应 SequenceActorType
+    const actorType: SequenceActorType = _shape === 'seq-actor' ? 'actor' : 'participant';
+    const newParticipant: SequenceParticipant = {
       id: newId,
-      type: 'sequence-participant',
-      position: { x: 0, y: 0 },
-      data: {
-        label: `参与者${participants.length + 1}`,
-        shape: _shape,
-        participantType: isActor ? 'actor' : 'participant',
-      },
+      label: `参与者${participants.length + 1}`,
+      actorType,
+      explicitlyDeclared: true,
     };
-    setNodes((nds) => [...nds, newNode]);
-    setMetadata((prev) => {
-      const newParticipant: SequenceParticipantInfo = {
-        id: newId,
-        label: newNode.data.label ?? newNode.id,
-        participantType: isActor ? 'actor' : 'participant',
-      };
-      return {
-        ...prev,
-        participants: [...(prev?.participants ?? []), newParticipant],
-      };
-    });
+    setParticipants((ps) => [...ps, newParticipant]);
     setTimeout(() => notifyUpdate(), 0);
   }, [participants.length, notifyUpdate]);
 
@@ -586,45 +535,30 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
 
       if (selection.type === 'participant') {
         const id = selection.id as string;
-        // 源头拦截：删除参与者会移除相关 edge，可能断裂其他参与者的激活/停用配对
-        // 构造 nextNodes/nextEdges/nextMetadata → 校验 nextEdges → 通过才原子写入
-        const nextNodes = nodesRef.current.filter((n) => n.id !== id);
-        const nextEdges = edgesRef.current.filter((e) => e.source !== id && e.target !== id);
-        const nextMetadata: GraphMetadata | undefined = {
-          ...metadataRef.current,
-          participants: metadataRef.current?.participants?.filter((p) => p.id !== id) ?? [],
-          notes: metadataRef.current?.notes?.filter((n) => n.participantId !== id) ?? [],
-        };
-        if (!validateAndToast(nextEdges)) return; // 拦截，不删除
-        setNodes(nextNodes);
-        setEdges(nextEdges);
-        setMetadata(nextMetadata);
+        // 源头拦截：删除参与者会移除相关 message，可能断裂其他参与者的激活/停用配对
+        // 构造 nextParticipants/nextMessages/nextNotes → 校验 nextMessages → 通过才原子写入
+        const nextParticipants = participantsRef.current.filter((p) => p.id !== id);
+        const nextMessages = messagesRef.current.filter((m) => m.from !== id && m.to !== id);
+        const nextNotes = notesRef.current.filter((n) => n.participantId !== id);
+        if (!validateAndToast(nextMessages)) return; // 拦截，不删除
+        setParticipants(nextParticipants);
+        setMessages(nextMessages);
+        setNotes(nextNotes);
       } else if (selection.type === 'message') {
         const id = selection.id as string;
         // 源头拦截：删除带 activate/deactivate 的消息会断裂配对
-        const nextEdges = edgesRef.current.filter((e) => e.id !== id);
-        if (!validateAndToast(nextEdges)) return; // 拦截，不删除
-        setEdges(nextEdges);
+        const nextMessages = messagesRef.current.filter((m) => m.id !== id);
+        if (!validateAndToast(nextMessages)) return; // 拦截，不删除
+        setMessages(nextMessages);
       } else if (selection.type === 'note') {
         const idx = selection.id as number;
-        setMetadata((prev) => ({
-          ...prev,
-          notes: prev?.notes?.filter((_, i) => i !== idx) ?? [],
-        }));
+        setNotes((prev) => prev.filter((_, i) => i !== idx));
       } else if (selection.type === 'block') {
         const idx = selection.id as number;
-        setMetadata((prev) => ({
-          ...prev,
-          blocks: prev?.blocks?.filter((_, i) => i !== idx) ?? [],
-        }));
+        setBlocks((prev) => prev.filter((_, i) => i !== idx));
       } else if (selection.type === 'box') {
         const idx = selection.id as number;
-        const currentBoxes = readSequenceBoxes(metadataRef.current);
-        const newBoxes = currentBoxes.filter((_, i) => i !== idx);
-        setMetadata((prev) => ({
-          ...prev,
-          sequenceBoxes: newBoxes,
-        } as GraphMetadata));
+        setBoxes((prev) => prev.filter((_, i) => i !== idx));
       }
 
       setSelection(null);
@@ -641,14 +575,14 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const selectedParticipant = useMemo(() => {
     if (!selection || selection.type !== 'participant') return null;
     const id = selection.id as string;
-    return nodes.find((n) => n.id === id) ?? null;
-  }, [selection, nodes]);
+    return participants.find((p) => p.id === id) ?? null;
+  }, [selection, participants]);
 
   const selectedMessage = useMemo(() => {
     if (!selection || selection.type !== 'message') return null;
     const id = selection.id as string;
-    return edges.find((e) => e.id === id) ?? null;
-  }, [selection, edges]);
+    return messages.find((m) => m.id === id) ?? null;
+  }, [selection, messages]);
 
   const selectedNote = useMemo(() => {
     if (!selection || selection.type !== 'note') return null;
@@ -669,10 +603,10 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }, [selection, boxes]);
 
   const editingParticipant = editingParticipantId
-    ? nodes.find((n) => n.id === editingParticipantId) ?? null
+    ? participants.find((p) => p.id === editingParticipantId) ?? null
     : null;
   const editingMessage = editingMessageId
-    ? edges.find((e) => e.id === editingMessageId) ?? null
+    ? messages.find((m) => m.id === editingMessageId) ?? null
     : null;
 
   // ============================================================
@@ -755,22 +689,20 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // 创建新消息（拖拽连线完成时调用）
   const handleCreateMessage = useCallback(
     (sourceId: string, targetId: string) => {
-      const newEdge: MermaidEdge = {
-        id: `edge-${Date.now()}`,
-        source: sourceId,
-        target: targetId,
-        type: 'sequence-message',
-        data: {
-          edgeStyle: 'arrow',
-          messageType: 'solid-arrow',
-          sequence: edgesRef.current.length,
-          label: undefined,
-        },
+      const newMessage: SequenceMessage = {
+        // ID 冲突 bug 修复：原 `seq-msg-${messagesRef.current.length}` 在删除消息后会与已存在 ID 冲突
+        // 改用 idGenerator.generate('seq_msg') 保证全局唯一
+        id: idGenerator.generate('seq_msg'),
+        from: sourceId,
+        to: targetId,
+        label: '',
+        messageType: 'solid-arrow',
+        sequence: messagesRef.current.length,
       };
-      setEdges((eds) => [...eds, newEdge]);
-      // 自动选中新 edge + 进入编辑状态
-      setSelection({ type: 'message', id: newEdge.id });
-      setEditingMessageId(newEdge.id);
+      setMessages((ms) => [...ms, newMessage]);
+      // 自动选中新 message + 进入编辑状态
+      setSelection({ type: 'message', id: newMessage.id });
+      setEditingMessageId(newMessage.id);
       setTimeout(() => notifyUpdate(), 0);
     },
     [notifyUpdate],
@@ -780,23 +712,16 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const handleReorderMessage = useCallback(
     (messageId: string, fromIndex: number, toIndex: number) => {
       // 不可变更新：sort by sequence → splice out → splice in → re-assign sequence 0..N
-      const sorted = [...edgesRef.current].sort((a, b) => {
-        const sa = typeof a.data.sequence === 'number' ? a.data.sequence : 0;
-        const sb = typeof b.data.sequence === 'number' ? b.data.sequence : 0;
-        return sa - sb;
-      });
+      const sorted = [...messagesRef.current].sort((a, b) => a.sequence - b.sequence);
       if (fromIndex < 0 || fromIndex >= sorted.length) return;
       const clampedTo = Math.max(0, Math.min(toIndex, sorted.length));
       const [moved] = sorted.splice(fromIndex, 1);
       sorted.splice(clampedTo, 0, moved);
-      // 重新分配 sequence = index（0..N 连续整数，保证 sortedEdges 索引一致）
-      const newEdges = sorted.map((e, i) => ({
-        ...e,
-        data: { ...e.data, sequence: i },
-      }));
+      // 重新分配 sequence = index（0..N 连续整数，保证 sortedMessages 索引一致）
+      const newMessages = sorted.map((m, i) => ({ ...m, sequence: i }));
       // 源头拦截：重排后 `-` 可能出现在 `+` 之前，校验非法则不写入
-      if (!validateAndToast(newEdges)) return;
-      setEdges(newEdges);
+      if (!validateAndToast(newMessages)) return;
+      setMessages(newMessages);
       setTimeout(() => notifyUpdate(), 0);
     },
     [validateAndToast, notifyUpdate],
@@ -975,21 +900,20 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             ))}
 
             {/* 5. 消息箭头 */}
-            {sortedEdges.map((edge) => {
-              const seq = typeof edge.data.sequence === 'number' ? edge.data.sequence : 0;
-              const layoutItem = messageLayoutMap.get(seq);
+            {sortedMessages.map((message) => {
+              const layoutItem = messageLayoutMap.get(message.sequence);
               if (!layoutItem) return null;
-              const fromActorLayout = layout.actors.get(edge.source);
-              const toActorLayout = layout.actors.get(edge.target);
+              const fromActorLayout = layout.actors.get(message.from);
+              const toActorLayout = layout.actors.get(message.to);
               if (!fromActorLayout || !toActorLayout) return null;
               return (
                 <MessageRow
-                  key={edge.id}
-                  message={edge}
+                  key={message.id}
+                  message={message}
                   layout={layoutItem}
                   fromActorLayout={fromActorLayout}
                   toActorLayout={toActorLayout}
-                  selected={selection?.type === 'message' && selection.id === edge.id}
+                  selected={selection?.type === 'message' && selection.id === message.id}
                   showSequenceNumber={autonumber}
                   onSelect={handleSelectMessage}
                   onEdit={handleEditMessage}
@@ -1021,12 +945,12 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             {layout.participantLayouts.map((p) => {
               const actorLayout = layout.actors.get(p.participantId);
               if (!actorLayout) return null;
-              const node = nodes.find((n) => n.id === p.participantId);
-              if (!node) return null;
+              const participant = participants.find((pa) => pa.id === p.participantId);
+              if (!participant) return null;
               return (
                 <ParticipantRow
                   key={p.participantId}
-                  participant={node}
+                  participant={participant}
                   layout={actorLayout}
                   mirrorActors={SEQUENCE_LAYOUT_CONFIG.mirrorActors}
                   selected={selection?.type === 'participant' && selection.id === p.participantId}
@@ -1090,7 +1014,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
               }}
             >
               <InlineEditor
-                value={editingParticipant.data.label ?? editingParticipant.id}
+                value={editingParticipant.label ?? editingParticipant.id}
                 onConfirm={(value) => confirmParticipantEdit(editingParticipant.id, value)}
                 onCancel={() => setEditingParticipantId(null)}
               />
@@ -1115,7 +1039,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
               }}
             >
               <InlineEditor
-                value={editingMessage.data.label ?? ''}
+                value={editingMessage.label ?? ''}
                 onConfirm={(value) => confirmMessageEdit(editingMessage.id, value)}
                 onCancel={() => setEditingMessageId(null)}
               />

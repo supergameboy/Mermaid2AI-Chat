@@ -1,10 +1,10 @@
 /**
- * sequence 序列化器 — CanvasState → Mermaid sequenceDiagram 代码
+ * sequence 序列化器 — SequenceCanvasState → Mermaid sequenceDiagram 代码
  *
- * 单一职责：将 GraphCanvasState (diagramType='sequenceDiagram') 序列化为 Mermaid 代码
+ * 单一职责：将 SequenceCanvasState 序列化为 Mermaid 代码
  *
  * 数据流:
- *   GraphCanvasState
+ *   SequenceCanvasState
  *     → serializeSequence(canvas) 入口
  *     → 分发到:
  *       1. header: "sequenceDiagram\n"
@@ -26,33 +26,25 @@
 
 import type {
   CanvasState,
-  GraphCanvasState,
+  SequenceCanvasState,
+  SequenceMessage,
   SerializeResult,
   ParseError,
-  MermaidNode,
-  MermaidEdge,
   SequenceBlockInfo,
   SequenceNoteInfo,
-  GraphMetadata,
 } from '../../types.js';
 import { serializeParticipants } from './participant-serializer.js';
 import { serializeMessage, serializeActivate } from './message-serializer.js';
-import { serializeNotes } from './note-serializer.js';
-import {
-  serializeBlockStart,
-  serializeBlockEnd,
-  serializeBlockMid,
-  hasBlockMid,
-} from './block-serializer.js';
+import { serializeBlockStart, serializeBlockEnd } from './block-serializer.js';
 
 // ============================================================
 // 公共 API
 // ============================================================
 
 /**
- * 序列化 CanvasState 为 Mermaid sequenceDiagram 代码
+ * 序列化 SequenceCanvasState 为 Mermaid sequenceDiagram 代码
  *
- * @param canvas - CanvasState（必须为 GraphCanvasState 且 diagramType === 'sequenceDiagram'）
+ * @param canvas - CanvasState（必须 diagramType === 'sequenceDiagram'）
  * @returns 序列化结果（包含 mermaid 代码和错误列表）
  */
 export function serializeSequence(canvas: CanvasState): SerializeResult {
@@ -66,7 +58,7 @@ export function serializeSequence(canvas: CanvasState): SerializeResult {
     return { mermaid: '', errors: [error] };
   }
 
-  const graphCanvas = canvas as GraphCanvasState;
+  const seqCanvas = canvas as SequenceCanvasState;
   const errors: ParseError[] = [];
   const lines: string[] = [];
 
@@ -75,9 +67,8 @@ export function serializeSequence(canvas: CanvasState): SerializeResult {
   lines.push('');
 
   // 2. 无障碍信息
-  const metadata = graphCanvas.metadata;
-  const accTitle = metadata?.accTitle;
-  const accDescription = metadata?.accDescription;
+  const accTitle = seqCanvas.accTitle;
+  const accDescription = seqCanvas.accDescription;
   if (accTitle) {
     lines.push(`accTitle: ${accTitle}`);
   }
@@ -89,19 +80,17 @@ export function serializeSequence(canvas: CanvasState): SerializeResult {
   }
 
   // 3. autonumber
-  const autonumber = metadata?.autonumber;
-  if (autonumber) {
+  if (seqCanvas.autonumber) {
     lines.push('autonumber');
     lines.push('');
   }
 
   // 4. boxes + participants
-  const boxes = metadata?.sequenceBoxes ?? [];
-  const participantLines = serializeParticipants(graphCanvas.nodes, boxes);
+  const participantLines = serializeParticipants(seqCanvas.participants, seqCanvas.boxes);
   lines.push(...participantLines);
 
   // 5. 消息 + Note + 块结构（按时间顺序）
-  const messageLines = serializeMessagesWithBlocks(graphCanvas, metadata);
+  const messageLines = serializeMessagesWithBlocks(seqCanvas);
   lines.push(...messageLines);
 
   // 合并为最终代码（去除尾部空行）
@@ -124,42 +113,39 @@ export function serializeSequence(canvas: CanvasState): SerializeResult {
  *   1. 按 sequence 索引排序消息
  *   2. 块结构按 startMessage/endMessage 范围包裹消息
  *   3. Note 按 messageIndex 插入到对应位置
+ *
+ * 数据源（单一数据源：SequenceCanvasState）:
+ *   - createdActors/destroyedActors 从 canvas.messages 派生（message.create/destroy）
  */
-function serializeMessagesWithBlocks(
-  canvas: GraphCanvasState,
-  metadata: GraphMetadata | undefined,
-): string[] {
+function serializeMessagesWithBlocks(canvas: SequenceCanvasState): string[] {
   const lines: string[] = [];
-  const blocks = metadata?.blocks ?? [];
-  const notes = metadata?.notes ?? [];
-  // 修复4（P1-1，v7 循环验证修复）：从 canvas.edges 派生 createdActors/destroyedActors Map
-  //   B2 数据源迁移将 createdActors/destroyedActors 从 GraphMetadata 迁移到 edge.data.create/destroy
-  //   原 toStringNumberMap(metadata?.createdActors) 读取已废弃字段，恒为空 Map
-  //   现改为遍历 edges，edge.data.create === true 时加入 createdActors（key=edge.target, value=edge.data.sequence）
-  //   注意：create/destroy prefix 输出逻辑归 B4.1，B2 仅完成数据源读取方迁移
+  const blocks = canvas.blocks;
+  const notes = canvas.notes;
+  // 从 canvas.messages 派生 createdActors/destroyedActors Map
+  //   对称正向映射（mapAstToCanvasState 第 3.5 节）:
+  //   - 正向: ast.createdActors[actorId] = msgIndex → message.create = true（仅当 message.to === actorId）
+  //   - 反向（此处）: message.create === true → createdActors[message.to] = message.sequence
   const createdActors = new Map<string, number>();
   const destroyedActors = new Map<string, number>();
-  for (const edge of canvas.edges) {
-    if (edge.data.create === true) {
-      createdActors.set(edge.target, edge.data.sequence ?? 0);
+  for (const message of canvas.messages) {
+    if (message.create === true) {
+      createdActors.set(message.to, message.sequence);
     }
-    if (edge.data.destroy === true) {
-      destroyedActors.set(edge.target, edge.data.sequence ?? 0);
+    if (message.destroy === true) {
+      destroyedActors.set(message.to, message.sequence);
     }
   }
 
-  // 按 sequence 排序边
-  const sortedEdges = [...canvas.edges].sort((a, b) => {
-    const seqA = a.data.sequence ?? 0;
-    const seqB = b.data.sequence ?? 0;
-    return seqA - seqB;
+  // 按 sequence 排序消息
+  const sortedMessages = [...canvas.messages].sort((a, b) => {
+    return a.sequence - b.sequence;
   });
 
   // 构建块结构树（处理嵌套）
   const blockTree = buildBlockTree(blocks);
 
   // 递归序列化块结构
-  serializeBlockNode(blockTree, sortedEdges, notes, createdActors, destroyedActors, 0, lines);
+  serializeBlockNode(blockTree, sortedMessages, notes, createdActors, destroyedActors, 0, lines);
 
   if (lines.length > 0) {
     lines.push('');
@@ -218,7 +204,7 @@ function buildBlockTree(blocks: SequenceBlockInfo[]): BlockNode {
 /** 递归序列化块结构 */
 function serializeBlockNode(
   node: BlockNode,
-  edges: MermaidEdge[],
+  messages: SequenceMessage[],
   notes: SequenceNoteInfo[],
   createdActors: Map<string, number>,
   destroyedActors: Map<string, number>,
@@ -258,8 +244,8 @@ function serializeBlockNode(
   // 跟踪已输出的 Note，避免重复
   const outputNoteIndices = new Set<number>();
 
-  for (const edge of edges) {
-    const seq = edge.data.sequence ?? 0;
+  for (const message of messages) {
+    const seq = message.sequence;
     if (seq < startIdx || seq >= endIdx) continue;
 
     // 跳过属于子块的消息
@@ -279,11 +265,11 @@ function serializeBlockNode(
     }
 
     // 输出消息
-    const msgLines = serializeMessage(edge, indent);
+    const msgLines = serializeMessage(message, indent);
     lines.push(...msgLines);
 
     // 输出 activate（若启用）
-    const activateLines = serializeActivate(edge, indent);
+    const activateLines = serializeActivate(message, indent);
     lines.push(...activateLines);
   }
 
@@ -303,7 +289,7 @@ function serializeBlockNode(
       }
     }
 
-    serializeBlockNode(child, edges, notes, createdActors, destroyedActors, depth + 1, lines);
+    serializeBlockNode(child, messages, notes, createdActors, destroyedActors, depth + 1, lines);
 
     // 子块后的中间分支（else/and/option）
     // 简化处理：中间分支由 buildBlockTree 时已展开为独立块
@@ -329,8 +315,3 @@ function serializeBlockNode(
     lines.push(serializeBlockEnd(indent));
   }
 }
-
-// ============================================================
-// 辅助函数
-// ============================================================
-

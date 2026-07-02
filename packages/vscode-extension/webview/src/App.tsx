@@ -227,12 +227,17 @@ export default function App() {
 
   // === 画布变更统一回调（Stage 7 合并 handleCanvasEdit + handleCanvasUpdate）===
   // payload 由 editor 包 CanvasEmitter 内部组装（snapshot?/fullState/mermaid）
-  // - 数据图表类型（snapshot=undefined）：同步本地 state（renderer 无内部 state）
-  // - 图结构类型（snapshot 存在）：不更新本地 state — GraphCanvas/SequenceCanvas 内部管理 state，
-  //   等 server 广播回 canvas_update 后通过 updateActiveCanvas 更新
+  //
+  // 三种场景的本地 state 更新策略：
+  //   1. 类型切换（diagramType 变更）：必须立即更新本地 state —— 服务端广播排除发送方，
+  //      若不立即更新，发送方画布会卡在旧类型（如 sequence→flowchart 切换失败根因）
+  //   2. 数据图表类型/sequence（snapshot=undefined）：立即更新本地 state（renderer 无内部 state）
+  //   3. 图结构同类型编辑（snapshot 存在且类型不变）：不更新本地 state — GraphCanvas/SequenceCanvas
+  //      内部管理 state，等 server 广播回 canvas_update 后通过 updateActiveCanvas 更新
   const handleCanvasChange = useCallback(
     (payload: CanvasChangePayload) => {
-      if (payload.snapshot === undefined) {
+      const isTypeSwitch = payload.fullState.diagramType !== activeCanvas.diagramType;
+      if (isTypeSwitch || payload.snapshot === undefined) {
         updateActiveCanvas(payload.fullState);
       }
       window.vscode?.postMessage({
@@ -240,7 +245,7 @@ export default function App() {
         payload: payload.fullState,
       });
     },
-    [updateActiveCanvas]
+    [updateActiveCanvas, activeCanvas.diagramType]
   );
 
   const handleDirectionChange = useCallback(

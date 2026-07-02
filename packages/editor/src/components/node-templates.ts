@@ -4,13 +4,13 @@
  * 单一职责：定义 NodeTemplate 类型和所有内置模板数据，提供注册表查询函数
  *
  * 数据流:
- *   GraphDiagramType → getTemplatesForDiagramType → NodeTemplate[]（按 order 排序）
- *   MermaidShapeType + GraphDiagramType → getTemplate → NodeTemplate | undefined
+ *   DiagramType → getTemplatesForDiagramType → NodeTemplate[]（按 order 排序）
+ *   MermaidShapeType + DiagramType → getTemplate → NodeTemplate | undefined
  *
  * 节点库（node-library.tsx）从模板注册表读取列表渲染，不再硬编码形状数据
  */
 
-import type { MermaidShapeType, GraphDiagramType } from '@mermaid2aichat/serializer';
+import type { MermaidShapeType, DiagramType } from '@mermaid2aichat/serializer';
 
 // ============================================================
 // 类型
@@ -36,7 +36,7 @@ export interface NodeTemplate {
   order: number;
 
   /** 该模板适用的图类型列表 */
-  diagramTypes: GraphDiagramType[];
+  diagramTypes: DiagramType[];
 
   /**
    * 默认尺寸（可选）。
@@ -121,7 +121,7 @@ export const NODE_TEMPLATES: readonly NodeTemplate[] = [
  * 获取指定图类型可用的模板列表，已按 order 升序排序
  */
 export function getTemplatesForDiagramType(
-  diagramType: GraphDiagramType,
+  diagramType: DiagramType,
 ): NodeTemplate[] {
   return NODE_TEMPLATES
     .filter((t) => t.diagramTypes.includes(diagramType))
@@ -133,7 +133,7 @@ export function getTemplatesForDiagramType(
  */
 export function getTemplate(
   type: MermaidShapeType,
-  diagramType: GraphDiagramType,
+  diagramType: DiagramType,
 ): NodeTemplate | undefined {
   return NODE_TEMPLATES.find(
     (t) => t.type === type && t.diagramTypes.includes(diagramType),
@@ -145,7 +145,7 @@ export function getTemplate(
  */
 export function isTemplateSupported(
   type: MermaidShapeType,
-  diagramType: GraphDiagramType,
+  diagramType: DiagramType,
 ): boolean {
   return NODE_TEMPLATES.some(
     (t) => t.type === type && t.diagramTypes.includes(diagramType),

@@ -347,16 +347,10 @@ export function createEditorStore() {
         return;
       }
 
-      // 仅图结构类型支持部分更新；保留原 diagramType
+      // 仅图结构类型（GraphCanvasState）支持部分更新；保留原 diagramType
+      // 时序图（SequenceCanvasState）/ 数据图表 / 甘特图应走 updateActiveCanvasState 全量替换
       const currentCanvas = state.activeCanvas;
-      if (currentCanvas.diagramType !== 'flowchart' &&
-          currentCanvas.diagramType !== 'sequenceDiagram' &&
-          currentCanvas.diagramType !== 'classDiagram' &&
-          currentCanvas.diagramType !== 'erDiagram' &&
-          currentCanvas.diagramType !== 'mindmap' &&
-          currentCanvas.diagramType !== 'stateDiagram' &&
-          currentCanvas.diagramType !== 'architecture') {
-        // 数据图表类型不支持部分更新（应由 updateActiveCanvasState 处理）
+      if (!isGraphCanvasState(currentCanvas)) {
         return;
       }
 

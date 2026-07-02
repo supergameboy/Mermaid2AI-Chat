@@ -2,134 +2,6 @@
   "version": 1,
   "views": [
     {
-      "id": "e4156a19-3d92-4d63-9524-db4f0fa15578",
-      "title": null,
-      "createdAt": 1782357638992,
-      "updatedAt": 1782993845292,
-      "sessionId": null,
-      "source": "user",
-      "diagramType": "sequenceDiagram",
-      "canvas": {
-        "diagramType": "sequenceDiagram",
-        "nodes": [
-          {
-            "id": "Alice",
-            "type": "sequence-participant",
-            "position": {
-              "x": 0,
-              "y": 0
-            },
-            "data": {
-              "label": "Alice",
-              "shape": "rect",
-              "participantType": "participant",
-              "sequenceActorType": "participant",
-              "sequenceActorWrap": false,
-              "sequenceExplicitlyDeclared": false
-            }
-          },
-          {
-            "id": "John",
-            "type": "sequence-participant",
-            "position": {
-              "x": 200,
-              "y": 0
-            },
-            "data": {
-              "label": "John",
-              "shape": "rect",
-              "participantType": "participant",
-              "sequenceActorType": "participant",
-              "sequenceActorWrap": false,
-              "sequenceExplicitlyDeclared": false
-            }
-          }
-        ],
-        "edges": [
-          {
-            "id": "seq-edge-2",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "John, can you hear me?",
-              "messageType": "solid-arrow",
-              "sequence": 0,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-0",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "Hello John, how are you?",
-              "messageType": "solid-arrow",
-              "sequence": 1,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-4",
-            "source": "John",
-            "target": "Alice",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "dotted-arrow",
-              "label": "Hi Alice, I can hear you!",
-              "messageType": "dotted-arrow",
-              "sequence": 2,
-              "deactivate": true
-            }
-          },
-          {
-            "id": "seq-edge-6",
-            "source": "John",
-            "target": "Alice",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "dotted-arrow",
-              "label": "I feel great!",
-              "messageType": "dotted-arrow",
-              "sequence": 3,
-              "deactivate": true
-            }
-          }
-        ],
-        "metadata": {
-          "participants": [
-            {
-              "id": "Alice",
-              "label": "Alice",
-              "participantType": "participant"
-            },
-            {
-              "id": "John",
-              "label": "John",
-              "participantType": "participant"
-            }
-          ],
-          "blocks": [],
-          "notes": [],
-          "autonumber": false,
-          "sequenceBoxes": []
-        }
-      },
-      "consumed": {
-        "consumed": false,
-        "lastConsumedAt": null,
-        "canvasSource": "user"
-      },
-      "viewport": {
-        "x": -128.41131027677784,
-        "y": 80.54004082072274,
-        "zoom": 1.1334067300330237
-      }
-    },
-    {
       "id": "b760c173-3f64-440b-9249-2fdb662a938a",
       "title": null,
       "createdAt": 1782393851195,
@@ -2248,7 +2120,7 @@
       "id": "483fcfe0-6bae-4615-abb8-85d4248483fd",
       "title": null,
       "createdAt": 1782611732462,
-      "updatedAt": 1783011642989,
+      "updatedAt": 1783027113213,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -2278,7 +2150,11 @@
               ]
             },
             "width": 200,
-            "height": 412
+            "height": 412,
+            "measured": {
+              "width": 200,
+              "height": 412
+            }
           },
           {
             "id": "A",
@@ -2295,7 +2171,11 @@
             },
             "parentId": "Start",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "B",
@@ -2312,7 +2192,11 @@
             },
             "parentId": "Start",
             "width": 96,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 96,
+              "height": 72
+            }
           },
           {
             "id": "L0",
@@ -2341,7 +2225,11 @@
               ]
             },
             "width": 282,
-            "height": 1220
+            "height": 1220,
+            "measured": {
+              "width": 282,
+              "height": 1220
+            }
           },
           {
             "id": "C",
@@ -2358,7 +2246,11 @@
             },
             "parentId": "L0",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "D",
@@ -2375,7 +2267,11 @@
             },
             "parentId": "L0",
             "width": 112,
-            "height": 112
+            "height": 112,
+            "measured": {
+              "width": 112,
+              "height": 112
+            }
           },
           {
             "id": "E",
@@ -2392,7 +2288,11 @@
             },
             "parentId": "L0",
             "width": 192,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 192,
+              "height": 72
+            }
           },
           {
             "id": "F",
@@ -2409,7 +2309,11 @@
             },
             "parentId": "L0",
             "width": 128,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 128,
+              "height": 72
+            }
           },
           {
             "id": "G",
@@ -2426,7 +2330,11 @@
             },
             "parentId": "L0",
             "width": 96,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 96,
+              "height": 72
+            }
           },
           {
             "id": "H",
@@ -2443,7 +2351,11 @@
             },
             "parentId": "L0",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "L1",
@@ -2470,7 +2382,11 @@
               ]
             },
             "width": 743,
-            "height": 3516
+            "height": 3516,
+            "measured": {
+              "width": 743,
+              "height": 3516
+            }
           },
           {
             "id": "ModuleA",
@@ -2498,7 +2414,11 @@
             },
             "parentId": "L1",
             "width": 258,
-            "height": 2856
+            "height": 2856,
+            "measured": {
+              "width": 258,
+              "height": 2856
+            }
           },
           {
             "id": "I1",
@@ -2515,7 +2435,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA1",
@@ -2532,7 +2456,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA2",
@@ -2549,7 +2477,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA3",
@@ -2566,7 +2498,11 @@
             },
             "parentId": "ModuleA",
             "width": 108,
-            "height": 108
+            "height": 108,
+            "measured": {
+              "width": 108,
+              "height": 108
+            }
           },
           {
             "id": "MA4",
@@ -2583,7 +2519,11 @@
             },
             "parentId": "ModuleA",
             "width": 168,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 168,
+              "height": 72
+            }
           },
           {
             "id": "MA5",
@@ -2600,7 +2540,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA6",
@@ -2617,7 +2561,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA7",
@@ -2634,7 +2582,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA8",
@@ -2651,7 +2603,11 @@
             },
             "parentId": "ModuleA",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MA9",
@@ -2668,7 +2624,11 @@
             },
             "parentId": "ModuleA",
             "width": 104,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 104,
+              "height": 72
+            }
           },
           {
             "id": "ModuleB",
@@ -2696,7 +2656,11 @@
             },
             "parentId": "L1",
             "width": 258,
-            "height": 3016
+            "height": 3016,
+            "measured": {
+              "width": 258,
+              "height": 3016
+            }
           },
           {
             "id": "I2",
@@ -2713,7 +2677,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB1",
@@ -2730,7 +2698,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB2",
@@ -2747,7 +2719,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB3",
@@ -2764,7 +2740,11 @@
             },
             "parentId": "ModuleB",
             "width": 108,
-            "height": 108
+            "height": 108,
+            "measured": {
+              "width": 108,
+              "height": 108
+            }
           },
           {
             "id": "MB4",
@@ -2781,7 +2761,11 @@
             },
             "parentId": "ModuleB",
             "width": 168,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 168,
+              "height": 72
+            }
           },
           {
             "id": "MB5",
@@ -2798,7 +2782,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB6",
@@ -2815,7 +2803,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB7",
@@ -2832,7 +2824,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB8",
@@ -2849,7 +2845,11 @@
             },
             "parentId": "ModuleB",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "MB9",
@@ -2866,7 +2866,11 @@
             },
             "parentId": "ModuleB",
             "width": 104,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 104,
+              "height": 72
+            }
           },
           {
             "id": "I3",
@@ -2883,7 +2887,11 @@
             },
             "parentId": "L1",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "IN",
@@ -2900,7 +2908,11 @@
             },
             "parentId": "L1",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "L2_L3",
@@ -2927,7 +2939,11 @@
               ]
             },
             "width": 210,
-            "height": 1010
+            "height": 1010,
+            "measured": {
+              "width": 210,
+              "height": 1010
+            }
           },
           {
             "id": "J",
@@ -2944,7 +2960,11 @@
             },
             "parentId": "L2_L3",
             "width": 120,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 120,
+              "height": 72
+            }
           },
           {
             "id": "K",
@@ -2961,7 +2981,11 @@
             },
             "parentId": "L2_L3",
             "width": 112,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 112,
+              "height": 72
+            }
           },
           {
             "id": "LL",
@@ -2978,7 +3002,11 @@
             },
             "parentId": "L2_L3",
             "width": 96,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 96,
+              "height": 72
+            }
           },
           {
             "id": "LM",
@@ -2995,7 +3023,11 @@
             },
             "parentId": "L2_L3",
             "width": 112,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 112,
+              "height": 72
+            }
           },
           {
             "id": "Validate",
@@ -3024,7 +3056,11 @@
               ]
             },
             "width": 506,
-            "height": 1152
+            "height": 1152,
+            "measured": {
+              "width": 506,
+              "height": 1152
+            }
           },
           {
             "id": "N",
@@ -3041,7 +3077,11 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "O",
@@ -3058,7 +3098,11 @@
             },
             "parentId": "Validate",
             "width": 112,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 112,
+              "height": 72
+            }
           },
           {
             "id": "P",
@@ -3075,7 +3119,11 @@
             },
             "parentId": "Validate",
             "width": 108,
-            "height": 108
+            "height": 108,
+            "measured": {
+              "width": 108,
+              "height": 108
+            }
           },
           {
             "id": "Q",
@@ -3092,7 +3140,11 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "R",
@@ -3109,7 +3161,11 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "S",
@@ -3126,7 +3182,11 @@
             },
             "parentId": "Validate",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "DocGen",
@@ -3155,7 +3215,11 @@
               ]
             },
             "width": 200,
-            "height": 1980
+            "height": 1980,
+            "measured": {
+              "width": 200,
+              "height": 1980
+            }
           },
           {
             "id": "T1",
@@ -3172,7 +3236,11 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "T2",
@@ -3189,7 +3257,11 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "T3",
@@ -3206,7 +3278,11 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "T4",
@@ -3223,7 +3299,11 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "T5",
@@ -3240,7 +3320,11 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "T6",
@@ -3257,7 +3341,11 @@
             },
             "parentId": "DocGen",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "FinalValidate",
@@ -3284,7 +3372,11 @@
               ]
             },
             "width": 255,
-            "height": 992
+            "height": 992,
+            "measured": {
+              "width": 255,
+              "height": 992
+            }
           },
           {
             "id": "U",
@@ -3301,7 +3393,11 @@
             },
             "parentId": "FinalValidate",
             "width": 112,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 112,
+              "height": 72
+            }
           },
           {
             "id": "V",
@@ -3318,7 +3414,11 @@
             },
             "parentId": "FinalValidate",
             "width": 108,
-            "height": 108
+            "height": 108,
+            "measured": {
+              "width": 108,
+              "height": 108
+            }
           },
           {
             "id": "W",
@@ -3335,7 +3435,11 @@
             },
             "parentId": "FinalValidate",
             "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           },
           {
             "id": "X",
@@ -3352,39 +3456,11 @@
             },
             "parentId": "FinalValidate",
             "width": 92,
-            "height": 72
-          },
-          {
-            "id": "node_1783011232359_0",
-            "type": "default",
-            "position": {
-              "x": 311,
-              "y": 130
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 92,
-            "height": 72
-          },
-          {
-            "id": "node_1783011234851_1",
-            "type": "default",
-            "position": {
-              "x": 463,
-              "y": 130
-            },
-            "data": {
-              "label": "新节点",
-              "shape": "rect",
-              "isSubgraph": false,
-              "labelType": "text"
-            },
-            "width": 92,
-            "height": 72
+            "height": 72,
+            "measured": {
+              "width": 92,
+              "height": 72
+            }
           }
         ],
         "edges": [
@@ -3970,255 +4046,274 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 670.0000000000002,
-        "y": -640.5,
+        "x": 148.00000000000023,
+        "y": -2090.5,
         "zoom": 0.5
       }
     },
     {
-      "id": "8b9a0c13-a356-45bd-96c4-e5b8e184f886",
+      "id": "fca7ac39-88ce-4e33-90ae-2ab385121161",
       "title": null,
-      "createdAt": 1782612144913,
-      "updatedAt": 1782992688020,
+      "createdAt": 1783027178453,
+      "updatedAt": 1783028474437,
       "sessionId": null,
       "source": "user",
-      "diagramType": "sequenceDiagram",
+      "diagramType": "mindmap",
       "canvas": {
-        "diagramType": "sequenceDiagram",
+        "diagramType": "mindmap",
         "nodes": [
           {
-            "id": "Alice",
-            "type": "sequence-participant",
+            "id": "0",
+            "type": "mindmap-circle",
             "position": {
-              "x": 0,
-              "y": 0
+              "x": 100,
+              "y": 310
             },
             "data": {
-              "label": "Alice",
-              "shape": "rect",
-              "participantType": "participant",
-              "sequenceActorType": "participant",
-              "sequenceActorWrap": false,
-              "sequenceExplicitlyDeclared": false
+              "label": "mindmap",
+              "shape": "mindmap-circle",
+              "mindmapType": "circle",
+              "nodeId": "root",
+              "isRoot": true
             }
           },
           {
-            "id": "John",
-            "type": "sequence-participant",
+            "id": "1",
+            "type": "mindmap-default",
             "position": {
-              "x": 200,
-              "y": 0
+              "x": 300,
+              "y": 130
             },
             "data": {
-              "label": "John",
-              "shape": "rect",
-              "participantType": "participant",
-              "sequenceActorType": "participant",
-              "sequenceActorWrap": false,
-              "sequenceExplicitlyDeclared": false
-            }
+              "label": "Origins",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Origins"
+            },
+            "parentId": "0",
+            "extent": "parent"
+          },
+          {
+            "id": "2",
+            "type": "mindmap-default",
+            "position": {
+              "x": 500,
+              "y": 100
+            },
+            "data": {
+              "label": "Long history",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "mindmapIcon": "fa fa-book",
+              "nodeId": "Long history"
+            },
+            "parentId": "1",
+            "extent": "parent"
+          },
+          {
+            "id": "3",
+            "type": "mindmap-default",
+            "position": {
+              "x": 500,
+              "y": 160
+            },
+            "data": {
+              "label": "Popularisation",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Popularisation"
+            },
+            "parentId": "1",
+            "extent": "parent"
+          },
+          {
+            "id": "4",
+            "type": "mindmap-default",
+            "position": {
+              "x": 700,
+              "y": 160
+            },
+            "data": {
+              "label": "British popular psychology author Tony Buzan",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "British popular psychology author Tony Buzan"
+            },
+            "parentId": "3",
+            "extent": "parent"
+          },
+          {
+            "id": "5",
+            "type": "mindmap-default",
+            "position": {
+              "x": 300,
+              "y": 310
+            },
+            "data": {
+              "label": "Research",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Research"
+            },
+            "parentId": "0",
+            "extent": "parent"
+          },
+          {
+            "id": "6",
+            "type": "mindmap-default",
+            "position": {
+              "x": 500,
+              "y": 220
+            },
+            "data": {
+              "label": "On effectiveness<br/>and features",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "On effectiveness<br/>and features"
+            },
+            "parentId": "5",
+            "extent": "parent"
+          },
+          {
+            "id": "7",
+            "type": "mindmap-default",
+            "position": {
+              "x": 500,
+              "y": 340
+            },
+            "data": {
+              "label": "On Automatic creation",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "On Automatic creation"
+            },
+            "parentId": "5",
+            "extent": "parent"
+          },
+          {
+            "id": "8",
+            "type": "mindmap-default",
+            "position": {
+              "x": 700,
+              "y": 340
+            },
+            "data": {
+              "label": "Uses",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Uses"
+            },
+            "parentId": "7",
+            "extent": "parent"
+          },
+          {
+            "id": "9",
+            "type": "mindmap-default",
+            "position": {
+              "x": 900,
+              "y": 280
+            },
+            "data": {
+              "label": "Creative techniques",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Creative techniques"
+            },
+            "parentId": "8",
+            "extent": "parent"
+          },
+          {
+            "id": "10",
+            "type": "mindmap-default",
+            "position": {
+              "x": 900,
+              "y": 340
+            },
+            "data": {
+              "label": "Strategic planning",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Strategic planning"
+            },
+            "parentId": "8",
+            "extent": "parent"
+          },
+          {
+            "id": "11",
+            "type": "mindmap-default",
+            "position": {
+              "x": 900,
+              "y": 400
+            },
+            "data": {
+              "label": "Argument mapping",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Argument mapping"
+            },
+            "parentId": "8",
+            "extent": "parent"
+          },
+          {
+            "id": "12",
+            "type": "mindmap-default",
+            "position": {
+              "x": 300,
+              "y": 490
+            },
+            "data": {
+              "label": "Tools",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Tools"
+            },
+            "parentId": "0",
+            "extent": "parent"
+          },
+          {
+            "id": "13",
+            "type": "mindmap-default",
+            "position": {
+              "x": 500,
+              "y": 460
+            },
+            "data": {
+              "label": "Pen and paper",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Pen and paper"
+            },
+            "parentId": "12",
+            "extent": "parent"
+          },
+          {
+            "id": "14",
+            "type": "mindmap-default",
+            "position": {
+              "x": 500,
+              "y": 520
+            },
+            "data": {
+              "label": "Mermaid",
+              "shape": "mindmap-default",
+              "mindmapType": "default",
+              "nodeId": "Mermaid"
+            },
+            "parentId": "12",
+            "extent": "parent"
           }
         ],
-        "edges": [
-          {
-            "id": "seq-edge-0",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "Hello John, how are you?",
-              "messageType": "solid-arrow",
-              "sequence": 0,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-2",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "John, can you hear me?",
-              "messageType": "solid-arrow",
-              "sequence": 1,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-4",
-            "source": "John",
-            "target": "Alice",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "dotted-arrow",
-              "label": "Hi Alice, I can hear you!",
-              "messageType": "dotted-arrow",
-              "sequence": 2,
-              "deactivate": true
-            }
-          },
-          {
-            "id": "seq-edge-6",
-            "source": "John",
-            "target": "Alice",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "dotted-arrow",
-              "label": "I feel great!",
-              "messageType": "dotted-arrow",
-              "sequence": 3,
-              "deactivate": true
-            }
-          }
-        ],
+        "edges": [],
+        "direction": "TD",
         "metadata": {
-          "participants": [
+          "mindmapDecorations": [
             {
-              "id": "Alice",
-              "label": "Alice",
-              "participantType": "participant"
-            },
-            {
-              "id": "John",
-              "label": "John",
-              "participantType": "participant"
+              "nodeId": "2",
+              "icon": "fa fa-book"
             }
-          ],
-          "blocks": [],
-          "notes": [],
-          "autonumber": false,
-          "sequenceBoxes": []
-        }
-      },
-      "consumed": {
-        "consumed": false,
-        "lastConsumedAt": null,
-        "canvasSource": "user"
-      },
-      "viewport": {
-        "x": 38.59691143551387,
-        "y": 81.50125668912318,
-        "zoom": 0.6561000000000001
-      }
-    },
-    {
-      "id": "2851cb25-8355-44f3-9dab-725190529367",
-      "title": null,
-      "createdAt": 1782991834700,
-      "updatedAt": 1782992409514,
-      "sessionId": null,
-      "source": "user",
-      "diagramType": "sequenceDiagram",
-      "canvas": {
-        "diagramType": "sequenceDiagram",
-        "nodes": [
-          {
-            "id": "Alice",
-            "type": "sequence-participant",
-            "position": {
-              "x": 0,
-              "y": 0
-            },
-            "data": {
-              "label": "Alice",
-              "shape": "rect",
-              "participantType": "participant",
-              "sequenceActorType": "participant",
-              "sequenceActorWrap": false,
-              "sequenceExplicitlyDeclared": false
-            }
-          },
-          {
-            "id": "John",
-            "type": "sequence-participant",
-            "position": {
-              "x": 200,
-              "y": 0
-            },
-            "data": {
-              "label": "John",
-              "shape": "rect",
-              "participantType": "participant",
-              "sequenceActorType": "participant",
-              "sequenceActorWrap": false,
-              "sequenceExplicitlyDeclared": false
-            }
-          }
-        ],
-        "edges": [
-          {
-            "id": "seq-edge-0",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "Hello John, how are you?",
-              "messageType": "solid-arrow",
-              "sequence": 0,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-2",
-            "source": "Alice",
-            "target": "John",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "arrow",
-              "label": "John, can you hear me?",
-              "messageType": "solid-arrow",
-              "sequence": 1,
-              "activate": true
-            }
-          },
-          {
-            "id": "seq-edge-4",
-            "source": "John",
-            "target": "Alice",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "dotted-arrow",
-              "label": "Hi Alice, I can hear you!",
-              "messageType": "dotted-arrow",
-              "sequence": 2,
-              "deactivate": true
-            }
-          },
-          {
-            "id": "seq-edge-6",
-            "source": "John",
-            "target": "Alice",
-            "type": "sequence-message",
-            "data": {
-              "edgeStyle": "dotted-arrow",
-              "label": "I feel great!",
-              "messageType": "dotted-arrow",
-              "sequence": 3,
-              "deactivate": true
-            }
-          }
-        ],
-        "metadata": {
-          "participants": [
-            {
-              "id": "Alice",
-              "label": "Alice",
-              "participantType": "participant"
-            },
-            {
-              "id": "John",
-              "label": "John",
-              "participantType": "participant"
-            }
-          ],
-          "blocks": [],
-          "notes": [],
-          "autonumber": false,
-          "sequenceBoxes": []
-        }
+          ]
+        },
+        "needsLayout": false
       },
       "consumed": {
         "consumed": false,
@@ -4226,11 +4321,11 @@
         "lastConsumedAt": null
       },
       "viewport": {
-        "x": 105.15648067084918,
-        "y": 115.5304932996817,
-        "zoom": 0.3912023527412498
+        "x": 535.8121222278925,
+        "y": 178.2760610704837,
+        "zoom": 1.515716566510398
       }
     }
   ],
-  "activeViewId": "483fcfe0-6bae-4615-abb8-85d4248483fd"
+  "activeViewId": "fca7ac39-88ce-4e33-90ae-2ab385121161"
 }

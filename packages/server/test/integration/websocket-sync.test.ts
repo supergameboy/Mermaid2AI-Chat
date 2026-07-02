@@ -28,6 +28,7 @@ import type {
 import {
   createEmptyCanvasState,
   isGraphCanvasState,
+  isSequenceCanvasState,
   isGanttCanvasState,
   isPieCanvasState,
   isTimelineCanvasState,
@@ -64,12 +65,15 @@ const ALL_DIAGRAM_TYPES: DiagramType[] = [
 
 const GRAPH_DIAGRAM_TYPES: DiagramType[] = [
   'flowchart',
-  'sequenceDiagram',
   'classDiagram',
   'erDiagram',
   'stateDiagram',
   'mindmap',
   'architecture',
+];
+
+const SEQUENCE_DIAGRAM_TYPES: DiagramType[] = [
+  'sequenceDiagram',
 ];
 
 const CHART_DIAGRAM_TYPES: DiagramType[] = [
@@ -263,6 +267,20 @@ describe('M13 WebSocket 同步集成测试', () => {
         expect(isGraphCanvasState(restored), `${type} 应被 isGraphCanvasState 识别`).toBe(true);
         expect(Array.isArray(restored.nodes), `${type} 应有 nodes 数组`).toBe(true);
         expect(Array.isArray(restored.edges), `${type} 应有 edges 数组`).toBe(true);
+      }
+    });
+
+    it('时序图类型应包含 participants/messages 字段', () => {
+      for (const type of SEQUENCE_DIAGRAM_TYPES) {
+        const canvas = createEmptyCanvasState(type);
+        const json = JSON.stringify(canvas);
+        const restored = JSON.parse(json) as CanvasState;
+
+        expect(isSequenceCanvasState(restored), `${type} 应被 isSequenceCanvasState 识别`).toBe(true);
+        if (isSequenceCanvasState(restored)) {
+          expect(Array.isArray(restored.participants), `${type} 应有 participants 数组`).toBe(true);
+          expect(Array.isArray(restored.messages), `${type} 应有 messages 数组`).toBe(true);
+        }
       }
     });
 

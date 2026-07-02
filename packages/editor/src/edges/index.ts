@@ -37,10 +37,6 @@ export function getEdgeTypes(diagramType: GraphDiagramType): EdgeTypes {
     case 'architecture':
       // 这三种类型复用 flowchart 边组件 + floating 就近连接模式
       return { ...flowchartEdgeTypes, floating: FloatingEdgeComponent };
-    case 'sequenceDiagram':
-      // sequenceDiagram 使用专用 SequenceCanvas，不经过 React Flow
-      // 若到达此处，说明 canvas.tsx 路由有误
-      throw new Error('sequenceDiagram 应使用 SequenceCanvas，不应调用 getEdgeTypes');
     case 'classDiagram':
       return classEdgeTypes;
     case 'erDiagram':

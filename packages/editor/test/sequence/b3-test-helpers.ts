@@ -8,7 +8,7 @@
  *   - 类型对齐 sequence-layout.ts 的 ActorLayout/MessageLayoutItem/NoteLayoutItem/BoxLayoutItem
  *   - 类型对齐 sequence-bounds.ts 的 ActivationModel/LoopModel
  */
-import type { MermaidNode, MermaidEdge, SequenceNoteInfo, SequenceBlockInfo, SequenceBoxInfo } from '@mermaid2aichat/serializer';
+import type { SequenceParticipant, SequenceMessage, SequenceNoteInfo, SequenceBlockInfo, SequenceBoxInfo } from '@mermaid2aichat/serializer';
 import type { ActorLayout, MessageLayoutItem, NoteLayoutItem, BoxLayoutItem } from '@/sequence/sequence-layout';
 import type { ActivationModel, LoopModel } from '@/sequence/sequence-bounds';
 
@@ -105,41 +105,33 @@ export function makeLoopModel(overrides: Partial<LoopModel> = {}): LoopModel {
 }
 
 // ============================================================
-// MermaidNode 工厂（参与者节点）
+// SequenceParticipant 工厂（参与者）
 // ============================================================
 
-export function makeParticipantNode(overrides: Partial<MermaidNode> = {}): MermaidNode {
+export function makeParticipant(overrides: Partial<SequenceParticipant> = {}): SequenceParticipant {
   return {
     id: 'actor-1',
-    type: 'sequenceParticipant',
-    position: { x: 0, y: 0 },
-    data: {
-      label: 'Alice',
-      participantType: 'actor',
-      ...overrides.data,
-    },
+    label: 'Alice',
+    actorType: 'actor',
+    explicitlyDeclared: true,
     ...overrides,
-  } as MermaidNode;
+  };
 }
 
 // ============================================================
-// MermaidEdge 工厂（消息边）
+// SequenceMessage 工厂（消息）
 // ============================================================
 
-export function makeMessageEdge(overrides: Partial<MermaidEdge> = {}): MermaidEdge {
+export function makeMessage(overrides: Partial<SequenceMessage> = {}): SequenceMessage {
   return {
     id: 'msg-1',
-    source: 'actor-1',
-    target: 'actor-2',
-    type: 'sequenceMessage',
-    data: {
-      label: 'hello',
-      sequence: 0,
-      messageType: 'solid',
-      ...overrides.data,
-    },
+    from: 'actor-1',
+    to: 'actor-2',
+    label: 'hello',
+    messageType: 'solid-arrow',
+    sequence: 0,
     ...overrides,
-  } as MermaidEdge;
+  };
 }
 
 // ============================================================

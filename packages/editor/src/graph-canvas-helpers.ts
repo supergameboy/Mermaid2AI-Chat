@@ -18,6 +18,7 @@ import type {
   MermaidShapeType,
 } from '@mermaid2aichat/serializer';
 import { computeNodeSize } from './nodes/flowchart/shapes/node-size.js';
+import { SUBGRAPH_DEFAULT_WIDTH, SUBGRAPH_DEFAULT_HEIGHT } from './layouts/dagre-layout.js';
 
 /**
  * 按 parentId 拓扑排序节点数组，确保父节点排在子节点之前
@@ -85,10 +86,21 @@ export function isSubgraphNode(node: MermaidNode): boolean {
  * - 服务端发来的 node.width/height 可能是旧值或布局算法的产物
  * - 若不重算，React Flow 容器尺寸（.react-flow__node inline style）与
  *   ShapeRenderer 渲染尺寸（.mermaid-shape）会不一致，导致边起终点偏离形状边缘
+ *
+ * subgraph 节点的 width/height 由 layout 计算，但 parseMermaid 直出的 subgraph 节点不带 width/height。
+ * 当 syncCanvas.needsLayout !== true（已布局过或服务端透传未布局状态）时，syncNodes useEffect 不触发 layout，
+ * 直接 setNodes 会导致 React Flow NodeWrapper 对无尺寸节点设置 visibility:hidden，
+ * 内层 subgraph 的 .mermaid-subgraph div 坍缩为 0×0，背景色不可见。
+ * 此处兜底 SUBGRAPH_DEFAULT_WIDTH/HEIGHT，保证节点始终可渲染，layout 触发后真实尺寸覆盖默认值。
  */
 export function mapNodeTypeForFlowchart(node: MermaidNode): MermaidNode {
   if (node.data.isSubgraph) {
-    return { ...node, type: 'subgraph' };
+    return {
+      ...node,
+      type: 'subgraph',
+      ...(node.width === undefined ? { width: SUBGRAPH_DEFAULT_WIDTH } : {}),
+      ...(node.height === undefined ? { height: SUBGRAPH_DEFAULT_HEIGHT } : {}),
+    };
   }
   // 普通节点：type 设为 'default'，由 FlowchartNodeComponent 根据 data.shape 分发
   // shape/label 为 optional（边规则节点不携带），用默认值 resolve（与 shape-boundary.ts / 序列化层一致）

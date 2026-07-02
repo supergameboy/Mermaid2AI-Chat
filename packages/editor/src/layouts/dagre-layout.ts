@@ -32,8 +32,8 @@ import { computeNodeSize } from '../nodes/flowchart/shapes/node-size.js';
 
 const RANK_SEP = 120;
 const NODE_SEP = 60;
-const SUBGRAPH_DEFAULT_WIDTH = 300;
-const SUBGRAPH_DEFAULT_HEIGHT = 200;
+export const SUBGRAPH_DEFAULT_WIDTH = 300;
+export const SUBGRAPH_DEFAULT_HEIGHT = 200;
 export const SUBGRAPH_MIN_WIDTH = 200;
 export const SUBGRAPH_MIN_HEIGHT = 100;
 /** 标题栏高度，需与 subgraph-node.tsx 保持一致 */

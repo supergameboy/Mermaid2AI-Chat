@@ -2248,7 +2248,7 @@
       "id": "483fcfe0-6bae-4615-abb8-85d4248483fd",
       "title": null,
       "createdAt": 1782611732462,
-      "updatedAt": 1782994052810,
+      "updatedAt": 1783011642989,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -3353,6 +3353,38 @@
             "parentId": "FinalValidate",
             "width": 92,
             "height": 72
+          },
+          {
+            "id": "node_1783011232359_0",
+            "type": "default",
+            "position": {
+              "x": 311,
+              "y": 130
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 92,
+            "height": 72
+          },
+          {
+            "id": "node_1783011234851_1",
+            "type": "default",
+            "position": {
+              "x": 463,
+              "y": 130
+            },
+            "data": {
+              "label": "新节点",
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
+            },
+            "width": 92,
+            "height": 72
           }
         ],
         "edges": [
@@ -3938,8 +3970,8 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 313.658544322383,
-        "y": -875.8137267102488,
+        "x": 670.0000000000002,
+        "y": -640.5,
         "zoom": 0.5
       }
     },

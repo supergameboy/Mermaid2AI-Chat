@@ -445,14 +445,21 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   // 修复 6：服务端同步节点后，若 syncCanvas.needsLayout 为 true，说明尚未布局，
   // 自动触发 structural 布局，避免 MCP create_view 后节点重叠。
   // 依赖 syncNodes/syncEdges 而非 syncCanvas，防止方向变更等场景误触
+  //
+  // 归一化后再 setNodes：parseMermaid 直出的 subgraph 节点不带 width/height，
+  // 当 needsLayout !== true 时不触发 layout，直接 setNodes 会导致 React Flow NodeWrapper
+  // 对无尺寸节点设置 visibility:hidden，内层 subgraph 背景色不可见。
+  // 此处与 applyCanvasChange 内部 mapNodeTypeForFlowchart 保持一致（subgraph 兜底默认尺寸）。
+  // applyCanvasChange 仍传原始 syncNodes（其内部会再次归一化），避免双重归一化。
   useEffect(() => {
-    setNodes(syncNodes);
+    const normalized = diagramType === 'flowchart' ? syncNodes.map(mapNodeTypeForFlowchart) : syncNodes;
+    setNodes(normalized);
 
     // 仅在 syncCanvas 显式需要布局时触发，防止覆盖用户手动调整的布局
     if (isGraphCanvasState(syncCanvasRef.current) && syncCanvasRef.current.needsLayout === true) {
       applyCanvasChange({ nodes: syncNodes, edges: syncEdges, recalculate: { layout: true } });
     }
-  }, [syncNodes, setNodes, syncEdges, applyCanvasChange]);
+  }, [syncNodes, setNodes, syncEdges, applyCanvasChange, diagramType]);
 
   useEffect(() => {
     // 需要布局时由 applyCanvasChange 统一设置 edges，避免覆盖布局结果

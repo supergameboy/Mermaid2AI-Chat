@@ -1,81 +1,87 @@
 /**
  * BlockFrame — 时序图块结构框（alt/opt/loop/par/critical/break/rect）
  *
- * 单一职责：在消息组周围渲染彩色矩形框，含左上角标签
- * 支持嵌套块（通过 depth 控制缩进和颜色深浅）
+ * 单一职责：在消息组周围渲染彩色矩形框，含左上角标签和中间分支标签
+ *
+ * B3.3 改造（v9）：
+ *   - props 从固定坐标（type/label/startMessage/endMessage/lastSequence/leftX/rightX）改为 block + loopModel
+ *   - block.type 用于决定颜色（替代原 type prop）
+ *   - block.label 用于标签文本（替代原 label prop）
+ *   - loopModel 提供 startx/stopx/starty/stopy（含 number | undefined 收敛）
+ *   - section 分支标签：遍历 loopModel.sections[] + loopModel.sectionTitles[]
+ *   - 渲染逻辑：
+ *     * x = loopModel.startx ?? 0
+ *     * y = loopModel.starty - BLOCK_LABEL_HEIGHT
+ *     * width = (loopModel.stopx ?? 0) - (loopModel.startx ?? 0)
+ *     * height = (loopModel.stopy ?? 0) - loopModel.starty
+ *   - 嵌套缩进：depth * 6
+ *   - 删除原 BLOCK_PADDING/getMessageY 常量依赖
+ *   - 保留原 BLOCK_COLORS 映射
  */
 import { memo } from 'react';
-import type { SequenceBlockType } from '@mermaid2aichat/serializer';
-import {
-  BLOCK_LABEL_HEIGHT,
-  BLOCK_PADDING,
-  getMessageY,
-} from './layout-constants.js';
+import type { SequenceBlockInfo, SequenceBlockType } from '@mermaid2aichat/serializer';
+import type { LoopModel } from './sequence-bounds.js';
+import { BLOCK_LABEL_HEIGHT } from './layout-constants.js';
 
 interface BlockFrameProps {
-  /** 块类型 */
-  type: SequenceBlockType;
-  /** 块标签（如 alt 的条件描述） */
-  label?: string;
-  /** 起始消息 sequence */
-  startMessage: number;
-  /** 结束消息 sequence（不含），undefined 表示到最后 */
-  endMessage?: number;
-  /** 最后一条消息的 sequence（用于计算 endMessage 缺省时的下界） */
-  lastSequence: number;
-  /** 块左边界 X 坐标 */
-  leftX: number;
-  /** 块右边界 X 坐标 */
-  rightX: number;
-  /** 嵌套深度（0=顶层） */
+  /** 块信息（业务数据源，含 type/label/startMessage/endMessage） */
+  block: SequenceBlockInfo;
+  /** 块在 blocks 数组中的索引 */
+  blockIndex: number;
+  /** 循环模型（来自 layout.models.loops[i]，含 startx/stopx/starty/stopy/sections/title） */
+  loopModel: LoopModel;
+  /** 嵌套深度（从 layout.models.loops 派生，0=顶层） */
   depth: number;
   /** 是否被选中 */
   selected: boolean;
-  /** 块在 blocks 数组中的索引（用于选中和编辑回调） */
-  blockIndex: number;
   /** 点击选中回调 */
   onSelect: (blockIndex: number) => void;
 }
 
 /** 块类型 → 颜色映射 */
 const BLOCK_COLORS: Record<SequenceBlockType, { fill: string; stroke: string; label: string }> = {
-  alt:      { fill: 'rgba(24, 144, 255, 0.06)', stroke: '#1890ff', label: 'alt' },
-  opt:      { fill: 'rgba(82, 196, 26, 0.06)',  stroke: '#52c41a', label: 'opt' },
-  loop:     { fill: 'rgba(250, 173, 20, 0.06)', stroke: '#faad14', label: 'loop' },
-  par:      { fill: 'rgba(114, 46, 209, 0.06)', stroke: '#722ed1', label: 'par' },
+  alt:        { fill: 'rgba(24, 144, 255, 0.06)', stroke: '#1890ff', label: 'alt' },
+  opt:        { fill: 'rgba(82, 196, 26, 0.06)',  stroke: '#52c41a', label: 'opt' },
+  loop:       { fill: 'rgba(250, 173, 20, 0.06)', stroke: '#faad14', label: 'loop' },
+  par:        { fill: 'rgba(114, 46, 209, 0.06)', stroke: '#722ed1', label: 'par' },
   'par-over': { fill: 'rgba(114, 46, 209, 0.06)', stroke: '#722ed1', label: 'par_over' },
-  critical: { fill: 'rgba(245, 34, 45, 0.06)',  stroke: '#f5222d', label: 'critical' },
-  break:    { fill: 'rgba(245, 34, 45, 0.06)',  stroke: '#f5222d', label: 'break' },
-  rect:     { fill: 'rgba(19, 194, 194, 0.06)', stroke: '#13c2c2', label: 'rect' },
-  autonumber: { fill: 'rgba(0, 0, 0, 0.04)',   stroke: '#999',    label: 'autonumber' },
+  critical:   { fill: 'rgba(245, 34, 45, 0.06)',  stroke: '#f5222d', label: 'critical' },
+  break:      { fill: 'rgba(245, 34, 45, 0.06)',  stroke: '#f5222d', label: 'break' },
+  rect:       { fill: 'rgba(19, 194, 194, 0.06)', stroke: '#13c2c2', label: 'rect' },
+  autonumber: { fill: 'rgba(0, 0, 0, 0.04)',       stroke: '#999',    label: 'autonumber' },
 };
 
 /** 块结构框组件 */
 export const BlockFrame = memo(function BlockFrame({
-  type,
-  label,
-  startMessage,
-  endMessage,
-  lastSequence,
-  leftX,
-  rightX,
+  block,
+  blockIndex,
+  loopModel,
   depth,
   selected,
-  blockIndex,
   onSelect,
 }: BlockFrameProps) {
-  const color = BLOCK_COLORS[type] ?? BLOCK_COLORS.alt;
-  const yTop = getMessageY(startMessage) - BLOCK_PADDING - BLOCK_LABEL_HEIGHT;
-  const endSeq = endMessage !== undefined ? endMessage : lastSequence + 1;
-  const yBottom = getMessageY(endSeq) - BLOCK_PADDING;
-  const height = yBottom - yTop;
-  const width = rightX - leftX;
+  const color = BLOCK_COLORS[block.type] ?? BLOCK_COLORS.alt;
+
+  // LoopModel.startx/stopx/stopy 类型为 number | undefined，渲染层统一 ?? 0 收敛
+  // 与 SequenceCanvas 顶部 bottomY = layout.bounds.stopy ?? 0 策略一致
+  // 空块/未布局场景下 SVG 矩形退化为 0 尺寸，不抛错以保留块标签渲染
+  const startX = loopModel.startx ?? 0;
+  const stopX = loopModel.stopx ?? 0;
+  const stopY = loopModel.stopy ?? 0;
+  // starty 类型为 number（初始化为 verticalPos），无 undefined 风险
+  const startY = loopModel.starty;
+
+  const x = startX;
+  const y = startY - BLOCK_LABEL_HEIGHT;
+  const width = stopX - startX;
+  const height = stopY - startY;
 
   // 嵌套缩进
   const indent = depth * 6;
-  const x = leftX - indent;
-  const w = width + indent * 2;
+  const rectX = x - indent;
+  const rectW = width + indent * 2;
 
+  const label = block.label;
   const displayLabel = label ? `${color.label}: ${label}` : color.label;
 
   const handleClick = (e: React.MouseEvent) => {
@@ -89,9 +95,9 @@ export const BlockFrame = memo(function BlockFrame({
       onClick={handleClick}
     >
       <rect
-        x={x}
-        y={yTop}
-        width={w}
+        x={rectX}
+        y={y}
+        width={rectW}
         height={height}
         fill={color.fill}
         stroke={selected ? '#1890ff' : color.stroke}
@@ -101,8 +107,8 @@ export const BlockFrame = memo(function BlockFrame({
       />
       {/* 左上角标签条 */}
       <rect
-        x={x}
-        y={yTop}
+        x={rectX}
+        y={y}
         width={Math.max(displayLabel.length * 7 + 16, 60)}
         height={BLOCK_LABEL_HEIGHT}
         fill={color.stroke}
@@ -110,8 +116,8 @@ export const BlockFrame = memo(function BlockFrame({
         ry={2}
       />
       <text
-        x={x + 8}
-        y={yTop + BLOCK_LABEL_HEIGHT / 2}
+        x={rectX + 8}
+        y={y + BLOCK_LABEL_HEIGHT / 2}
         dominantBaseline="central"
         fontSize={11}
         fontWeight={600}
@@ -119,6 +125,51 @@ export const BlockFrame = memo(function BlockFrame({
       >
         {displayLabel}
       </text>
+      {/* 中间分支标签（alt else / par and / critical option） */}
+      {loopModel.sections.map((section, i) => {
+        const sectionTitle = loopModel.sectionTitles[i] ?? '';
+        // 中间分支类型名（alt→else, par→and, critical→option，其他默认 else）
+        const branchKeyword = block.type === 'par' || block.type === 'par-over'
+          ? 'and'
+          : block.type === 'critical'
+            ? 'option'
+            : 'else';
+        const sectionLabel = sectionTitle ? `${branchKeyword}: ${sectionTitle}` : branchKeyword;
+        return (
+          <g key={`section-${i}`}>
+            {/* 分隔线 */}
+            <line
+              x1={rectX}
+              y1={section.y}
+              x2={rectX + rectW}
+              y2={section.y}
+              stroke={color.stroke}
+              strokeWidth={1}
+              strokeDasharray="4,2"
+            />
+            {/* 分支标签条 */}
+            <rect
+              x={rectX}
+              y={section.y - BLOCK_LABEL_HEIGHT}
+              width={Math.max(sectionLabel.length * 7 + 16, 50)}
+              height={BLOCK_LABEL_HEIGHT}
+              fill={color.stroke}
+              rx={2}
+              ry={2}
+            />
+            <text
+              x={rectX + 8}
+              y={section.y - BLOCK_LABEL_HEIGHT / 2}
+              dominantBaseline="central"
+              fontSize={11}
+              fontWeight={600}
+              fill="#fff"
+            >
+              {sectionLabel}
+            </text>
+          </g>
+        );
+      })}
     </g>
   );
 });

@@ -1,69 +1,28 @@
 /**
- * 时序图布局常量 — 所有时序图组件共用的几何参数
+ * 时序图渲染尺寸常量 — B3.3 改造后仅保留渲染尺寸（非布局坐标）
  *
- * 单一职责：定义画布坐标系中的固定数值，确保各组件对齐一致
+ * 单一职责：定义渲染层使用的固定尺寸常量（非布局坐标）
+ *
+ * B3.3 改造（v9）：
+ *   - 删除 14 个被 layout 取代的坐标常量（含 2 个死代码坐标常量）
+ *     * 12 个常规坐标常量：PARTICIPANT_TOP_Y/HEIGHT/WIDTH/SPACING/LEFT_PADDING/CENTER_Y/BOTTOM_Y、
+ *       FIRST_MESSAGE_Y、MESSAGE_ROW_HEIGHT、LIFELINE_BOTTOM_PADDING、ACTIVATION_BAR_WIDTH/HEIGHT
+ *     * 2 个死代码坐标常量：BLOCK_PADDING（被 loopModel.starty 取代）、BOX_PADDING（被 layout.bounds.y 取代）
+ *   - 删除 2 个被 layout 取代的函数（getParticipantX/getMessageY）
+ *   - 保留 4 个渲染尺寸常量（NOTE_WIDTH/NOTE_HEIGHT/BLOCK_LABEL_HEIGHT/BOX_LABEL_HEIGHT）
+ *
+ * 布局坐标现在由 calculateLayout 产出的 LayoutResult 提供（单一数据源）
+ * 来源：B3-L2 子功能细化文档 v9 layout-constants 清理决策
  */
 
-/** 参与者顶部 Y 坐标（参与者框顶部） */
-export const PARTICIPANT_TOP_Y = 40;
-
-/** 参与者框高度 */
-export const PARTICIPANT_HEIGHT = 48;
-
-/** 参与者框宽度 */
-export const PARTICIPANT_WIDTH = 140;
-
-/** 参与者中心间距（水平） */
-export const PARTICIPANT_SPACING = 200;
-
-/** 第一个参与者左侧留白 */
-export const PARTICIPANT_LEFT_PADDING = 80;
-
-/** 参与者中心 Y 坐标 */
-export const PARTICIPANT_CENTER_Y = PARTICIPANT_TOP_Y + PARTICIPANT_HEIGHT / 2;
-
-/** 参与者框底部 Y 坐标（生命线起点） */
-export const PARTICIPANT_BOTTOM_Y = PARTICIPANT_TOP_Y + PARTICIPANT_HEIGHT;
-
-/** 第一条消息的 Y 坐标 */
-export const FIRST_MESSAGE_Y = PARTICIPANT_BOTTOM_Y + 60;
-
-/** 消息行高（垂直间距） */
-export const MESSAGE_ROW_HEIGHT = 50;
-
-/** 生命线底部相对最后一条消息的额外延伸 */
-export const LIFELINE_BOTTOM_PADDING = 40;
-
-/** 激活条宽度 */
-export const ACTIVATION_BAR_WIDTH = 10;
-
-/** 激活条高度（默认占一条消息行） */
-export const ACTIVATION_BAR_HEIGHT = 30;
-
-/** Note 框宽度 */
+/** Note 框宽度（渲染尺寸，非布局坐标） */
 export const NOTE_WIDTH = 100;
 
-/** Note 框高度 */
+/** Note 框高度（渲染尺寸，非布局坐标） */
 export const NOTE_HEIGHT = 36;
 
-/** 块结构标签高度 */
+/** 块结构标签高度（渲染尺寸，非布局坐标） */
 export const BLOCK_LABEL_HEIGHT = 22;
 
-/** 块结构内边距 */
-export const BLOCK_PADDING = 8;
-
-/** Box 框标签高度 */
+/** Box 框标签高度（渲染尺寸，非布局坐标） */
 export const BOX_LABEL_HEIGHT = 24;
-
-/** Box 框内边距 */
-export const BOX_PADDING = 6;
-
-/** 计算参与者中心 X 坐标 */
-export function getParticipantX(index: number): number {
-  return PARTICIPANT_LEFT_PADDING + index * PARTICIPANT_SPACING + PARTICIPANT_WIDTH / 2;
-}
-
-/** 计算消息 Y 坐标 */
-export function getMessageY(sequence: number): number {
-  return FIRST_MESSAGE_Y + sequence * MESSAGE_ROW_HEIGHT;
-}

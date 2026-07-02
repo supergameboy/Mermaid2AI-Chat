@@ -42,6 +42,7 @@ import {
   type CanvasChangePayload,
 } from '../../services/index.js';
 import { CanvasChangeContext, type HandleCanvasChange } from './specialized-context.js';
+import { useSyncedMermaidCode } from '../../hooks/use-synced-mermaid-code.js';
 
 interface SpecializedShellProps {
   /** 当前画布状态 */
@@ -112,8 +113,8 @@ export function SpecializedShell(props: SpecializedShellProps) {
   }
   const canvasEmitter = canvasEmitterRef.current;
 
-  /** mermaidCode state — 由 emitCanvasChange 返回值更新（非 ref，触发重渲染） */
-  const [mermaidCode, setMermaidCode] = useState<string>('');
+  /** mermaidCode state — 服务端同步（syncCanvas.rawCode）+ 本地操作（emitCanvasChange 返回值） */
+  const { mermaidCode, setMermaidCode } = useSyncedMermaidCode(syncCanvas, codeConverter);
 
   // ============================================================
   // handleCanvasChange — 提供给 children renderer 的简化接口

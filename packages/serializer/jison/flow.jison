@@ -377,18 +377,22 @@ statement
     {$$=[];}
     | clickStatement separator
     {$$=[];}
-    | subgraph SPACE textNoTags SQS text SQE separator document end
+    | subgraphStart SPACE textNoTags SQS text SQE separator document end
     {$$=yy.addSubGraph($textNoTags,$document,$text);}
-    | subgraph SPACE textNoTags separator document end
+    | subgraphStart SPACE textNoTags separator document end
     {$$=yy.addSubGraph($textNoTags,$document,$textNoTags);}
     // | subgraph SPACE textNoTags separator document end
     // {$$=yy.addSubGraph($textNoTags,$document,$textNoTags);}
-    | subgraph separator document end
+    | subgraphStart separator document end
     {$$=yy.addSubGraph(undefined,$document,undefined);}
     | direction
     | acc_title acc_title_value  { $$=$acc_title_value.trim();yy.setAccTitle($$); }
     | acc_descr acc_descr_value  { $$=$acc_descr_value.trim();yy.setAccDescription($$); }
     | acc_descr_multiline_value { $$=$acc_descr_multiline_value.trim();yy.setAccDescription($$); }
+    ;
+
+subgraphStart
+    : subgraph { yy.enterScope(); }
     ;
 
 separator: NEWLINE | SEMI | EOF ;

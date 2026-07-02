@@ -10,7 +10,7 @@
  *
  * 关键设计:
  *   - compound: true 支持 subgraph 嵌套（parentId → dagre parent）
- *   - 动态节点尺寸（node.width/height 或 measured.dimensions 或默认值）
+ *   - 动态节点尺寸（非 subgraph 用 computeNodeSize 重算；subgraph 用默认值作为 dagre 初始尺寸，由 calculateSubgraphSize 独立计算输出尺寸）
  *   - 边 minlen 支持（edge.data.length → dagre minlen）
  *   - 自环边特殊处理（source === target，不参与 dagre 排名，绕节点一圈）
  *   - ranksep=120, nodesep=60（增大间距减少交叉）
@@ -171,10 +171,10 @@ export function layoutWithDagre(
     // 嵌套子图的 subgraphSizeMap 已包含其自身所有后代的尺寸，无需重复遍历
     const directChildren = childrenMap.get(node.id) ?? [];
     if (directChildren.length === 0) {
-      // 空子图使用默认尺寸
+      // 空子图使用默认尺寸（不复用旧布局产物，与 getNodeSize 保持一致）
       subgraphSizeMap.set(node.id, {
-        width: node.width ?? SUBGRAPH_DEFAULT_WIDTH,
-        height: node.height ?? SUBGRAPH_DEFAULT_HEIGHT,
+        width: SUBGRAPH_DEFAULT_WIDTH,
+        height: SUBGRAPH_DEFAULT_HEIGHT,
       });
       continue;
     }
@@ -298,15 +298,20 @@ function toDagreRankDir(direction: FlowchartDirection): string {
  *   - 忽略 node.width/height 旧值，避免容器尺寸与形状尺寸不一致
  *     （不一致会导致边起终点偏离形状边缘）
  *
- * subgraph 节点：使用 node.width/height 或默认尺寸
- *   - subgraph 尺寸由 calculateSubgraphSize 计算，需保留
+ * subgraph 节点：始终用默认尺寸作为 dagre 初始尺寸
+ *   - dagre compound 模式会自动扩张父节点以包含子节点，初始值仅作为最小下限
+ *   - 不使用 node.width/height 旧值 —— 旧值是上一次布局的产物，与方向强相关
+ *     （TB 方向 subgraph 窄高，LR 方向宽矮），复用旧值会导致方向切换时旧尺寸
+ *     成为新方向的下限（dagre 只扩张不收缩），subgraph 被迫保持过大尺寸，
+ *     子节点在过大空间内居中分布，节点间距异常
+ *   - subgraph 最终输出尺寸由 calculateSubgraphSize 基于子节点包围盒独立计算
  */
 function getNodeSize(node: MermaidNode): { width: number; height: number } {
-  // subgraph 节点需要更大尺寸以容纳子节点
+  // subgraph 节点：始终用默认尺寸作为 dagre 初始尺寸（见上方 JSDoc 说明）
   if (node.data.isSubgraph === true) {
     return {
-      width: node.width ?? SUBGRAPH_DEFAULT_WIDTH,
-      height: node.height ?? SUBGRAPH_DEFAULT_HEIGHT,
+      width: SUBGRAPH_DEFAULT_WIDTH,
+      height: SUBGRAPH_DEFAULT_HEIGHT,
     };
   }
 

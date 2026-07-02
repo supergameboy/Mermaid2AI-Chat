@@ -1,115 +1,49 @@
 {
   "canvas": {
-    "diagramType": "flowchart",
+    "diagramType": "sequenceDiagram",
     "nodes": [
       {
-        "id": "node_1782393434665_0",
-        "type": "default",
+        "id": "seq_part_1782850785857_0",
+        "type": "sequence-participant",
         "position": {
-          "x": 38,
-          "y": 188
+          "x": 0,
+          "y": 0
         },
         "data": {
-          "label": "识别第一行",
-          "shape": "rect",
-          "_sourceLine": 2
-        },
-        "width": 92,
-        "height": 72,
-        "measured": {
-          "width": 92,
-          "height": 72
+          "label": "参与者1",
+          "shape": "seq-participant",
+          "participantType": "participant"
         }
       },
       {
-        "id": "node_1782393435781_1",
-        "type": "default",
+        "id": "seq_part_1782850786233_1",
+        "type": "sequence-participant",
         "position": {
-          "x": 20,
-          "y": 20
+          "x": 0,
+          "y": 0
         },
         "data": {
-          "label": "输入Mermaid 代码",
-          "shape": "rounded",
-          "_sourceLine": 3
-        },
-        "width": 128,
-        "height": 72,
-        "measured": {
-          "width": 128,
-          "height": 72
-        }
-      },
-      {
-        "id": "node_1782609804396_0",
-        "type": "default",
-        "position": {
-          "x": -80,
-          "y": 25.75
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "circle"
-        },
-        "width": 124,
-        "height": 124,
-        "measured": {
-          "width": 124,
-          "height": 124
-        }
-      },
-      {
-        "id": "node_1782609819162_1",
-        "type": "default",
-        "position": {
-          "x": -72,
-          "y": 33.75
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "diamond"
-        },
-        "width": 108,
-        "height": 108,
-        "measured": {
-          "width": 108,
-          "height": 108
-        }
-      },
-      {
-        "id": "node_1782609944794_0",
-        "type": "default",
-        "position": {
-          "x": -138,
-          "y": 38.5
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "circle"
-        },
-        "width": 124,
-        "height": 124
-      }
-    ],
-    "edges": [
-      {
-        "id": "Lnode_1782393435781_1node_1782393434665_00",
-        "source": "node_1782393435781_1",
-        "target": "node_1782393434665_0",
-        "data": {
-          "edgeStyle": "arrow",
-          "length": 1,
-          "_sourceLine": 4
-        },
-        "markerEnd": {
-          "type": "arrow",
-          "marker": "arrow_point"
+          "label": "参与者2",
+          "shape": "seq-actor",
+          "participantType": "participant"
         }
       }
     ],
-    "direction": "TD",
-    "needsLayout": false,
-    "rawCode": "flowchart TD\n\nnode_1782393434665_0[识别第一行]\nnode_1782393435781_1(输入Mermaid 代码)\nnode_1782393435781_1 --> node_1782393434665_0\n\nnode_1782609804396_0((新节点))\nnode_1782609819162_1{新节点}\nnode_1782609944794_0((新节点))"
+    "edges": [],
+    "metadata": {
+      "participants": [
+        {
+          "id": "seq_part_1782850785857_0",
+          "label": "参与者1",
+          "participantType": "participant"
+        },
+        {
+          "id": "seq_part_1782850786233_1",
+          "label": "参与者2",
+          "participantType": "participant"
+        }
+      ]
+    }
   },
   "consumed": {
     "consumed": false,
@@ -117,8 +51,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 576,
-    "y": 164.5,
-    "zoom": 2
+    "x": 182.46997647345484,
+    "y": 212.6452319693147,
+    "zoom": 0.7578582832551989
   }
 }

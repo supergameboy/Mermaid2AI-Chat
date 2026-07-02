@@ -132,8 +132,21 @@ function serializeMessagesWithBlocks(
   const lines: string[] = [];
   const blocks = metadata?.blocks ?? [];
   const notes = metadata?.notes ?? [];
-  const createdActors = toStringNumberMap(metadata?.createdActors);
-  const destroyedActors = toStringNumberMap(metadata?.destroyedActors);
+  // 修复4（P1-1，v7 循环验证修复）：从 canvas.edges 派生 createdActors/destroyedActors Map
+  //   B2 数据源迁移将 createdActors/destroyedActors 从 GraphMetadata 迁移到 edge.data.create/destroy
+  //   原 toStringNumberMap(metadata?.createdActors) 读取已废弃字段，恒为空 Map
+  //   现改为遍历 edges，edge.data.create === true 时加入 createdActors（key=edge.target, value=edge.data.sequence）
+  //   注意：create/destroy prefix 输出逻辑归 B4.1，B2 仅完成数据源读取方迁移
+  const createdActors = new Map<string, number>();
+  const destroyedActors = new Map<string, number>();
+  for (const edge of canvas.edges) {
+    if (edge.data.create === true) {
+      createdActors.set(edge.target, edge.data.sequence ?? 0);
+    }
+    if (edge.data.destroy === true) {
+      destroyedActors.set(edge.target, edge.data.sequence ?? 0);
+    }
+  }
 
   // 按 sequence 排序边
   const sortedEdges = [...canvas.edges].sort((a, b) => {
@@ -321,8 +334,3 @@ function serializeBlockNode(
 // 辅助函数
 // ============================================================
 
-/** 将 string→unknown 映射转为 string→number 映射（用于 createdActors/destroyedActors） */
-function toStringNumberMap(data: Record<string, unknown> | undefined): Map<string, number> {
-  if (!data) return new Map();
-  return new Map(Object.entries(data).map(([k, val]) => [k, Number(val)]));
-}

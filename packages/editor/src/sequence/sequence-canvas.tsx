@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   isGraphCanvasState,
+  mapCanvasStateToAst,
   type CanvasState,
   type GraphCanvasState,
   type GraphMetadata,
@@ -46,6 +47,7 @@ import { ConnectionStatus } from '../components/connection-status.js';
 import { CodeEditor } from '../components/code-editor.js';
 import { InlineEditor } from '../components/inline-editor.js';
 import type { ConnectionMode } from '../nodes/index.js';
+import { useSyncedMermaidCode } from '../hooks/use-synced-mermaid-code.js';
 import {
   ParticipantRow,
   MessageRow,
@@ -54,21 +56,18 @@ import {
   BoxFrame,
   Lifeline,
   ActivationBar,
+  SequenceArrowMarkers,
 } from './index.js';
 import {
-  PARTICIPANT_WIDTH,
-  PARTICIPANT_LEFT_PADDING,
-  PARTICIPANT_SPACING,
-  PARTICIPANT_TOP_Y,
-  PARTICIPANT_HEIGHT,
-  PARTICIPANT_BOTTOM_Y,
-  FIRST_MESSAGE_Y,
-  MESSAGE_ROW_HEIGHT,
-  LIFELINE_BOTTOM_PADDING,
-  ACTIVATION_BAR_HEIGHT,
-  getParticipantX,
-  getMessageY,
-} from './layout-constants.js';
+  calculateLayout,
+  type ActorLayout,
+  type MessageLayoutItem,
+} from './sequence-layout.js';
+import { SEQUENCE_LAYOUT_CONFIG } from './sequence-constants.js';
+import { screenToSvg } from './svg-coords.js';
+import { useSequenceConnect } from './use-sequence-connect.js';
+import { useSequenceReorder } from './use-sequence-reorder.js';
+import { useSequenceViewport } from './use-sequence-viewport.js';
 import {
   ParticipantEditor,
   MessageEditor,
@@ -102,13 +101,6 @@ interface Selection {
   id: string | number;
 }
 
-/** 激活范围（某参与者在某消息区间内处于活动状态） */
-interface ActivationRange {
-  participantId: string;
-  startSequence: number;
-  endSequence: number;
-}
-
 // ============================================================
 // 辅助函数
 // ============================================================
@@ -131,72 +123,22 @@ function readSequenceBoxes(metadata: GraphMetadata | undefined): SequenceBoxInfo
   return v;
 }
 
-/** 从 metadata 安全读取 createdActors */
-function readCreatedActors(metadata: GraphMetadata | undefined): Record<string, number> {
-  if (!metadata) return {};
-  const v = metadata.createdActors;
-  if (typeof v !== 'object' || v === null) return {};
-  return v as Record<string, number>;
-}
+/**
+ * B2 v7 修复5 遗留死代码清理（B3.1 顺手修复）：
+ *   - readCreatedActors / readDestroyedActors 已删除
+ *   - 原因：B2 v7 修复5 删除了 GraphMetadata.createdActors/destroyedActors 字段定义
+ *     （数据源迁移到 edge.data.create/destroy，单一数据源原则）
+ *   - 这两个 helper 函数引用已删除的字段，且从未被使用（grep 验证仅定义处出现）
+ *   - 删除死代码符合"禁止过渡期代码"和"架构缺陷必须解决"原则
+ */
 
-/** 从 metadata 安全读取 destroyedActors */
-function readDestroyedActors(metadata: GraphMetadata | undefined): Record<string, number> {
-  if (!metadata) return {};
-  const v = metadata.destroyedActors;
-  if (typeof v !== 'object' || v === null) return {};
-  return v as Record<string, number>;
-}
-
-/** 计算所有参与者的激活范围 */
-function computeActivationRanges(edges: MermaidEdge[]): ActivationRange[] {
-  const ranges: ActivationRange[] = [];
-  const sortedEdges = [...edges].sort((a, b) => {
-    const sa = typeof a.data.sequence === 'number' ? a.data.sequence : 0;
-    const sb = typeof b.data.sequence === 'number' ? b.data.sequence : 0;
-    return sa - sb;
-  });
-
-  // 每个参与者的活动起点
-  const activeStart = new Map<string, number>();
-
-  for (const edge of sortedEdges) {
-    const seq = typeof edge.data.sequence === 'number' ? edge.data.sequence : 0;
-    const target = edge.target;
-
-    if (edge.data.activate === true) {
-      if (!activeStart.has(target)) {
-        activeStart.set(target, seq);
-      }
-    }
-
-    if (edge.data.deactivate === true) {
-      const start = activeStart.get(target);
-      if (start !== undefined) {
-        ranges.push({
-          participantId: target,
-          startSequence: start,
-          endSequence: seq + 1,
-        });
-        activeStart.delete(target);
-      }
-    }
-  }
-
-  // 未关闭的激活延伸到最后
-  const lastEdge = sortedEdges[sortedEdges.length - 1];
-  const lastSeq = lastEdge && typeof lastEdge.data.sequence === 'number'
-    ? lastEdge.data.sequence
-    : 0;
-  for (const [participantId, start] of activeStart) {
-    ranges.push({
-      participantId,
-      startSequence: start,
-      endSequence: lastSeq + 1,
-    });
-  }
-
-  return ranges;
-}
+/**
+ * B3.3 改造（v9）：删除 computeActivationRanges / ActivationRange
+ *   - 原因：被 layout.models.activations 取代（calculateLayout 阶段3 processMessages
+ *     调用 newActivation 推入，BoundsModels.activations 持久保留所有激活记录）
+ *   - ActivationBar 渲染改用 layout.models.activations[i]（单一数据源）
+ *   - 详见 B3-L2 设计文档 v9 双数据源处理决策问题2
+ */
 
 /** 计算块结构嵌套深度 */
 function computeBlockDepth(block: SequenceBlockInfo, allBlocks: SequenceBlockInfo[]): number {
@@ -219,12 +161,14 @@ function computeBlockDepth(block: SequenceBlockInfo, allBlocks: SequenceBlockInf
 export function SequenceCanvas(props: SequenceCanvasProps) {
   const {
     syncCanvas,
+    syncViewport,
     consumed,
     canvasSource,
     lastConsumedAt,
     connectionStatus,
     onCanvasChange,
     onResetConsumed,
+    onViewportChange,
     onDiagramTypeChange,
   } = props;
 
@@ -276,8 +220,8 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }
   const canvasEmitter = canvasEmitterRef.current;
 
-  /** mermaidCode state — 由 emitCanvasChange 返回值更新（非 ref，触发重渲染） */
-  const [mermaidCode, setMermaidCode] = useState<string>('');
+  /** mermaidCode state — 服务端同步（syncCanvas.rawCode）+ 本地操作（emitCanvasChange 返回值） */
+  const { mermaidCode, setMermaidCode } = useSyncedMermaidCode(syncCanvas, codeConverter);
 
   // ============================================================
   // 同步外部状态
@@ -320,41 +264,36 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     });
   }, [edges]);
 
-  const lastSequence = useMemo(() => {
-    if (sortedEdges.length === 0) return 0;
-    const last = sortedEdges[sortedEdges.length - 1];
-    return typeof last.data.sequence === 'number' ? last.data.sequence : 0;
-  }, [sortedEdges]);
-
-  const lastMessageY = useMemo(() => {
-    if (sortedEdges.length === 0) return FIRST_MESSAGE_Y;
-    return getMessageY(lastSequence);
-  }, [sortedEdges, lastSequence]);
-
-  const activationRanges = useMemo(() => computeActivationRanges(edges), [edges]);
-
-  // 参与者 id → 索引映射
-  const participantIndexMap = useMemo(() => {
-    const map = new Map<string, number>();
-    participants.forEach((p, i) => map.set(p.id, i));
-    return map;
-  }, [participants]);
-
   // ============================================================
-  // 画布尺寸
+  // B3.3 改造（v9）：派生 SequenceAST + LayoutResult（单一数据源）
   // ============================================================
+  // 数据流：GraphCanvasState → mapCanvasStateToAst → SequenceAST → calculateLayout → LayoutResult
+  // 渲染层（8 个子组件）从 layout 派生 props，删除原 lastMessageY/activationRanges/
+  // participantIndexMap/canvasWidth/canvasHeight 等重复计算
+  // 详见 B3-L2 设计文档 v9 调用路径 + SequenceCanvas 改造细节
 
-  const canvasWidth = useMemo(() => {
-    const lastX = getParticipantX(Math.max(participants.length - 1, 0));
-    return lastX + PARTICIPANT_WIDTH / 2 + PARTICIPANT_LEFT_PADDING;
-  }, [participants.length]);
+  const graphCanvas = useMemo<GraphCanvasState>(() => ({
+    diagramType: 'sequenceDiagram',
+    nodes,
+    edges,
+    metadata,
+  }), [nodes, edges, metadata]);
 
-  const canvasHeight = useMemo(() => {
-    return Math.max(
-      lastMessageY + LIFELINE_BOTTOM_PADDING + 40,
-      PARTICIPANT_BOTTOM_Y + 200,
-    );
-  }, [lastMessageY]);
+  const ast = useMemo(() => mapCanvasStateToAst(graphCanvas), [graphCanvas]);
+  const layout = useMemo(() => calculateLayout(ast), [ast]);
+
+  // canvasWidth/canvasHeight/viewBox 直接来自 layout（单一数据源，删除原 useMemo 重复计算）
+  const { canvasWidth, canvasHeight, viewBox } = layout;
+  // P3-2 修复：bottomY 提取为顶部一次性变量（stopy 类型为 number | undefined，空图场景可能 undefined）
+  // 与 calculateLayout 阶段6 的 (data.stopy ?? 0) 策略一致，避免在多处重复 ?? 0
+  const bottomY = layout.bounds.stopy ?? 0;
+
+  // 消息布局查找性能优化（O(1) 查找）：sequence → MessageLayoutItem
+  const messageLayoutMap = useMemo(() => {
+    const m = new Map<number, MessageLayoutItem>();
+    for (const item of layout.messageLayouts) m.set(item.sequence, item);
+    return m;
+  }, [layout.messageLayouts]);
 
   // ============================================================
   // 通知外部更新（Stage 7：统一走 CanvasEmitter）
@@ -689,6 +628,185 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     : null;
 
   // ============================================================
+  // B4 编辑模式升级：拖拽连线 + 拖拽排序 + 画布平移缩放
+  // ============================================================
+  // 设计文档：docs/design/sequence-editing-mode-upgrade.md
+  // 三个独立 hook 各管一种拖拽状态机，通过回调通知 Canvas 修改 state
+
+  // SVG 元素 ref（viewport hook 用于 wheel 监听 + 坐标转换）
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  // transform 容器 ref（用于空白区域判断）
+  const transformGroupRef = useRef<SVGGElement | null>(null);
+
+  // 画布平移缩放 hook
+  const { viewport, isPanning, startPan, updatePan, endPan } = useSequenceViewport({
+    svgRef,
+    syncViewport,
+    onViewportChange,
+  });
+
+  // 平移 window 监听器（isPanning 时注册，endPan 后自动移除）
+  useEffect(() => {
+    if (!isPanning) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      updatePan(e.clientX, e.clientY);
+    };
+    const handleMouseUp = () => {
+      endPan();
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isPanning, updatePan, endPan]);
+
+  // 屏幕坐标 → SVG 坐标转换（供 connect/reorder hook 使用）
+  const toSvgCoords = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } => {
+      if (svgRef.current === null) return { x: 0, y: 0 };
+      return screenToSvg(clientX, clientY, svgRef.current, viewport);
+    },
+    [viewport],
+  );
+
+  // 命中检测：SVG 坐标 → 参与者 id（覆盖整个参与者列：顶部 actor 到底部 mirror）
+  const hitTestParticipant = useCallback(
+    (svgX: number, svgY: number): string | null => {
+      for (const p of layout.participantLayouts) {
+        const actorLayout = layout.actors.get(p.participantId);
+        if (!actorLayout) continue;
+        const xMin = actorLayout.x;
+        const xMax = actorLayout.x + actorLayout.width;
+        const yMin = actorLayout.y;
+        const yMax = actorLayout.bottomY + actorLayout.height;
+        if (svgX >= xMin && svgX <= xMax && svgY >= yMin && svgY <= yMax) {
+          return p.participantId;
+        }
+      }
+      return null;
+    },
+    [layout],
+  );
+
+  // 命中检测：SVG Y 坐标 → dropIndex（消息插入位置 0..N）
+  const hitTestDropIndex = useCallback(
+    (svgY: number): number => {
+      const sorted = [...layout.messageLayouts].sort((a, b) => a.sequence - b.sequence);
+      for (let i = 0; i < sorted.length; i++) {
+        if (svgY < sorted[i].bounds.y) {
+          return i;
+        }
+      }
+      return sorted.length;
+    },
+    [layout.messageLayouts],
+  );
+
+  // 创建新消息（拖拽连线完成时调用）
+  const handleCreateMessage = useCallback(
+    (sourceId: string, targetId: string) => {
+      const newEdge: MermaidEdge = {
+        id: `edge-${Date.now()}`,
+        source: sourceId,
+        target: targetId,
+        type: 'sequence-message',
+        data: {
+          edgeStyle: 'arrow',
+          messageType: 'solid-arrow',
+          sequence: edgesRef.current.length,
+          label: undefined,
+        },
+      };
+      setEdges((eds) => [...eds, newEdge]);
+      // 自动选中新 edge + 进入编辑状态
+      setSelection({ type: 'message', id: newEdge.id });
+      setEditingMessageId(newEdge.id);
+      setTimeout(() => notifyUpdate(), 0);
+    },
+    [notifyUpdate],
+  );
+
+  // 重排消息（拖拽排序完成时调用）
+  const handleReorderMessage = useCallback(
+    (messageId: string, fromIndex: number, toIndex: number) => {
+      // 不可变更新：sort by sequence → splice out → splice in → re-assign sequence 0..N
+      const sorted = [...edgesRef.current].sort((a, b) => {
+        const sa = typeof a.data.sequence === 'number' ? a.data.sequence : 0;
+        const sb = typeof b.data.sequence === 'number' ? b.data.sequence : 0;
+        return sa - sb;
+      });
+      if (fromIndex < 0 || fromIndex >= sorted.length) return;
+      const clampedTo = Math.max(0, Math.min(toIndex, sorted.length));
+      const [moved] = sorted.splice(fromIndex, 1);
+      sorted.splice(clampedTo, 0, moved);
+      // 重新分配 sequence = index（0..N 连续整数，保证 sortedEdges 索引一致）
+      const newEdges = sorted.map((e, i) => ({
+        ...e,
+        data: { ...e.data, sequence: i },
+      }));
+      setEdges(newEdges);
+      setTimeout(() => notifyUpdate(), 0);
+    },
+    [notifyUpdate],
+  );
+
+  // 连线拖拽 hook
+  const { dragState: connectDragState, startConnectionDrag } = useSequenceConnect({
+    onCreateMessage: handleCreateMessage,
+    hitTestParticipant,
+    toSvgCoords,
+  });
+
+  // 排序拖拽 hook
+  const { dragState: reorderDragState, startReorderDrag } = useSequenceReorder({
+    onReorderMessage: handleReorderMessage,
+    hitTestDropIndex,
+    toSvgCoords,
+  });
+
+  // 画布 mousedown：空白区域 + 中键触发平移
+  const handleCanvasMouseDown = useCallback(
+    (e: React.MouseEvent<SVGSVGElement>) => {
+      // 中键（button === 1）：任意位置触发平移，preventDefault 阻止浏览器自动滚动
+      if (e.button === 1) {
+        e.preventDefault();
+        startPan(e.clientX, e.clientY);
+        return;
+      }
+      // 左键（button === 0）：仅空白区域触发平移
+      if (e.button === 0) {
+        const isEmptyArea =
+          e.target === svgRef.current || e.target === transformGroupRef.current;
+        if (isEmptyArea) {
+          startPan(e.clientX, e.clientY);
+        }
+        // 非空白区域不处理，让子元素自己的 onClick/onMouseDown 处理
+      }
+    },
+    [startPan],
+  );
+
+  // drop indicator Y 坐标（拖拽排序时渲染蓝色横线）
+  const dropIndicatorY = useMemo(() => {
+    if (reorderDragState.type !== 'reordering') return 0;
+    const sorted = [...layout.messageLayouts].sort((a, b) => a.sequence - b.sequence);
+    if (sorted.length === 0) return 0;
+    if (reorderDragState.dropIndex <= 0) {
+      return sorted[0].bounds.y - SEQUENCE_LAYOUT_CONFIG.messageMargin / 2;
+    }
+    if (reorderDragState.dropIndex >= sorted.length) {
+      return sorted[sorted.length - 1].bounds.y + SEQUENCE_LAYOUT_CONFIG.messageMargin / 2;
+    }
+    return (
+      (sorted[reorderDragState.dropIndex - 1].bounds.y +
+        sorted[reorderDragState.dropIndex].bounds.y) /
+      2
+    );
+  }, [reorderDragState, layout.messageLayouts]);
+
+  // ============================================================
   // 渲染
   // ============================================================
 
@@ -716,95 +834,44 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
         <div
           className="canvas-container"
           onClick={handleClearSelection}
-          style={{ overflow: 'auto' }}
+          style={{
+            overflow: 'hidden',
+            cursor: isPanning ? 'grabbing' : 'default',
+          }}
         >
           <svg
+            ref={svgRef}
+            onMouseDown={handleCanvasMouseDown}
             width={canvasWidth}
             height={canvasHeight}
+            viewBox={viewBox}
             style={{ display: 'block', background: '#fafafa' }}
           >
             <defs>
-              {/* 实心三角箭头 */}
-              <marker
-                id="seq-arrow-filled"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#333" />
-              </marker>
-              {/* 开放三角箭头 */}
-              <marker
-                id="seq-arrow-open"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="#333" strokeWidth="1.5" />
-              </marker>
-              {/* 十字箭头 */}
-              <marker
-                id="seq-arrow-cross"
-                viewBox="0 0 10 10"
-                refX="5"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <path d="M 0 0 L 10 10 M 10 0 L 0 10" stroke="#333" strokeWidth="2" fill="none" />
-              </marker>
-              {/* 圆点箭头 */}
-              <marker
-                id="seq-arrow-point"
-                viewBox="0 0 10 10"
-                refX="5"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <circle cx="5" cy="5" r="4" fill="#333" />
-              </marker>
-              {/* 双向箭头（起点） */}
-              <marker
-                id="seq-arrow-bidirectional"
-                viewBox="0 0 10 10"
-                refX="0"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <path d="M 10 0 L 0 5 L 10 10 z" fill="#333" />
-              </marker>
+              {/* B3.4：箭头 marker 定义集中管理（9 个 marker，策略B 多类型共用）
+                  - 5 个现有 marker（filled/open/cross/point/bidirectional）
+                  - 4 个新增 marker（solid-top/solid-bottom/stick-top/stick-bottom)
+                  - 详见 arrow-markers.tsx */}
+              <SequenceArrowMarkers />
             </defs>
+
+            {/* viewport transform 容器：所有画布内容 + 拖拽临时元素受 transform 影响 */}
+            <g
+              ref={transformGroupRef}
+              transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}
+            >
 
             {/* 1. Box 分组框（背景层） */}
             {boxes.map((box, idx) => {
-              // 计算 box 的左右边界
-              const actorIndices = box.actorKeys
-                .map((key) => participantIndexMap.get(key))
-                .filter((v): v is number => v !== undefined);
-              if (actorIndices.length === 0) return null;
-              const minIdx = Math.min(...actorIndices);
-              const maxIdx = Math.max(...actorIndices);
-              const leftX = getParticipantX(minIdx) - PARTICIPANT_WIDTH / 2 - 6;
-              const rightX = getParticipantX(maxIdx) + PARTICIPANT_WIDTH / 2 + 6;
+              const layoutItem = layout.boxLayouts[idx];
+              if (!layoutItem) return null;
               return (
                 <BoxFrame
                   key={`box-${idx}`}
                   box={box}
                   boxIndex={idx}
-                  leftX={leftX}
-                  rightX={rightX}
-                  lastMessageY={lastMessageY}
+                  layout={layoutItem}
+                  bottomY={bottomY}
                   selected={selection?.type === 'box' && selection.id === idx}
                   onSelect={handleSelectBox}
                 />
@@ -813,112 +880,137 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
 
             {/* 2. Block 块结构框（背景层） */}
             {blocks.map((block, idx) => {
+              const loopModel = layout.models.loops[idx];
+              if (!loopModel) return null;
               const depth = computeBlockDepth(block, blocks);
-              // 块的左右边界覆盖所有参与者
-              const leftX = participants.length > 0
-                ? getParticipantX(0) - PARTICIPANT_WIDTH / 2 - 20
-                : 40;
-              const rightX = participants.length > 0
-                ? getParticipantX(participants.length - 1) + PARTICIPANT_WIDTH / 2 + 20
-                : 400;
               return (
                 <BlockFrame
                   key={`block-${idx}`}
-                  type={block.type}
-                  label={block.label}
-                  startMessage={block.startMessage}
-                  endMessage={block.endMessage}
-                  lastSequence={lastSequence}
-                  leftX={leftX}
-                  rightX={rightX}
+                  block={block}
+                  blockIndex={idx}
+                  loopModel={loopModel}
                   depth={depth}
                   selected={selection?.type === 'block' && selection.id === idx}
-                  blockIndex={idx}
                   onSelect={handleSelectBlock}
                 />
               );
             })}
 
             {/* 3. 生命线 */}
-            {participants.map((p, i) => (
-              <Lifeline
-                key={`lifeline-${p.id}`}
-                x={getParticipantX(i)}
-                lastMessageY={lastMessageY}
-                selected={selection?.type === 'participant' && selection.id === p.id}
-              />
-            ))}
-
-            {/* 4. 激活条 */}
-            {activationRanges.map((range, idx) => {
-              const participantIdx = participantIndexMap.get(range.participantId);
-              if (participantIdx === undefined) return null;
-              const x = getParticipantX(participantIdx);
-              const y = getMessageY(range.startSequence) - ACTIVATION_BAR_HEIGHT / 2;
-              const height = (range.endSequence - range.startSequence) * MESSAGE_ROW_HEIGHT;
+            {layout.participantLayouts.map((p) => {
+              const actorLayout = layout.actors.get(p.participantId);
+              if (!actorLayout) return null;
               return (
-                <ActivationBar
-                  key={`activation-${idx}`}
-                  x={x}
-                  y={y}
-                  height={height}
-                  selected={false}
+                <Lifeline
+                  key={`lifeline-${p.participantId}`}
+                  layout={actorLayout}
+                  bottomY={bottomY}
+                  selected={selection?.type === 'participant' && selection.id === p.participantId}
                 />
               );
             })}
 
+            {/* 4. 激活条（P1-2 修复：删除冗余 actorLayout prop，全部从 activation 派生） */}
+            {layout.models.activations.map((activation, idx) => (
+              <ActivationBar
+                key={`activation-${idx}`}
+                activation={activation}
+                selected={false}
+              />
+            ))}
+
             {/* 5. 消息箭头 */}
             {sortedEdges.map((edge) => {
-              const sourceIdx = participantIndexMap.get(edge.source);
-              const targetIdx = participantIndexMap.get(edge.target);
-              if (sourceIdx === undefined || targetIdx === undefined) return null;
               const seq = typeof edge.data.sequence === 'number' ? edge.data.sequence : 0;
+              const layoutItem = messageLayoutMap.get(seq);
+              if (!layoutItem) return null;
+              const fromActorLayout = layout.actors.get(edge.source);
+              const toActorLayout = layout.actors.get(edge.target);
+              if (!fromActorLayout || !toActorLayout) return null;
               return (
                 <MessageRow
                   key={edge.id}
                   message={edge}
-                  sourceX={getParticipantX(sourceIdx)}
-                  targetX={getParticipantX(targetIdx)}
-                  y={getMessageY(seq)}
+                  layout={layoutItem}
+                  fromActorLayout={fromActorLayout}
+                  toActorLayout={toActorLayout}
                   selected={selection?.type === 'message' && selection.id === edge.id}
                   showSequenceNumber={autonumber}
                   onSelect={handleSelectMessage}
                   onEdit={handleEditMessage}
+                  onReorderStart={startReorderDrag}
                 />
               );
             })}
 
-            {/* 6. 注释框 */}
+            {/* 6. 注释框（P3-3 修复：删除 overParticipantLayout 冗余 prop） */}
             {notes.map((note, idx) => {
-              const participantIdx = participantIndexMap.get(note.participantId);
-              if (participantIdx === undefined) return null;
+              const layoutItem = layout.noteLayouts[idx];
+              if (!layoutItem) return null;
+              const participantLayout = layout.actors.get(note.participantId);
+              if (!participantLayout) return null;
               return (
                 <NoteRow
                   key={`note-${idx}`}
                   note={note}
                   noteIndex={idx}
-                  participantX={getParticipantX(participantIdx)}
+                  layout={layoutItem}
+                  participantLayout={participantLayout}
                   selected={selection?.type === 'note' && selection.id === idx}
                   onSelect={handleSelectNote}
                 />
               );
             })}
 
-            {/* 7. 参与者框（顶层） */}
-            {participants.map((p, i) => {
-              const node = nodes.find((n) => n.id === p.id);
+            {/* 7. 参与者框（顶层 + 底部镜像，P1-4 + P1-1 修复） */}
+            {layout.participantLayouts.map((p) => {
+              const actorLayout = layout.actors.get(p.participantId);
+              if (!actorLayout) return null;
+              const node = nodes.find((n) => n.id === p.participantId);
               if (!node) return null;
               return (
                 <ParticipantRow
-                  key={p.id}
+                  key={p.participantId}
                   participant={node}
-                  x={getParticipantX(i)}
-                  selected={selection?.type === 'participant' && selection.id === p.id}
+                  layout={actorLayout}
+                  mirrorActors={SEQUENCE_LAYOUT_CONFIG.mirrorActors}
+                  selected={selection?.type === 'participant' && selection.id === p.participantId}
                   onSelect={handleSelectParticipant}
                   onEdit={handleEditParticipant}
+                  onConnectionStart={startConnectionDrag}
                 />
               );
             })}
+
+            {/* 拖拽临时连线（位于 <g transform> 内部，使用 SVG 坐标，受 viewport transform 影响） */}
+            {connectDragState.type === 'connecting' && (
+              <line
+                x1={connectDragState.sourceX}
+                y1={connectDragState.sourceY}
+                x2={connectDragState.currentX}
+                y2={connectDragState.currentY}
+                stroke="#1890ff"
+                strokeWidth={2}
+                strokeDasharray="4,4"
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* 拖拽排序 drop indicator（位于 <g transform> 内部，使用 SVG 坐标） */}
+            {reorderDragState.type === 'reordering' && (
+              <line
+                x1={0}
+                y1={dropIndicatorY}
+                x2={canvasWidth}
+                y2={dropIndicatorY}
+                stroke="#1890ff"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+            </g>
           </svg>
 
           {/* 内联编辑器：参与者 */}
@@ -927,7 +1019,11 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
               className="inline-editor-overlay"
               style={{
                 position: 'absolute',
-                top: PARTICIPANT_TOP_Y + PARTICIPANT_HEIGHT + 8,
+                top: (() => {
+                  // B3.3 改造：从 layout 派生位置（原 PARTICIPANT_TOP_Y + PARTICIPANT_HEIGHT + 8）
+                  const actorLayout = layout.actors.get(editingParticipant.id);
+                  return actorLayout ? actorLayout.y + actorLayout.height + 8 : 80;
+                })(),
                 left: '50%',
                 transform: 'translateX(-50%)',
                 zIndex: 1000,

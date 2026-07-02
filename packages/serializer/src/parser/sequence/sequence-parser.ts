@@ -39,6 +39,8 @@ import type {
 import type { SequenceAST } from '../../ast/sequence-ast.js';
 import type { Actor, Box, Message } from './types.js';
 import { SequenceDB } from './sequence-db.js';
+// 公共 API：CanvasState → AST 逆向映射（B2 新增，供 B3 渲染层 bounds 算法消费）
+export { mapCanvasStateToAst } from './sequence-ast-mapper.js';
 import {
   LINETYPE,
   PLACEMENT,
@@ -110,6 +112,7 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
       // sequence 专用扩展字段（MermaidNodeData 显式字段）
       sequenceActorType: actor.type,
       sequenceActorWrap: actor.wrap,
+      sequenceExplicitlyDeclared: actor.explicitlyDeclared,
       ...(actor.box ? { sequenceBoxName: actor.box.name } : {}),
       ...(Object.keys(actor.links).length > 0 ? { sequenceLinks: actor.links } : {}),
       ...(Object.keys(actor.properties).length > 0 ? { sequenceProperties: actor.properties } : {}),
@@ -154,6 +157,8 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
   let messageSequence = 0;
   let lastEdgeIndex: number | undefined; // 跟踪最近创建的 edge 索引，用于关联 deactivate 信号
   let autonumberEnabled = false;
+  // msgIndex → edgeIndex 映射，用于关联 ast.createdActors/destroyedActors 到 edge.data.create/destroy（B2 数据源迁移）
+  const msgIndexToEdgeIndex = new Map<number, number>();
 
   for (let i = 0; i < ast.messages.length; i++) {
     const msg = ast.messages[i];
@@ -257,7 +262,24 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
     // 普通消息 → edge
     if (msg.from && msg.to && linetype !== undefined) {
       const arrowTypeStr = LINETYPE_TO_ARROW_TYPE[linetype];
-      const arrowType = (arrowTypeStr ?? 'solid-arrow') as SequenceArrowType;
+      // 修复8（P2-4，v7 循环验证修复）：移除 `?? 'solid-arrow'` fallback，
+      //   未知 LINETYPE 抛错（与 message-serializer.ts P2-4 修复对齐，禁止 fallback 掩盖主逻辑缺陷）
+      if (!arrowTypeStr) {
+        throw new Error(
+          `mapAstToCanvasState: unknown LINETYPE "${String(linetype)}" cannot map to SequenceArrowType`,
+        );
+      }
+      let arrowType = arrowTypeStr as SequenceArrowType;
+      // central-connection 修复（v5 架构缺陷修复）：
+      //   jison central-connection 规则设置 msg.type=signaltype, msg.centralConnection=CENTRAL_CONNECTION_*
+      //   messageType 应反映 centralConnection 类型，而非 signaltype
+      //   若 msg.centralConnection 非零，覆盖 arrowType 为 central-connection 类型
+      if (msg.centralConnection && msg.centralConnection !== 0) {
+        const centralTypeStr = LINETYPE_TO_ARROW_TYPE[msg.centralConnection];
+        if (centralTypeStr) {
+          arrowType = centralTypeStr as SequenceArrowType;
+        }
+      }
       const edgeStyle = mapArrowTypeToEdgeStyle(arrowType);
       const messageText = typeof msg.message === 'string' ? msg.message : '';
 
@@ -267,7 +289,6 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
         messageType: arrowType,
         sequence: messageSequence,
         ...(msg.activate ? { activate: true } : {}),
-        ...(msg.centralConnection ? { centralConnection: msg.centralConnection } : {}),
       };
 
       const edgeId = `seq-edge-${i}`;
@@ -279,9 +300,12 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
         data,
       });
       lastEdgeIndex = edges.length - 1;
+      msgIndexToEdgeIndex.set(i, lastEdgeIndex);
+      // 修复6（P2-1，v7 循环验证修复）：messageSequence++ 移入 if 块内
+      //   phantom message（msg.from/to 为 undefined，如 central-connection 的 phantom）不递增 sequence，
+      //   否则 Note 的 messageIndex 和 Block 的 startMessage/endMessage 会与普通消息的 sequence 错位
+      messageSequence++;
     }
-
-    messageSequence++;
   }
 
   // 关闭未闭合的块
@@ -298,6 +322,28 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
   }
 
   // ============================================================
+  // 3.5 派生 edge.data.create/destroy（从 ast.createdActors/destroyedActors）
+  //
+  // 数据源迁移（B2）：createdActors/destroyedActors 从 GraphMetadata 迁移到 edge.data
+  //   - ast.createdActors[actorId] = msgIndex 表示"参与者在第 msgIndex 条消息时被创建"
+  //   - 通过 msgIndexToEdgeIndex 找到对应 edge，设置 edge.data.create = true
+  //   - 仅当 edge.target === actorId 时设置（mermaid 语义约定：create 后跟的消息 target 是被创建参与者）
+  //   - 反向映射（mapCanvasStateToAst）对称地从 edge.data.create 派生 createdActors[edge.target]
+  // ============================================================
+  for (const [actorId, msgIndex] of ast.createdActors) {
+    const edgeIndex = msgIndexToEdgeIndex.get(msgIndex);
+    if (edgeIndex !== undefined && edges[edgeIndex].target === actorId) {
+      edges[edgeIndex].data.create = true;
+    }
+  }
+  for (const [actorId, msgIndex] of ast.destroyedActors) {
+    const edgeIndex = msgIndexToEdgeIndex.get(msgIndex);
+    if (edgeIndex !== undefined && edges[edgeIndex].target === actorId) {
+      edges[edgeIndex].data.destroy = true;
+    }
+  }
+
+  // ============================================================
   // 4. 构建 metadata
   // ============================================================
   const metadata: GraphMetadata = {
@@ -308,8 +354,6 @@ function mapAstToCanvasState(ast: SequenceAST): GraphCanvasState {
     autonumber: autonumberEnabled,
     // sequence 专用扩展字段（GraphMetadata 显式字段，单一数据源在 types.ts）
     sequenceBoxes,
-    createdActors: Object.fromEntries(ast.createdActors),
-    destroyedActors: Object.fromEntries(ast.destroyedActors),
     ...(ast.accTitle ? { accTitle: ast.accTitle } : {}),
     ...(ast.accDescr ? { accDescription: ast.accDescr } : {}),
   };
@@ -355,8 +399,19 @@ function isBlockMid(linetype: number): boolean {
 /**
  * 将 SequenceArrowType 映射为 MermaidEdgeStyle
  * sequence 的边样式简化为 arrow/dotted-arrow 两类（实际箭头细由 messageType 区分）
+ *
+ * 修复7（P2-3，v7 循环验证修复）：central-connection 三种类型使用 `-->`（DOTTED_OPEN_ARROW），
+ *   edgeStyle 应映射为 'dotted-arrow'，与 ARROW_SYNTAX 的 `-->` 语义一致。
+ *   原代码对 central-connection 返回 'arrow'（solid），与序列化输出 `-->`（dotted）不一致，
+ *   渲染层若以 edgeStyle 判定线型会渲染为实线。
  */
 function mapArrowTypeToEdgeStyle(arrowType: SequenceArrowType): MermaidEdgeStyle {
+  // central-connection 三种类型使用 `-->`（dotted），映射为 dotted-arrow
+  if (arrowType === 'central-connection' ||
+      arrowType === 'central-connection-reverse' ||
+      arrowType === 'central-connection-dual') {
+    return 'dotted-arrow';
+  }
   if (arrowType.startsWith('dotted') || arrowType.includes('-dotted')) {
     return 'dotted-arrow';
   }

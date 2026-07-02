@@ -2,28 +2,31 @@
  * BoxFrame — 时序图 Box 分组框（围绕一组参与者）
  *
  * 单一职责：在参与者组周围渲染带名称和背景色的矩形框
- * 位置由父组件根据参与者实际索引计算后传入
+ *
+ * B3.3 改造（v9）：
+ *   - props 从固定坐标（leftX/rightX/lastMessageY）改为 layout prop（BoxLayoutItem）+ bottomY
+ *   - x = layout.bounds.x
+ *   - y = layout.bounds.y - BOX_LABEL_HEIGHT（标签条在框上方）
+ *   - width = layout.bounds.width
+ *   - height = bottomY - layout.bounds.y（延伸到生命线底部）
+ *   - box.name 用于标签文本
+ *   - box.color 用于框颜色
+ *   - 删除原 PARTICIPANT_TOP_Y/PARTICIPANT_HEIGHT/BOX_PADDING 常量依赖
  */
 import { memo } from 'react';
 import type { SequenceBoxInfo } from '@mermaid2aichat/serializer';
-import {
-  PARTICIPANT_TOP_Y,
-  PARTICIPANT_HEIGHT,
-  BOX_LABEL_HEIGHT,
-  BOX_PADDING,
-} from './layout-constants.js';
+import type { BoxLayoutItem } from './sequence-layout.js';
+import { BOX_LABEL_HEIGHT } from './layout-constants.js';
 
 interface BoxFrameProps {
-  /** Box 信息 */
+  /** Box 信息（业务数据源，含 id/name/color/actorKeys） */
   box: SequenceBoxInfo;
-  /** Box 在 sequenceBoxes 数组中的索引（用于选中和编辑回调） */
+  /** Box 在 sequenceBoxes 数组中的索引 */
   boxIndex: number;
-  /** 框左边界 X 坐标（最左参与者的左边界 - padding） */
-  leftX: number;
-  /** 框右边界 X 坐标（最右参与者的右边界 + padding） */
-  rightX: number;
-  /** 最后一条消息的 Y 坐标（用于计算框底部） */
-  lastMessageY: number;
+  /** Box 布局项（来自 layout.boxLayouts[i]，含 bounds） */
+  layout: BoxLayoutItem;
+  /** 框底部 Y 坐标（来自 layout.bounds.stopy，覆盖到生命线底部） */
+  bottomY: number;
   /** 是否被选中 */
   selected: boolean;
   /** 点击选中回调 */
@@ -34,16 +37,15 @@ interface BoxFrameProps {
 export const BoxFrame = memo(function BoxFrame({
   box,
   boxIndex,
-  leftX,
-  rightX,
-  lastMessageY,
+  layout,
+  bottomY,
   selected,
   onSelect,
 }: BoxFrameProps) {
-  const topY = PARTICIPANT_TOP_Y - BOX_LABEL_HEIGHT - BOX_PADDING;
-  const bottomY = Math.max(lastMessageY + 20, PARTICIPANT_TOP_Y + PARTICIPANT_HEIGHT + 40);
-  const width = rightX - leftX;
-  const height = bottomY - topY;
+  const x = layout.bounds.x;
+  const y = layout.bounds.y - BOX_LABEL_HEIGHT;
+  const width = layout.bounds.width;
+  const height = bottomY - layout.bounds.y;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -56,8 +58,8 @@ export const BoxFrame = memo(function BoxFrame({
       onClick={handleClick}
     >
       <rect
-        x={leftX}
-        y={topY}
+        x={x}
+        y={y}
         width={width}
         height={height}
         fill={box.color || 'rgba(24, 144, 255, 0.05)'}
@@ -69,8 +71,8 @@ export const BoxFrame = memo(function BoxFrame({
       />
       {/* 顶部标签条 */}
       <rect
-        x={leftX}
-        y={topY}
+        x={x}
+        y={y}
         width={Math.max(box.name.length * 8 + 16, 50)}
         height={BOX_LABEL_HEIGHT}
         fill={box.color || '#1890ff'}
@@ -78,8 +80,8 @@ export const BoxFrame = memo(function BoxFrame({
         ry={2}
       />
       <text
-        x={leftX + 8}
-        y={topY + BOX_LABEL_HEIGHT / 2}
+        x={x + 8}
+        y={y + BOX_LABEL_HEIGHT / 2}
         dominantBaseline="central"
         fontSize={12}
         fontWeight={600}

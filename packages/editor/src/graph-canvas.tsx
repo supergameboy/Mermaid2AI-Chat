@@ -66,6 +66,7 @@ import {
   getViewportCenterFlowPosition,
   isSubgraphNode,
   getSubgraphAbsolutePosition,
+  findStartNode,
 } from './graph-canvas-helpers.js';
 import { Toolbar } from './components/toolbar.js';
 import { NodeLibrary } from './components/node-library.js';
@@ -79,6 +80,7 @@ import { CodeEditor } from './components/code-editor.js';
 import { MindmapTreePanel, collectDescendantIds } from './components/mindmap/index.js';
 import { ArchitectureTreePanel } from './components/architecture/architecture-tree-panel.js';
 import { ArchitectureLayoutPanel } from './components/architecture/architecture-layout-panel.js';
+import { useSyncedMermaidCode } from './hooks/use-synced-mermaid-code.js';
 // M0: 触发 architecture icon 自动注册到 IconRegistry
 import './components/architecture-icon-registration.js';
 import './styles.css';
@@ -123,6 +125,9 @@ function GraphCanvasInner(props: GraphCanvasProps) {
 
   const reactFlow = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
+  // reactFlowRef：持有 useReactFlow 实例，避免 applyCanvasChange useCallback 依赖 reactFlow 导致频繁重建
+  const reactFlowRef = useRef(reactFlow);
+  reactFlowRef.current = reactFlow;
 
   const [nodes, setNodes, onNodesChange] = useNodesState<MermaidNode>(syncNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MermaidEdge>(syncEdges);
@@ -177,8 +182,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   }
   const canvasEmitter = canvasEmitterRef.current;
 
-  /** mermaidCode state — 由 emitCanvasChange 返回值更新（非 ref，触发重渲染） */
-  const [mermaidCode, setMermaidCode] = useState<string>('');
+  /** mermaidCode state — 服务端同步（syncCanvas.rawCode）+ 本地操作（emitCanvasChange 返回值） */
+  const { mermaidCode, setMermaidCode } = useSyncedMermaidCode(syncCanvas, codeConverter);
 
   const [localDirection, setLocalDirection] = useState<FlowchartDirection>(syncDirection);
 
@@ -392,6 +397,18 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const layouted = layoutFn(newNodes, currentEdges, directionRef.current, effectiveMetadata);
       newNodes = layouted.nodes;
       newEdges = layouted.edges;
+
+      // 重布局后居中到逻辑起点节点，便于从起点开始浏览
+      const startNode = findStartNode(newNodes, currentEdges);
+      if (startNode) {
+        const zoom = reactFlowRef.current.getViewport().zoom;
+        const cx = startNode.position.x + (startNode.width ?? 0) / 2;
+        const cy = startNode.position.y + (startNode.height ?? 0) / 2;
+        // setTimeout(0)：等待 setNodes 渲染后再 setCenter，与 onDirectionChange 的 updateNodeInternals 时序模式一致
+        setTimeout(() => {
+          reactFlowRef.current.setCenter(cx, cy, { zoom });
+        }, 0);
+      }
     } else {
       // 非重布局：按标志独立执行重算子图和重算连线
       if (rec.subgraph && diagramType === 'flowchart') {
@@ -1673,7 +1690,6 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 edgeTypes={edgeTypes}
                 deleteKeyCode={null}
                 zoomOnDoubleClick={false}
-                fitView
                 defaultEdgeOptions={{
                   type: connectionMode === 'nearest' ? 'floating' : 'smoothstep',
                 }}

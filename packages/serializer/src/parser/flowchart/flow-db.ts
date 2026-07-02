@@ -72,7 +72,7 @@ interface LinkData {
   id: string;
 }
 
-/** jison parser 调用的 yy 对象接口 */
+/** jison parser 调用的 yy 对象接口（FlowDB 方法签名子集） */
 export interface FlowDBYY {
   addVertex: FlowDB['addVertex'];
   addLink: FlowDB['addLink'];
@@ -91,6 +91,19 @@ export interface FlowDBYY {
   setDiagramTitle: FlowDB['setDiagramTitle'];
   firstGraph: FlowDB['firstGraph'];
   lex: { firstGraph: FlowDB['firstGraph'] };
+}
+
+/**
+ * Recognizer 专用的 yy 对象接口
+ *
+ * 扩展 FlowDBYY，新增 enterScope（subgraphStart 归约时调用）。
+ * enterScope 是 RecognizerCollector 专有方法（FlowDB 不需要），
+ * 因为 Recognizer 使用 pendingStack 栈结构区分 subgraph 作用域，
+ * 而 FlowDB 使用 flat 的 subGraphs 列表 + 节点 ID 引用。
+ */
+export interface RecognizerYY extends FlowDBYY {
+  /** 进入 subgraph 作用域（jison subgraphStart 归约时调用） */
+  enterScope: () => void;
 }
 
 // ============================================================

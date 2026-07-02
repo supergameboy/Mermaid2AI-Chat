@@ -458,6 +458,8 @@ export type { JisonParseResult, JisonParser } from './parser/jison-parser.js';
 // sequence 专用解析器
 export { parseSequence as parseSequenceCode } from './parser/sequence/sequence-parser.js';
 export type { SequenceParseResult } from './parser/sequence/sequence-parser.js';
+// sequence CanvasState → AST 逆向映射（B2 新增，供 B3 渲染层 bounds 算法消费）
+export { mapCanvasStateToAst } from './parser/sequence/sequence-parser.js';
 
 // class 专用解析器
 export { parseClass as parseClassCode } from './parser/class/class-parser.js';

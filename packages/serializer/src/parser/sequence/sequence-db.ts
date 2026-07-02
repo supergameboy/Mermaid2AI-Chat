@@ -10,7 +10,6 @@
  *   - 移除 commonClear/setAccTitle 等 commonDb 依赖（在本地实现）
  *   - 移除 ImperativeState 依赖（使用直接字段）
  *   - 移除 log 依赖（解析层不输出日志）
- *   - 移除 yaml 依赖（addActor 的 metadata 简化为可选字段透传）
  *   - 移除 addDetails（依赖 document.getElementById，不在解析层支持）
  *   - 适配 TypeScript 严格模式（禁止 any，禁止 ! 非空断言）
  *   - 保留 addActor/addMessage/addSignal/addNote/addLinks/addALink/addProperties/addBox/apply 逻辑
@@ -23,6 +22,7 @@
  *   - LINETYPE/ARROWTYPE/PLACEMENT 作为实例属性挂载，供 jison 语法动作引用
  */
 
+import * as yaml from 'js-yaml';
 import type { Actor, AddMessageParams, Box, Message, Note } from './types.js';
 import type { SequenceAST } from '../../ast/sequence-ast.js';
 import {
@@ -55,10 +55,15 @@ interface SequenceState {
   diagramTitle: string | undefined;
 }
 
-/** 参与者元数据（简化版，不做 YAML 解析） */
-interface ParticipantMetaData {
+/**
+ * 参与者元数据（B1 修复：使用 yaml.load 完整解析，对齐官方 sequenceDb.addActor）
+ *
+ * 支持完整 yaml 语法：type/alias 显式字段 + 索引签名承载其他 yaml 字段（如 tags/custom 等）
+ */
+export interface ParticipantMetaData {
   type?: string;
   alias?: string;
+  [key: string]: unknown;
 }
 
 /** jison parser 调用的 yy 对象接口 */
@@ -185,6 +190,10 @@ export class SequenceDB {
       description = { text: doc.alias, wrap: description?.wrap ?? undefined, type: effectiveType };
     }
 
+    // 显式声明判别：addActor 第 4 参数 type（= jison obj.draw）
+    //   定义（'participant'/'actor'/...）→ 显式声明；undefined → 消息派生
+    const isExplicit = type !== undefined;
+
     const old = this.state.actors.get(id);
     if (old) {
       // 已存在：检查 box 冲突
@@ -197,6 +206,11 @@ export class SequenceDB {
       // 不改变已设置的 box
       assignedBox = old.box ? old.box : this.state.currentBox;
       old.box = assignedBox;
+
+      // OR 语义：已存在的显式 actor 不被后续隐式调用降级
+      // 必须在 early return 之前更新，否则 `participant X`（无 AS 子句，description=null）
+      // 在 `X->>Y` 之后处理时，early return 会跳过 explicitlyDeclared 更新
+      old.explicitlyDeclared = old.explicitlyDeclared === true || isExplicit;
 
       // 不允许 nulling description
       if (old && name === old.name && description == null) {
@@ -223,6 +237,7 @@ export class SequenceDB {
       actorCnt: null,
       rectData: null,
       type: effectiveType ?? PARTICIPANT_TYPE.PARTICIPANT,
+      explicitlyDeclared: old?.explicitlyDeclared === true || isExplicit,
     };
 
     this.state.actors.set(id, actor);
@@ -243,20 +258,34 @@ export class SequenceDB {
     this.state.prevActor = id;
   }
 
-  /** 解析参与者元数据（简化版，不依赖 yaml） */
+  /**
+   * 解析参与者元数据（B1 修复：使用 yaml.load 完整解析，对齐官方 sequenceDb.addActor）
+   *
+   * 行为:
+   *   - 合法 yaml: 返回解析后的 ParticipantMetaData（含 type/alias/其他字段）
+   *   - 非法 yaml 语法（如缺逗号）: yaml.load 抛 YAMLException，try-catch 捕获返回空对象
+   *   - yaml.load 返回非对象（字符串/数字/数组）: 视为无效 metadata，返回空对象
+   *
+   * 空对象行为: doc?.type=undefined → effectiveType 走默认值；doc?.alias=undefined → 不覆盖 description
+   *
+   * @param metadata - yaml 格式的元数据字符串（如 "type: 'queue'\nalias: 'My Queue'"）
+   * @returns 解析后的参与者元数据（非法时返回空对象，由调用方走默认值）
+   */
   private parseParticipantMetadata(metadata: string): ParticipantMetaData {
-    // 简化处理：仅识别 type 和 alias 字段
-    // 官方使用 yaml.load，此处用简单正则避免引入 yaml 依赖
-    const result: ParticipantMetaData = {};
-    const typeMatch = /type:\s*['"]?([^'"\n,}]+)['"]?/i.exec(metadata);
-    if (typeMatch) {
-      result.type = typeMatch[1].trim();
+    try {
+      const doc = yaml.load(metadata) as unknown;
+      // yaml.load 可能返回字符串/数字/数组/对象/null，仅对象类型有效
+      if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+        return doc as ParticipantMetaData;
+      }
+      // 非对象（字符串/数字/数组/null）：视为无效 metadata，返回空对象走默认值
+      return {};
+    } catch {
+      // yaml.load 抛异常（非法 yaml 语法，如缺逗号）：
+      // 对齐官方 sequenceDb.addActor 的 try-catch 行为，返回空对象走默认值
+      // 用户输入边界校验，非程序错误（institution.md：用户输入可兜底，程序错误不可包容）
+      return {};
     }
-    const aliasMatch = /alias:\s*['"]?([^'"\n,}]+)['"]?/i.exec(metadata);
-    if (aliasMatch) {
-      result.alias = aliasMatch[1].trim();
-    }
-    return result;
   }
 
   // ============================================================

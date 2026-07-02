@@ -698,6 +698,10 @@ export type MermaidNodeData = {
   sequenceLinks?: Record<string, unknown>;
   /** sequenceDiagram: 参与者属性映射（值来自 JSON.parse，类型不确定） */
   sequenceProperties?: Record<string, unknown>;
+  /** sequenceDiagram: 是否为显式声明（participant/actor 语句）vs 消息派生
+   *  undefined 表示 UI 创建或旧数据，序列化时默认视为显式（输出 participant 声明）
+   *  mapCanvasStateToAst 读取时 `?? true` 兜底（UI 创建的 node 视为显式） */
+  sequenceExplicitlyDeclared?: boolean;
 };
 
 // ============================================================
@@ -741,6 +745,22 @@ export type MermaidEdgeData = {
   activate?: boolean;
   /** sequenceDiagram: 是否停用参与者（对应 `-` 后缀） */
   deactivate?: boolean;
+  /**
+   * sequenceDiagram: 是否创建目标参与者（对应 `create` 语句）
+   *
+   * B2 前置 B4.1（P1-1 修复）：字段扩展从 B4.1 前置到 B2，保证 mapCanvasStateToAst
+   * 一次性完整实现 createdActors 派生逻辑。数据源迁移：从 metadata.createdActors
+   * 迁移到 edge.data.create，单一数据源在 edge。
+   */
+  create?: boolean;
+  /**
+   * sequenceDiagram: 是否销毁参与者（对应 `destroy` 语句）
+   *
+   * B2 前置 B4.1（P1-1 修复）：字段扩展从 B4.1 前置到 B2，保证 mapCanvasStateToAst
+   * 一次性完整实现 destroyedActors 派生逻辑。数据源迁移：从 metadata.destroyedActors
+   * 迁移到 edge.data.destroy，单一数据源在 edge。
+   */
+  destroy?: boolean;
   /** stateDiagram: 转换标签 */
   transitionLabel?: string;
   /** architecture: 边方向信息 */
@@ -920,10 +940,10 @@ export interface GraphMetadata {
   // === sequenceDiagram 扩展字段 ===
   /** sequenceDiagram: Box 分组信息（box 语句定义的参与者分组） */
   sequenceBoxes?: SequenceBoxInfo[];
-  /** sequenceDiagram: 创建的参与者映射（create 语句） */
-  createdActors?: Record<string, unknown>;
-  /** sequenceDiagram: 销毁的参与者映射（destroy 语句） */
-  destroyedActors?: Record<string, unknown>;
+  // 修复5（P3-1，v7 循环验证修复）：createdActors/destroyedActors 字段已删除
+  //   B2 数据源迁移将 createdActors/destroyedActors 从 GraphMetadata 迁移到 edge.data.create/destroy
+  //   单一数据源在 MermaidEdgeData.create/destroy（types.ts MermaidEdgeData 定义）
+  //   序列化器（sequence-serializer.ts）从 canvas.edges 派生 Map，不再读取 GraphMetadata
 }
 
 // ============================================================

@@ -10,8 +10,10 @@
  * - mapNodeTypeForFlowchart：subgraph 节点类型映射
  * - centerNodeAt：计算节点左上角位置
  * - getViewportCenterFlowPosition：viewport 中心 flow 坐标
+ * - findStartNode：查找流程图逻辑起点节点（无入边的顶层节点）
  */
 import type {
+  MermaidEdge,
   MermaidNode,
   MermaidShapeType,
 } from '@mermaid2aichat/serializer';
@@ -125,4 +127,44 @@ export function getViewportCenterFlowPosition(
     x: containerW / 2,
     y: containerH / 2,
   });
+}
+
+/**
+ * 查找流程图逻辑起点节点
+ *
+ * 算法：无入边的顶层节点（flowchart 起始节点）
+ *   - 顶层节点 = 无 parentId 的节点
+ *   - 无入边 = 不在任何 edge.target 中
+ *   - 取第一个（按 nodes 数组顺序，保持解析顺序）
+ *   - fallback：循环图（所有顶层节点都有入边）→ 第一个顶层节点
+ *   - fallback：全嵌套（无顶层节点）→ nodes[0]
+ *
+ * @param nodes - 画布节点数组
+ * @param edges - 画布边数组
+ * @returns 逻辑起点节点，空画布返回 undefined
+ */
+export function findStartNode(
+  nodes: MermaidNode[],
+  edges: MermaidEdge[],
+): MermaidNode | undefined {
+  if (nodes.length === 0) return undefined;
+
+  // 顶层节点（无 parentId）
+  const topLevelNodes = nodes.filter((n) => !n.parentId);
+  if (topLevelNodes.length === 0) {
+    // 全嵌套 fallback：所有节点都在 subgraph 内
+    return nodes[0];
+  }
+
+  // 有入边的节点 ID 集合
+  const nodesWithIncoming = new Set(edges.map((e) => e.target));
+
+  // 无入边的顶层节点（逻辑起点）
+  const startNodes = topLevelNodes.filter((n) => !nodesWithIncoming.has(n.id));
+  if (startNodes.length > 0) {
+    return startNodes[0];
+  }
+
+  // 循环图 fallback：所有顶层节点都有入边
+  return topLevelNodes[0];
 }

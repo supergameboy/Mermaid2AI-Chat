@@ -11,22 +11,23 @@
  * 关键决策：
  *   - 决策10 方案B：适配器模式，RecognizerCollector 实现 FlowDBYY 接口，
  *     保留 mermaid jison 原文件不变，仅在 parser.yy 上下文做替换
- *   - 决策11：pendingStack 机制（简化为单数组）解决 addSubGraph 顺序倒置问题
+ *     （注：flow.jison 新增 subgraphStart 非终结符触发 enterScope，见 sibling-subgraph-fix.md）
+ *   - 决策11：pendingStack 栈结构解决 addSubGraph 顺序倒置 + 平级 subgraph 问题
  *   - 决策14：preserveIndent 语义收缩（仅保留缩进与顺序）
  *
- * pendingStack 机制（决策11 简化实现）：
+ * pendingStack 机制（决策11 栈结构实现）：
  *   jison addSubGraph 在子内容解析完后调用（顺序倒置，证据见 flow.jison:380-387）。
- *   RecognizerCollector 维护单数组 blocks，addSubGraph 调用时：
- *     1. 将 blocks 当作 subgraph 内部的 childBlocks
- *     2. 为 childBlocks 中所有 block 递增 indent（+2，表示嵌套层级加深）
- *     3. 创建 SubgraphOpenBlock + SubgraphCloseBlock（indent=0，由外层 addSubGraph 递增）
- *     4. 清空 blocks，加入 [openBlock, ...childBlocks, closeBlock]
- *   嵌套 subgraph 通过递归 addSubGraph 调用自动累加 indent（已通过例子验证）。
+ *   为区分平级 subgraph 各自的子内容，RecognizerCollector 维护 pendingStack 栈：
+ *     - enterScope()（jison subgraphStart 归约时调用）push 新空 scope
+ *     - addVertex/addLink 等 push block 到栈顶 scope
+ *     - addSubGraph pop 栈顶 scope 作为 childBlocks，递增 indent（+2），
+ *       打包 [openBlock, ...childBlocks, closeBlock] push 到外层 scope
+ *   平级 subgraph：各自独立 scope，互不累积，打包后在外层 scope 中平级。
+ *   嵌套 subgraph：内层先 addSubGraph pop 打包，外层后 addSubGraph pop（含内层打包）再打包。
  *
- *   与设计文档决策11 的差异：设计文档说"pendingStack: PendingList[]（栈结构）"，
- *   实际实现简化为单数组。这是等价的，因为 jison 的 addSubGraph 调用顺序保证了
- *   blocks 的正确性（嵌套 subgraph 先调用 addSubGraph，外层 subgraph 后调用）。
- *   设计文档修订见 Stage 3 记录。
+ *   历史教训：曾简化为单数组 blocks，导致平级 subgraph 被错误嵌套（第二个 subgraph
+ *   把第一个 subgraph 的打包结果当作自己的 childBlocks）。根因是单数组无法区分
+ *   不同 subgraph 的子内容。已恢复为栈结构，详见 docs/design/sibling-subgraph-fix.md。
  *
  * 已知限制（待 Stage 4 EdgeConverter 实现时决策）：
  *   - shapeData 节点元数据（@{ icon, form, pos, img, ... }）未完整承载到 VertexBlock，
@@ -48,7 +49,7 @@ import * as yaml from 'js-yaml';
 import { parser as flowParser } from '../parser/jison/flow-parser.js';
 import { preprocessCode } from '../detector/preprocessor.js';
 import { normalizeDirection } from '../parser/direction-utils.js';
-import type { FlowDBYY } from '../parser/flowchart/flow-db.js';
+import type { RecognizerYY } from '../parser/flowchart/flow-db.js';
 import type {
   FlowText,
   FlowVertexTypeParam,
@@ -601,9 +602,18 @@ function extractDirectionFromList(list: unknown[]): { dir: FlowchartDirection | 
  *
  * jison 只支持直接属性，因此所有 jison 调用的方法都在构造函数中 bind。
  */
-class RecognizerCollector implements FlowDBYY {
-  /** block 列表（单数组，pendingStack 机制简化实现） */
-  private blocks: FlowchartRecognizedBlock[] = [];
+class RecognizerCollector implements RecognizerYY {
+  /**
+   * block 栈（恢复决策11 原设计的 PendingList[] 栈结构）
+   *
+   * - pendingStack[0] 是顶层 scope
+   * - enterScope() push 新 scope（subgraph 子内容进入新 scope）
+   * - addSubGraph() pop 当前 scope 作为 childBlocks，打包后 push 到外层 scope
+   *
+   * 这解决了单数组实现中平级 subgraph 被错误嵌套的 bug：
+   * 平级 subgraph 各自独立 scope，互不累积。
+   */
+  private pendingStack: FlowchartRecognizedBlock[][] = [[]];
 
   /** 边索引（按产出顺序，用于 updateLink/updateLinkInterpolate 数字索引定位） */
   private edges: EdgeBlock[] = [];
@@ -634,10 +644,36 @@ class RecognizerCollector implements FlowDBYY {
     this.setAccDescription = this.setAccDescription.bind(this);
     this.setDiagramTitle = this.setDiagramTitle.bind(this);
     this.firstGraph = this.firstGraph.bind(this);
+    this.enterScope = this.enterScope.bind(this);
 
     this.lex = {
       firstGraph: this.firstGraph.bind(this),
     };
+  }
+
+  // ============================================================
+  // scope 栈管理（pendingStack）
+  // ============================================================
+
+  /**
+   * 进入 subgraph 作用域（jison subgraphStart 归约时调用）
+   *
+   * push 新的空 scope 到 pendingStack。
+   * 后续 addVertex/addLink 等 push 的 block 进入此 scope。
+   * addSubGraph 调用时 pop 此 scope 作为 childBlocks。
+   */
+  public enterScope(): void {
+    this.pendingStack.push([]);
+  }
+
+  /**
+   * push block 到当前 scope（pendingStack 栈顶）
+   *
+   * 所有 addVertex/addLink/addClass/setLink 等方法产出 block 时调用此方法，
+   * 替代原单数组实现的 this.pushBlock(block)。
+   */
+  private pushBlock(block: FlowchartRecognizedBlock): void {
+    this.pendingStack[this.pendingStack.length - 1].push(block);
   }
 
   // ============================================================
@@ -702,7 +738,7 @@ class RecognizerCollector implements FlowDBYY {
         nodeIds,
         styles: style,
       };
-      this.blocks.push(styleBlock);
+      this.pushBlock(styleBlock);
       return;
     }
 
@@ -742,7 +778,7 @@ class RecognizerCollector implements FlowDBYY {
       dir: dir ? normalizeDirection(dir) : undefined,
       props: props ?? undefined,
     };
-    this.blocks.push(block);
+    this.pushBlock(block);
   }
 
   // ============================================================
@@ -779,7 +815,7 @@ class RecognizerCollector implements FlowDBYY {
         const edgeId = isLastStart && isFirstEnd ? id : undefined;
 
         const block = this.createEdgeBlock(start, end, edgeData, edgeId);
-        this.blocks.push(block);
+        this.pushBlock(block);
         this.edges.push(block);
       }
     }
@@ -844,7 +880,7 @@ class RecognizerCollector implements FlowDBYY {
         interpolate,
         animate: undefined,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
 
     const indices = normalized.filter((p): p is number => typeof p === 'number');
@@ -859,7 +895,7 @@ class RecognizerCollector implements FlowDBYY {
         interpolate,
         animate: undefined,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
   }
 
@@ -899,7 +935,7 @@ class RecognizerCollector implements FlowDBYY {
         interpolate: undefined,
         animate: undefined,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
 
     const indices = normalized.filter((p): p is number => typeof p === 'number');
@@ -914,7 +950,7 @@ class RecognizerCollector implements FlowDBYY {
         interpolate: undefined,
         animate: undefined,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
   }
 
@@ -956,7 +992,7 @@ class RecognizerCollector implements FlowDBYY {
         styles: normalStyles,
         textStyles,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
   }
 
@@ -974,7 +1010,7 @@ class RecognizerCollector implements FlowDBYY {
       nodeIds,
       className,
     };
-    this.blocks.push(block);
+    this.pushBlock(block);
   }
 
   // ============================================================
@@ -997,7 +1033,7 @@ class RecognizerCollector implements FlowDBYY {
       indent: 0,
       dir: normalized,
     };
-    this.blocks.push(block);
+    this.pushBlock(block);
   }
 
   // ============================================================
@@ -1023,7 +1059,7 @@ class RecognizerCollector implements FlowDBYY {
         linkTarget: target,
         tooltip: undefined,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
     // 对齐 FlowDB.setLink：同时应用 clickable class
     this.setClass(ids, 'clickable');
@@ -1058,7 +1094,7 @@ class RecognizerCollector implements FlowDBYY {
         linkTarget: undefined,
         tooltip,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
   }
 
@@ -1085,7 +1121,7 @@ class RecognizerCollector implements FlowDBYY {
         linkTarget: undefined,
         tooltip: undefined,
       };
-      this.blocks.push(block);
+      this.pushBlock(block);
     }
     // 对齐 FlowDB.setClickEvent：同时应用 clickable class
     this.setClass(ids, 'clickable');
@@ -1098,15 +1134,17 @@ class RecognizerCollector implements FlowDBYY {
   /**
    * 添加 subgraph（jison 调用）
    *
-   * pendingStack 机制（决策11 简化实现）：
-   *   jison addSubGraph 在子内容解析完后调用（顺序倒置）。
-   *   将当前 blocks 当作 subgraph 内部的 childBlocks，
+   * pendingStack 机制（决策11 栈结构实现）：
+   *   jison subgraphStart 归约时已调用 enterScope() push 新 scope。
+   *   subgraph 内部的 addVertex/addLink 等 block 已进入该 scope。
+   *   addSubGraph 调用时 pop 该 scope 作为 childBlocks，
    *   为 childBlocks 递增 indent（+2），
    *   创建 SubgraphOpenBlock + SubgraphCloseBlock（indent=0），
-   *   清空 blocks，加入 [openBlock, ...childBlocks, closeBlock]。
+   *   打包 [openBlock, ...childBlocks, closeBlock] push 到外层 scope。
    *
-   * 嵌套 subgraph：内层 subgraph 先调用 addSubGraph，外层 subgraph 后调用。
-   *   外层 addSubGraph 会递增内层 block 的 indent，自动累加嵌套深度。
+   * 平级 subgraph：各自独立 scope，互不累积，打包后都在外层 scope 中平级。
+   * 嵌套 subgraph：内层 subgraph 先 addSubGraph pop 内层 scope 打包，
+   *   外层 addSubGraph pop 外层 scope（含内层打包结果）打包，自动累加 indent。
    *
    * @returns subgraphId（用于 jison 后续引用）
    */
@@ -1131,8 +1169,18 @@ class RecognizerCollector implements FlowDBYY {
     title = title || '';
     this.subCount = this.subCount + 1;
 
-    // pendingStack 机制：为 childBlocks 递增 indent（+2）
-    const childBlocks = this.blocks.map((b) => ({
+    // pop 当前 scope 作为 childBlocks（enterScope 时 push 的空数组）
+    // 前置不变量校验：每个 addSubGraph 必须对应一个 enterScope（栈深 >= 2）
+    // 若失配说明 jison 规则被破坏，立即暴露而非静默兜底
+    const rawChildBlocks = this.pendingStack.pop();
+    if (rawChildBlocks === undefined) {
+      throw new Error(
+        'pendingStack underflow: addSubGraph called without matching enterScope ' +
+          '(stack depth=0, expected >=1 after pop)',
+      );
+    }
+    // 为 childBlocks 递增 indent（+2）
+    const childBlocks = rawChildBlocks.map((b) => ({
       ...b,
       indent: b.indent + 2,
     }));
@@ -1159,8 +1207,13 @@ class RecognizerCollector implements FlowDBYY {
       subgraphId: id,
     };
 
-    // 清空 blocks，加入 [openBlock, ...childBlocks, closeBlock]
-    this.blocks = [openBlock, ...childBlocks, closeBlock];
+    // 打包 [openBlock, ...childBlocks, closeBlock] push 到外层 scope
+    const packagedBlocks: FlowchartRecognizedBlock[] = [
+      openBlock,
+      ...childBlocks,
+      closeBlock,
+    ];
+    this.pendingStack[this.pendingStack.length - 1].push(...packagedBlocks);
 
     return id;
   }
@@ -1187,7 +1240,7 @@ class RecognizerCollector implements FlowDBYY {
       indent: 0,
       accTitle: title,
     };
-    this.blocks.push(block);
+    this.pushBlock(block);
   }
 
   /** 设置无障碍描述（jison 调用） */
@@ -1199,7 +1252,7 @@ class RecognizerCollector implements FlowDBYY {
       indent: 0,
       accDescription: desc,
     };
-    this.blocks.push(block);
+    this.pushBlock(block);
   }
 
   /** 设置图表标题（jison 调用） */
@@ -1211,7 +1264,7 @@ class RecognizerCollector implements FlowDBYY {
       indent: 0,
       title,
     };
-    this.blocks.push(block);
+    this.pushBlock(block);
   }
 
   // ============================================================
@@ -1231,9 +1284,21 @@ class RecognizerCollector implements FlowDBYY {
   // 公共 API
   // ============================================================
 
-  /** 获取收集的 block 列表 */
+  /**
+   * 获取收集的 block 列表（返回顶层 scope）
+   *
+   * 前置不变量：解析结束时 pendingStack 应只剩 1 个元素（顶层 scope）。
+   * 若栈深 > 1 说明有未关闭的 subgraph（enterScope 未被 addSubGraph 配对 pop），
+   * 立即暴露而非返回不完整数据。
+   */
   public getBlocks(): readonly FlowchartRecognizedBlock[] {
-    return this.blocks;
+    if (this.pendingStack.length !== 1) {
+      throw new Error(
+        `pendingStack invariant violated: expected depth=1 after parse, got ${this.pendingStack.length} ` +
+          '(unclosed subgraph or enterScope/addSubGraph mismatch)',
+      );
+    }
+    return this.pendingStack[0];
   }
 }
 

@@ -171,11 +171,14 @@ function createDefaultNode(nodeId: string): MermaidNode {
 }
 
 /**
- * 决策17：合并两个 MermaidNode（incoming 非 undefined 的顶层字段覆盖 existing）
+ * 决策17：合并两个 MermaidNode
  *
  * id 是主键，永不变化。
- * data 字段通过 mergeNodeData 深层合并。
- * 其他顶层可选字段（parentId/extent/selected 等）按 incoming 非 undefined 覆盖。
+ * data 字段通过 mergeNodeData 深层合并（incoming 非 undefined 字段覆盖 existing）。
+ * parentId 首次定义生效（first-wins），对齐 Mermaid 官方 addVertex 语义 ——
+ *   节点的 subgraph 归属由首次 addVertex 调用决定，后续 addVertex 仅更新属性不改变归属。
+ *   详见 docs/design/node-attribution-fix.md。
+ * 其他顶层可选字段（extent/selected 等）按 incoming 非 undefined 覆盖。
  */
 function mergeNode(existing: MermaidNode, incoming: MermaidNode): MermaidNode {
   const incomingRecord = incoming as unknown as Record<string, unknown>;
@@ -183,8 +186,8 @@ function mergeNode(existing: MermaidNode, incoming: MermaidNode): MermaidNode {
   const mergedTop: Record<string, unknown> = { ...existingRecord };
 
   for (const key of Object.keys(incomingRecord)) {
-    if (key === 'data' || key === 'id') {
-      continue; // data 单独处理， id 保持 existing
+    if (key === 'data' || key === 'id' || key === 'parentId') {
+      continue; // data 单独处理，id 保持 existing，parentId 首次定义生效
     }
     const value = incomingRecord[key];
     if (value !== undefined) {

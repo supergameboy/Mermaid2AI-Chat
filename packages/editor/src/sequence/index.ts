@@ -15,26 +15,18 @@ export { BoxFrame } from './box-frame.js';
 export { Lifeline } from './lifeline.js';
 export { ActivationBar } from './activation-bar.js';
 
-// 布局常量导出（供外部测试和扩展使用）
+// B3.4：箭头 marker 定义 + 类型映射（9 个 marker，策略B 多类型共用）
+export { SequenceArrowMarkers, getArrowMarkerConfig } from './arrow-markers.js';
+export type { ArrowMarkerConfig } from './arrow-markers.js';
+
+// B3.4：central-connection 圆形节点渲染（v11：派生映射 + 渲染组件）
+export { CentralConnectionRender, deriveCentralConnectionType } from './central-connection-render.js';
+export type { CentralConnectionType, CentralConnectionRenderProps } from './central-connection-render.js';
+
+// 渲染尺寸常量导出（B3.3 改造后仅保留 4 个渲染尺寸，布局坐标常量已删除）
 export {
-  PARTICIPANT_TOP_Y,
-  PARTICIPANT_HEIGHT,
-  PARTICIPANT_WIDTH,
-  PARTICIPANT_SPACING,
-  PARTICIPANT_LEFT_PADDING,
-  PARTICIPANT_CENTER_Y,
-  PARTICIPANT_BOTTOM_Y,
-  FIRST_MESSAGE_Y,
-  MESSAGE_ROW_HEIGHT,
-  LIFELINE_BOTTOM_PADDING,
-  ACTIVATION_BAR_WIDTH,
-  ACTIVATION_BAR_HEIGHT,
   NOTE_WIDTH,
   NOTE_HEIGHT,
   BLOCK_LABEL_HEIGHT,
-  BLOCK_PADDING,
   BOX_LABEL_HEIGHT,
-  BOX_PADDING,
-  getParticipantX,
-  getMessageY,
 } from './layout-constants.js';

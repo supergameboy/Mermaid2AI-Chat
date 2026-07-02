@@ -100,15 +100,15 @@ describe('BoundsModels activations 字段（B3.1 遗漏修复）', () => {
     };
 
     bounds.newActivation(msg, actors);
-    bounds.endActivation({ from: 'actor-1' });
+    bounds.endActivation({ from: 'actor-1', stopy: 150 });
 
     const { models } = bounds.getBounds();
     // endActivation 仅 splice 私有栈，models.activations 仍保留 1 个记录
     // 对齐 newLoop/endLoop 模式（endLoop pop 栈，models.loops 仍保留）
     expect(models.activations.length).toBe(1);
     expect(models.activations[0].actor).toBe('actor-1');
-    // stopy 应在 endActivation 时被填入 verticalPos
-    expect(models.activations[0].stopy).toBeDefined();
+    // stopy 应在 endActivation 时被填入传入的 message.stopy（对齐官方 activeEnd 语义）
+    expect(models.activations[0].stopy).toBe(150);
   });
 
   it('多次 newActivation 应累积到 models.activations', () => {

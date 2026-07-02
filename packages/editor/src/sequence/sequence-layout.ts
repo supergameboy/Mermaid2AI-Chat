@@ -500,15 +500,37 @@ function processMessages(
     //   `actor signaltype '+' actor text2 → activeStart actor: $4.actor`（TARGET）
     //   原 bug：使用 msg.from（SOURCE）激活了错误的 actor，导致 ActivationBar 渲染在错误的生命线上
     //   修复：newActivation 接收 from = msg.to（TARGET），actorsMap.get(msg.to) 查找 target 的 actorRect
+    //
+    // 调用顺序（v10 修复激活条纵向偏移，对齐官方 mermaid sequenceRenderer 渲染语义）：
+    //   官方 sequenceRenderer.ts:1145-1165 主循环中 ACTIVE_START 是独立消息类型，
+    //   jison 解析 `+` 简写产生 [addMessage, activeStart] 两条消息（jison:332-335），
+    //   循环顺序：先处理 addMessage（boundMessage 推进 verticalPos）→ 再处理 activeStart（newActivation）
+    //   即 drawMessage → newActivation（与官方一致）
+    //
+    //   官方 newActivation 使用 starty = verticalPos + 2（verticalPos 是 boundMessage 推进后的值），
+    //   官方 boundMessage 推进 42 像素（10 + lineHeight + totalOffset），偏移 = 0 + 2 = 2 像素
+    //   我们 drawMessage 推进 55 像素（messageMargin 35 + messageHeight 20），
+    //   若直接用 verticalPos + 1 偏移会达 21 像素（与用户报告一致）
+    //
+    //   修复：绕过 verticalPos 推进量差异，使用 lastMessage.starty + 1 对齐消息线 starty，
+    //   接近官方 +2 像素渲染效果（激活条比消息线略低 1 像素）
     if (msg.activate === true) {
       const from = msg.from;
       const to = msg.to;
       if (!from || !to) {
         throw new Error(`processMessages: activate=true but msg.from/to missing (message id=${msg.id})`);
       }
+      const lastMessage = models.lastMessage();
+      if (!lastMessage) {
+        // 程序错误不可包容：activate=true 必有前序 drawMessage 产生 lastMessage
+        throw new Error(`processMessages: activate=true but no previous message found (message id=${msg.id})`);
+      }
       bounds.newActivation(
         {
-          startx: 0, stopx: 0, starty: 0, stopy: 0,
+          startx: 0, stopx: 0,
+          // starty 对齐消息线 starty + 1（接近官方 +2 像素偏移，避免与消息线重合）
+          starty: lastMessage.starty + 1,
+          stopy: 0,
           message: '', type: msg.type ?? 0, wrap: false,
           width: 0, height: 0, fromBounds: 0, toBounds: 0,
           // newActivation 内部用 message.from 查找 actorRect 并记录 activation.actor
@@ -523,13 +545,26 @@ function processMessages(
     // `-` 简写停用 SOURCE（msg.from）— 对齐官方 jison sequenceDiagram.jison:338
     //   `actor signaltype '-' actor text2 → activeEnd actor: $1.actor`（SOURCE）
     //   原 bug：完全不调用 endActivation，stopy 保持占位 0，被阶段4.5兜底误设为画布底部
-    //   修复：msg.deactivate=true 时调用 endActivation({ from: msg.from })，正确设置 stopy = verticalPos
+    //   修复：msg.deactivate=true 时调用 endActivation，正确设置 stopy
+    //
+    // stopy 对齐官方 mermaid 渲染语义（v10 修复激活条高度偏高）：
+    //   官方 activeEnd(msg, verticalPos) 中 verticalPos = boundMessage 推进后的 verticalPos
+    //   官方 boundMessage 推进后 verticalPos = lineStartY（停用消息的消息线 y 坐标）
+    //   官方 drawActivation 用 rect.height = verticalPos - starty（stopy = 消息线 y）
+    //   本项目 drawMessage 推进 55 像素，this.verticalPos = msg.stopy（消息底部），比官方高 20 像素
+    //   修复：传入 stopy = lastMessage.starty（停用消息的消息线 y），绕过推进量差异
     if (msg.deactivate === true) {
       const from = msg.from;
       if (!from) {
         throw new Error(`processMessages: deactivate=true but msg.from missing (message id=${msg.id})`);
       }
-      bounds.endActivation({ from });
+      // drawMessage 已在上方调用，models.lastMessage() 必为当前停用消息
+      const lastMessage = models.lastMessage();
+      if (!lastMessage) {
+        // 程序错误不可包容：deactivate=true 必有前序 drawMessage 产生 lastMessage
+        throw new Error(`processMessages: deactivate=true but no previous message found (message id=${msg.id})`);
+      }
+      bounds.endActivation({ from, stopy: lastMessage.starty });
     }
   }
 }
@@ -845,31 +880,33 @@ export function calculateLayout(ast: SequenceAST): LayoutResult {
     bounds.bumpVerticalPos(maxActorHeight + boxMargin);
   }
 
-  // 阶段4.5：未关闭 activation 兜底（P2-2 修复，v9 循环验证发现 B3.2 设计未覆盖边界场景）
+  // 阶段4.5：dangling-activate 过滤（不渲染激活条）
   //
-  // 背景：mermaid 语法允许 `activate A` 独立语句或 `+` 简写不配对 `deactivate`/`-`
-  //   （mermaid 语法规定 activation 应延伸到 sequence 末尾，属合法语法非程序错误）
-  //   newActivation 创建时 stopy=0（占位），endActivation 时填入实际 verticalPos
-  //   若无匹配 endActivation，stopy 保持 0，ActivationBar 渲染 height = 0 - starty = 负值
+  // 背景：mermaid 语法允许 `activate A` 独立语句或 `+` 简写不配对 `deactivate`/`-`（dangling-activate），
+  //   属合法语法非程序错误（validateActivationPairing 不拦截，用户可输入）。
+  //   但官方 mermaid v11 实测对 dangling-activate 不渲染激活条
+  //   （验证证据：tmp/mermaid-official-dangling-activate.png + chrome-devtools evaluate_script 实测 3 个 case）
   //
-  // B3 修复后触发条件（+/- 语义对齐官方 jison 后）：
-  //   - `+` 有配对 `-`：endActivation 已设置 stopy ≠ 0，兜底不触发（正常路径）
-  //   - `+` 无配对 `-`（独立 activate 或仅 `+` 无 `-`）：stopy 保持 0，兜底设置 stopy = currentVerticalPos
-  //   - 修复前 bug：所有 `-` 都不调用 endActivation，导致所有 `+` 都触发兜底，activation 错误延伸到画布底部
+  // stopy 字段语义：
+  //   - newActivation 创建时 stopy=0（占位）
+  //   - endActivation 时 stopy 被设置为 message.stopy（正值，因 starty ≥ 35，即 messageMargin 累积下限）
+  //   - dangling-activate 的 stopy 保持 0（endActivation 从未被调用）
+  //   - 故 stopy===0 是 dangling-activate 的可靠判据，不会误判正常配对项
   //
-  // 兜底策略：遍历 models.activations，对 stopy===0 项设置 stopy = bounds.getVerticalPos()
-  //   此时 verticalPos 已含阶段4 mirror actors 推进，对齐 mermaid 官方"activation 延伸到 sequence 末尾"语义
-  //   阶段5 getBounds 返回的 models.activations 已含正确 stopy，ActivationBar 渲染 height 为正值
+  // 修复策略：从 models.activations 中过滤掉 stopy===0 的 dangling 项
+  //   对齐官方 mermaid v11 实测行为（dangling-activate 不渲染激活条）
+  //   渲染层（ActivationBar）从 layout.models.activations 取，过滤后不包含 dangling 项
   //
-  // 单一职责：兜底逻辑放在 calculateLayout（布局入口对 LayoutResult 负全责），
+  // 历史背景：阶段4.5 原为"延伸到末尾"兜底（B3.2 设计假设官方延伸到末尾），
+  //   2026-07-02 实测推翻该假设（官方不渲染 dangling），改为过滤
+  //
+  // 单一职责：过滤逻辑放在 calculateLayout（布局入口对 LayoutResult 负全责），
   //   不污染 SequenceBounds（bounds 类只关心算法移植，不关心 mermaid 语法语义）
+  //
+  // currentVerticalPos 由阶段4.6 loop 兜底继续使用，此处声明为共用变量
   const currentVerticalPos = bounds.getVerticalPos();
   const { models } = bounds.getBounds();
-  for (const activation of models.activations) {
-    if (activation.stopy === 0) {
-      activation.stopy = currentVerticalPos;
-    }
-  }
+  models.activations = models.activations.filter((activation) => activation.stopy !== 0);
 
   // 阶段4.6：未关闭 loop 兜底（P2-NEW-1 修复，v9 边界场景完整审查发现 B3.2 设计未覆盖边界场景）
   //

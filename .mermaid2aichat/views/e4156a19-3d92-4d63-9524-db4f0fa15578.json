@@ -3,46 +3,122 @@
     "diagramType": "sequenceDiagram",
     "nodes": [
       {
-        "id": "seq_part_1782850785857_0",
+        "id": "Alice",
         "type": "sequence-participant",
         "position": {
           "x": 0,
           "y": 0
         },
         "data": {
-          "label": "参与者1",
-          "shape": "seq-participant",
-          "participantType": "participant"
+          "label": "Alice",
+          "shape": "rect",
+          "participantType": "participant",
+          "sequenceActorType": "participant",
+          "sequenceActorWrap": false,
+          "sequenceExplicitlyDeclared": false
         }
       },
       {
-        "id": "seq_part_1782850786233_1",
+        "id": "John",
         "type": "sequence-participant",
         "position": {
-          "x": 0,
+          "x": 200,
           "y": 0
         },
         "data": {
-          "label": "参与者2",
-          "shape": "seq-actor",
-          "participantType": "participant"
+          "label": "John",
+          "shape": "rect",
+          "participantType": "participant",
+          "sequenceActorType": "participant",
+          "sequenceActorWrap": false,
+          "sequenceExplicitlyDeclared": false
         }
       }
     ],
-    "edges": [],
+    "edges": [
+      {
+        "id": "seq-edge-0",
+        "source": "Alice",
+        "target": "John",
+        "type": "sequence-message",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "Hello John, how are you?",
+          "messageType": "solid-arrow",
+          "sequence": 0,
+          "activate": true
+        }
+      },
+      {
+        "id": "seq-edge-2",
+        "source": "John",
+        "target": "Alice",
+        "type": "sequence-message",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "Hi Alice, I can hear you!",
+          "messageType": "dotted-arrow",
+          "sequence": 1,
+          "deactivate": true
+        }
+      },
+      {
+        "id": "seq-edge-4",
+        "source": "Alice",
+        "target": "John",
+        "type": "sequence-message",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "John, can you hear me?",
+          "messageType": "solid-arrow",
+          "sequence": 2,
+          "activate": true
+        }
+      },
+      {
+        "id": "seq-edge-6",
+        "source": "John",
+        "target": "Alice",
+        "type": "sequence-message",
+        "data": {
+          "edgeStyle": "dotted-arrow",
+          "label": "I feel great!",
+          "messageType": "dotted-arrow",
+          "sequence": 3,
+          "activate": true
+        }
+      },
+      {
+        "id": "seq-edge-7",
+        "source": "Alice",
+        "target": "John",
+        "type": "sequence-message",
+        "data": {
+          "edgeStyle": "arrow",
+          "label": "啊啊啊",
+          "messageType": "solid-arrow",
+          "sequence": 4,
+          "deactivate": true
+        }
+      }
+    ],
     "metadata": {
       "participants": [
         {
-          "id": "seq_part_1782850785857_0",
-          "label": "参与者1",
+          "id": "Alice",
+          "label": "Alice",
           "participantType": "participant"
         },
         {
-          "id": "seq_part_1782850786233_1",
-          "label": "参与者2",
+          "id": "John",
+          "label": "John",
           "participantType": "participant"
         }
-      ]
+      ],
+      "blocks": [],
+      "notes": [],
+      "autonumber": false,
+      "sequenceBoxes": []
     }
   },
   "consumed": {
@@ -51,8 +127,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 182.46997647345484,
-    "y": 212.6452319693147,
-    "zoom": 0.7578582832551989
+    "x": 116.3590897170086,
+    "y": 44.47880031235684,
+    "zoom": 0.8140274938683988
   }
 }

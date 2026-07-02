@@ -17,14 +17,44 @@ import type { RefObject } from 'react';
 import { useSequenceViewport, DEFAULT_VIEWPORT } from '@/sequence/use-sequence-viewport';
 import type { Viewport } from '@mermaid2aichat/serializer';
 
-/** 创建 mock SVG 元素 ref，捕获 addEventListener 注册的 handler */
-function createMockSvgRef() {
+/**
+ * 创建 mock SVG 元素 ref，捕获 addEventListener 注册的 handler
+ *
+ * 提供 getBoundingClientRect + viewBox.baseVal，使 wheel handler 内的
+ * screenToViewBox 调用能正确工作（scaleFactor=1 时退化为原 clientX/Y 直传）
+ *
+ * 默认 rect = {left:0, top:0, width:800, height:600}，viewBox 与 rect 同尺寸
+ * → scaleFactor=1 → vbX=clientX, vbY=clientY，保持现有 wheel 测试期望值不变
+ */
+function createMockSvgRef(
+  rect: { left: number; top: number; width: number; height: number } = {
+    left: 0,
+    top: 0,
+    width: 800,
+    height: 600,
+  },
+  viewBoxSize: { width: number; height: number } = { width: rect.width, height: rect.height },
+) {
   const handlers: Record<string, EventListener> = {};
   const svg = {
     addEventListener: vi.fn((type: string, handler: EventListener) => {
       handlers[type] = handler;
     }),
     removeEventListener: vi.fn(),
+    getBoundingClientRect: () => ({
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      right: rect.left + rect.width,
+      bottom: rect.top + rect.height,
+      x: rect.left,
+      y: rect.top,
+      toJSON: () => ({}),
+    }),
+    viewBox: {
+      baseVal: { x: 0, y: 0, width: viewBoxSize.width, height: viewBoxSize.height },
+    },
   } as unknown as SVGSVGElement;
   const ref = { current: svg } as RefObject<SVGSVGElement | null>;
   return { ref, handlers };
@@ -130,6 +160,95 @@ describe('use-sequence-viewport', () => {
 
     expect(result.current.viewport).toEqual(DEFAULT_VIEWPORT);
     expect(onViewportChange).not.toHaveBeenCalled();
+  });
+
+  // ============================================================
+  // SVG width/height="100%" + scaleFactor≠1 平移场景
+  // 平移 delta 必须基于 viewBox 坐标计算，否则屏幕像素 delta 在
+  // scaleFactor≠1 时会导致平移距离错误（过头或迟钝）
+  // ============================================================
+
+  it('updatePan 在 scaleFactor=2 时应基于 viewBox delta 计算平移（避免过头）', () => {
+    const onViewportChange = vi.fn();
+    // rect = 800x600，viewBox = 400x300 → scaleFactor = min(2, 2) = 2
+    const { ref } = createMockSvgRef(
+      { left: 0, top: 0, width: 800, height: 600 },
+      { width: 400, height: 300 },
+    );
+
+    const { result } = renderHook(() =>
+      useSequenceViewport({ syncViewport: null, onViewportChange, svgRef: ref }),
+    );
+
+    act(() => {
+      result.current.startPan(100, 200);
+    });
+
+    act(() => {
+      // 屏幕移动 (100, 100) → viewBox 移动 (50, 50)（除 scaleFactor=2）
+      result.current.updatePan(200, 300);
+    });
+
+    // 起点 viewBox 坐标 = (100/2, 200/2) = (50, 100)
+    // 当前 viewBox 坐标 = (200/2, 300/2) = (100, 150)
+    // delta = (50, 50)，加到起点 viewport {0, 0} = (50, 50)
+    expect(result.current.viewport).toEqual({ x: 50, y: 50, zoom: 1 });
+    expect(onViewportChange).toHaveBeenCalledWith({ x: 50, y: 50, zoom: 1 });
+  });
+
+  it('updatePan 在 scaleFactor=0.5 时应基于 viewBox delta 计算平移（避免迟钝）', () => {
+    const onViewportChange = vi.fn();
+    // rect = 800x600，viewBox = 1600x1200 → scaleFactor = min(0.5, 0.5) = 0.5
+    const { ref } = createMockSvgRef(
+      { left: 0, top: 0, width: 800, height: 600 },
+      { width: 1600, height: 1200 },
+    );
+
+    const { result } = renderHook(() =>
+      useSequenceViewport({ syncViewport: null, onViewportChange, svgRef: ref }),
+    );
+
+    act(() => {
+      result.current.startPan(100, 100);
+    });
+
+    act(() => {
+      // 屏幕移动 (100, 100) → viewBox 移动 (200, 200)（除 scaleFactor=0.5）
+      result.current.updatePan(200, 200);
+    });
+
+    // 起点 viewBox 坐标 = (100/0.5, 100/0.5) = (200, 200)
+    // 当前 viewBox 坐标 = (200/0.5, 200/0.5) = (400, 400)
+    // delta = (200, 200)，加到起点 viewport {0, 0} = (200, 200)
+    expect(result.current.viewport).toEqual({ x: 200, y: 200, zoom: 1 });
+    expect(onViewportChange).toHaveBeenCalledWith({ x: 200, y: 200, zoom: 1 });
+  });
+
+  it('updatePan 在容器有偏移（rect.left≠0）时应正确计算 viewBox delta', () => {
+    const onViewportChange = vi.fn();
+    // rect = {left:100, top:50, 800x600}, viewBox = 400x300 → scaleFactor = 2
+    const { ref } = createMockSvgRef(
+      { left: 100, top: 50, width: 800, height: 600 },
+      { width: 400, height: 300 },
+    );
+
+    const { result } = renderHook(() =>
+      useSequenceViewport({ syncViewport: null, onViewportChange, svgRef: ref }),
+    );
+
+    act(() => {
+      // 屏幕 (200, 150) → viewBox ((200-100)/2, (150-50)/2) = (50, 50)
+      result.current.startPan(200, 150);
+    });
+
+    act(() => {
+      // 屏幕 (300, 250) → viewBox ((300-100)/2, (250-50)/2) = (100, 100)
+      result.current.updatePan(300, 250);
+    });
+
+    // delta = (50, 50)
+    expect(result.current.viewport).toEqual({ x: 50, y: 50, zoom: 1 });
+    expect(onViewportChange).toHaveBeenCalledWith({ x: 50, y: 50, zoom: 1 });
   });
 
   it('endPan 应设置 isPanning 为 false', () => {
@@ -363,5 +482,61 @@ describe('use-sequence-viewport', () => {
     expect(onViewportChange).toHaveBeenCalledWith(
       expect.objectContaining({ zoom: 0.9, x: 40, y: 30 }),
     );
+  });
+
+  // ============================================================
+  // SVG width/height="100%" + scaleFactor≠1 场景
+  // wheel handler 必须先 screenToViewBox 转换坐标，再传给 computeZoomViewport
+  // 否则 zoom-to-cursor 会因 scaleFactor 错位
+  // ============================================================
+
+  it('wheel 在 scaleFactor=2 时应正确计算 zoom-to-cursor（viewBox 缩小一半）', () => {
+    const onViewportChange = vi.fn();
+    // rect = 800x600，viewBox = 400x300 → scaleFactor = min(2, 2) = 2
+    const { ref, handlers } = createMockSvgRef(
+      { left: 0, top: 0, width: 800, height: 600 },
+      { width: 400, height: 300 },
+    );
+
+    const { result } = renderHook(() =>
+      useSequenceViewport({ syncViewport: null, onViewportChange, svgRef: ref }),
+    );
+
+    act(() => {
+      triggerWheel(handlers, { deltaY: 100, clientX: 400, clientY: 300 });
+    });
+
+    // 屏幕坐标 (400, 300) → viewBox 坐标 (200, 150)（除以 scaleFactor=2）
+    // zoomDelta = 0.9, newZoom = 0.9, ratio = 0.9
+    // newX = 200 - (200 - 0) * 0.9 = 20
+    // newY = 150 - (150 - 0) * 0.9 = 15
+    expect(result.current.viewport.zoom).toBeCloseTo(0.9, 5);
+    expect(result.current.viewport.x).toBeCloseTo(20, 5);
+    expect(result.current.viewport.y).toBeCloseTo(15, 5);
+  });
+
+  it('wheel 在 scaleFactor=0.5 时应正确计算 zoom-to-cursor（viewBox 放大一倍）', () => {
+    const onViewportChange = vi.fn();
+    // rect = 800x600，viewBox = 1600x1200 → scaleFactor = min(0.5, 0.5) = 0.5
+    const { ref, handlers } = createMockSvgRef(
+      { left: 0, top: 0, width: 800, height: 600 },
+      { width: 1600, height: 1200 },
+    );
+
+    const { result } = renderHook(() =>
+      useSequenceViewport({ syncViewport: null, onViewportChange, svgRef: ref }),
+    );
+
+    act(() => {
+      triggerWheel(handlers, { deltaY: -100, clientX: 400, clientY: 300 });
+    });
+
+    // 屏幕坐标 (400, 300) → viewBox 坐标 (800, 600)（除以 scaleFactor=0.5）
+    // zoomDelta = 1.1, newZoom = 1.1, ratio = 1.1
+    // newX = 800 - (800 - 0) * 1.1 = -80
+    // newY = 600 - (600 - 0) * 1.1 = -60
+    expect(result.current.viewport.zoom).toBeCloseTo(1.1, 5);
+    expect(result.current.viewport.x).toBeCloseTo(-80, 5);
+    expect(result.current.viewport.y).toBeCloseTo(-60, 5);
   });
 });

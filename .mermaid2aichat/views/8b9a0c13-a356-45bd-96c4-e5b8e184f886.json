@@ -27,8 +27,8 @@
         "width": 398,
         "height": 220,
         "measured": {
-          "width": 200,
-          "height": 412
+          "width": 398,
+          "height": 220
         }
       },
       {
@@ -102,8 +102,8 @@
         "width": 1402,
         "height": 260,
         "measured": {
-          "width": 282,
-          "height": 1220
+          "width": 1402,
+          "height": 260
         }
       },
       {
@@ -261,8 +261,8 @@
         "width": 2933,
         "height": 722,
         "measured": {
-          "width": 743,
-          "height": 3278
+          "width": 2933,
+          "height": 722
         }
       },
       {
@@ -376,8 +376,8 @@
         "width": 2326,
         "height": 256,
         "measured": {
-          "width": 258,
-          "height": 2468
+          "width": 2326,
+          "height": 256
         }
       },
       {
@@ -596,8 +596,8 @@
         "width": 2344,
         "height": 256,
         "measured": {
-          "width": 258,
-          "height": 2486
+          "width": 2344,
+          "height": 256
         }
       },
       {
@@ -816,8 +816,8 @@
         "width": 970,
         "height": 220,
         "measured": {
-          "width": 210,
-          "height": 814
+          "width": 970,
+          "height": 220
         }
       },
       {
@@ -933,8 +933,8 @@
         "width": 1306,
         "height": 399,
         "measured": {
-          "width": 381,
-          "height": 1664
+          "width": 1306,
+          "height": 399
         }
       },
       {
@@ -1092,8 +1092,8 @@
         "width": 1302,
         "height": 220,
         "measured": {
-          "width": 200,
-          "height": 1340
+          "width": 1302,
+          "height": 220
         }
       },
       {
@@ -1226,8 +1226,8 @@
         "id": "FinalValidate",
         "type": "subgraph",
         "position": {
-          "x": 6899,
-          "y": 1080
+          "x": 6862.713532453746,
+          "y": 1039.0952547660402
         },
         "data": {
           "label": "最终批量验证（使用子Agent）",
@@ -1247,18 +1247,20 @@
           ]
         },
         "width": 642,
-        "height": 360,
+        "height": 405.52302292166496,
         "measured": {
-          "width": 334,
-          "height": 640
-        }
+          "width": 642,
+          "height": 406
+        },
+        "selected": true,
+        "dragging": true
       },
       {
         "id": "U",
         "type": "default",
         "position": {
           "x": 45,
-          "y": 154
+          "y": 199.52302292166496
         },
         "data": {
           "label": "批量验证子Agent",
@@ -1279,7 +1281,7 @@
         "type": "default",
         "position": {
           "x": 277,
-          "y": 192
+          "y": 237.52302292166496
         },
         "data": {
           "label": "全部通过?",
@@ -1300,7 +1302,7 @@
         "type": "default",
         "position": {
           "x": 505,
-          "y": 220
+          "y": 265.52302292166496
         },
         "data": {
           "label": "完成✓",
@@ -1320,7 +1322,7 @@
         "id": "X",
         "type": "default",
         "position": {
-          "x": 505,
+          "x": 411.3149383351247,
           "y": 88
         },
         "data": {
@@ -1335,7 +1337,9 @@
         "measured": {
           "width": 92,
           "height": 72
-        }
+        },
+        "selected": false,
+        "dragging": true
       }
     ],
     "edges": [
@@ -1921,8 +1925,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": -145,
-    "y": 222.5,
+    "x": -1036.5857422256831,
+    "y": 366.3544734881765,
     "zoom": 0.5
   }
 }

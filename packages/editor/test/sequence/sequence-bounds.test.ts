@@ -329,7 +329,7 @@ describe('SequenceBounds', () => {
 
       // 通过 getBounds 无法直接看到 activations（activations 不是 models 的一部分）
       // 验证方式：endActivation 应能弹出一个 activation
-      const popped = bounds.endActivation({ from: 'A' });
+      const popped = bounds.endActivation({ from: 'A', stopy: 0 });
       expect(popped).toBeDefined();
       expect(popped?.actor).toBe('A');
     });
@@ -342,7 +342,7 @@ describe('SequenceBounds', () => {
 
       bounds.newActivation(msg, actors);
 
-      const popped = bounds.endActivation({ from: 'A' });
+      const popped = bounds.endActivation({ from: 'A', stopy: 0 });
       // activation.x = actorRect.x + actorRect.width/2 = 100 + 75 = 175
       // activation.startx = x - activationWidth/2 = 175 - 5 = 170
       // activation.stopx = x + activationWidth/2 = 175 + 5 = 180
@@ -361,19 +361,20 @@ describe('SequenceBounds', () => {
 
       // 第一次的应该先弹出（或最后的，取决于实现）
       // 这里验证两个 activation 都存在
-      const popped1 = bounds.endActivation({ from: 'A' });
-      const popped2 = bounds.endActivation({ from: 'A' });
+      const popped1 = bounds.endActivation({ from: 'A', stopy: 0 });
+      const popped2 = bounds.endActivation({ from: 'A', stopy: 0 });
       expect(popped1).toBeDefined();
       expect(popped2).toBeDefined();
     });
 
-    it('endActivation 应设置 stopy 为当前 verticalPos', () => {
+    it('endActivation 应设置 stopy 为传入的 message.stopy（对齐官方 activeEnd 语义）', () => {
+      // 官方 activeEnd(msg, verticalPos) 中 verticalPos = boundMessage 推进后的消息线 y
+      // 本项目 drawMessage 推进量不同，改为调用方传入 stopy = msg.starty（绕过推进量差异）
       const actors = new Map<string, ActorModel>();
       actors.set('A', makeActor('A', 100, 150));
       bounds.newActivation(makeMessage('A', 'B'), actors);
 
-      bounds.bumpVerticalPos(50);
-      const popped = bounds.endActivation({ from: 'A' });
+      const popped = bounds.endActivation({ from: 'A', stopy: 50 });
 
       expect(popped?.stopy).toBe(50);
     });
@@ -381,7 +382,7 @@ describe('SequenceBounds', () => {
     it('endActivation 空栈应抛错（P2-NEW-2 修复：对齐 addSectionToLoop 策略）', () => {
       // P2-NEW-2 修复前：返回 undefined（对齐官方 mermaid 静默返回）
       // P2-NEW-2 修复后：抛错（违反 institution.md 第1.7条"程序错误不可包容"已修正）
-      expect(() => bounds.endActivation({ from: 'A' })).toThrow(/no matching activation for actor "A"/);
+      expect(() => bounds.endActivation({ from: 'A', stopy: 0 })).toThrow(/no matching activation for actor "A"/);
     });
 
     it('endActivation 应弹出最后一个匹配 from 的 activation', () => {
@@ -393,10 +394,10 @@ describe('SequenceBounds', () => {
       bounds.newActivation(makeMessage('A', 'B'), actors);
       bounds.newActivation(makeMessage('B', 'A'), actors);
 
-      const popped = bounds.endActivation({ from: 'A' });
+      const popped = bounds.endActivation({ from: 'A', stopy: 0 });
       expect(popped?.actor).toBe('A');
       // B 的 activation 应仍在栈中
-      const poppedB = bounds.endActivation({ from: 'B' });
+      const poppedB = bounds.endActivation({ from: 'B', stopy: 0 });
       expect(poppedB?.actor).toBe('B');
     });
   });

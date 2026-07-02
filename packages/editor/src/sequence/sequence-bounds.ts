@@ -350,8 +350,14 @@ export class SequenceBounds {
 
     const activation: ActivationModel = {
       startx: x - activationWidth / 2,
-      // +1 像素偏移，避免与 actor 边界重合（对齐官方 starty = verticalPos + 1）
-      starty: this.verticalPos + 1,
+      // 使用调用方传入的 message.starty（对齐官方 mermaid 渲染语义）
+      // 官方 sequenceRenderer.ts:154 newActivation 用 starty = verticalPos + 2，
+      //   verticalPos 是 boundMessage 推进后的值（推进约 42 像素），实际偏移仅 2 像素
+      // 本项目 drawMessage 推进 55 像素（messageMargin 35 + messageHeight 20），
+      //   若用 verticalPos + 1 偏移达 21 像素（与用户报告的偏上 bug 一致）
+      // 修复：sequence-layout.ts processMessages 传入 lastMessage.starty + 1，
+      //   绕过 verticalPos 推进量差异，对齐消息线 starty（接近官方 +2 像素效果）
+      starty: message.starty,
       stopx: x + activationWidth / 2,
       stopy: 0, // 占位，endActivation 时填入实际 verticalPos
       actor: message.from,
@@ -363,17 +369,24 @@ export class SequenceBounds {
   }
 
   /**
-   * 弹出最近匹配 from 的 activation（对齐官方 sequenceRenderer.ts:161-168 endActivation）
+   * 弹出最近匹配 from 的 activation（对齐官方 sequenceRenderer.ts:161-168 endActivation + 1120-1130 activeEnd）
    *
    * P1-3 修复：message.from 用于查找最后一个匹配的 activation（lastIndexOf 语义）
-   * 弹出时设置 stopy = verticalPos
+   *
+   * stopy 计算对齐官方 mermaid 渲染语义：
+   *   官方 activeEnd(msg, verticalPos) 中 verticalPos = boundMessage 推进后的 verticalPos
+   *   官方 boundMessage 推进后 verticalPos = lineStartY（停用消息的消息线 y 坐标）
+   *   官方 drawActivation 用 rect.height = verticalPos - starty（stopy = 消息线 y）
+   *   本项目 drawMessage 推进 55 像素（messageMargin 35 + messageHeight 20），
+   *     this.verticalPos = msg.stopy = msg.starty + 20（消息底部），比官方高 20 像素
+   *   修复：调用方传入 stopy = msg.starty（停用消息的消息线 y），绕过推进量差异
    *
    * P2-NEW-2 修复（B3.2 边界场景审查）：找不到匹配时抛错（对齐 addSectionToLoop 策略）
    *   原设计返回 undefined（对齐官方 mermaid 静默返回），违反 institution.md 第1.7条"程序错误不可包容"
    *   当前 B2 输入下不会触发（B2 mapper 不重建 ACTIVE_END），B4.1 后可能触发
    *   返回类型从 ActivationModel | undefined 改为 ActivationModel
    */
-  endActivation(message: Pick<MessageModel, 'from'>): ActivationModel {
+  endActivation(message: Pick<MessageModel, 'from' | 'stopy'>): ActivationModel {
     // 从栈顶向下查找最后一个 actor === message.from 的 activation
     let lastMatchIndex = -1;
     for (let i = this.activations.length - 1; i >= 0; i--) {
@@ -390,7 +403,8 @@ export class SequenceBounds {
     }
 
     const [activation] = this.activations.splice(lastMatchIndex, 1);
-    activation.stopy = this.verticalPos;
+    // 使用调用方传入的 message.stopy（对齐官方 activeEnd(verticalPos=lineStartY) 语义）
+    activation.stopy = message.stopy;
     return activation;
   }
 

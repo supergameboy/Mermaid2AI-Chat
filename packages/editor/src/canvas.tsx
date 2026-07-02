@@ -24,6 +24,7 @@ import { isGraphCanvasState, isGanttCanvasState } from '@mermaid2aichat/serializ
 import type { CanvasProps } from './types.js';
 import { GraphCanvas } from './graph-canvas.js';
 import { SequenceCanvas } from './sequence/sequence-canvas.js';
+import { SequenceCanvasErrorBoundary } from './components/sequence-canvas-error-boundary.js';
 import { GanttCanvas } from './gantt-canvas.js';
 import { renderSpecialized, isChartCanvasState } from './specialized/index.js';
 import { SpecializedShell } from './specialized/shared/specialized-shell.js';
@@ -45,12 +46,16 @@ export function Canvas(props: CanvasDispatcherProps) {
   // 时序图 → SequenceCanvas（专用 SVG 渲染器，不使用 React Flow）
   // 时序图使用时间轴布局（参与者水平 + 消息垂直），与 React Flow 的自由布局不匹配
   // SequenceCanvas 内部持有 CodeConverter + CanvasEmitter（与 GraphCanvas 同模式）
+  // 外层包裹 ErrorBoundary 兜底：源头拦截（validateActivationPairing）已挡住已知非法操作，
+  // ErrorBoundary 主要应对未来扩展引入的未预见渲染错误，避免整个画布白屏
   if (syncCanvas.diagramType === 'sequenceDiagram' && isGraphCanvasState(syncCanvas)) {
     return (
-      <SequenceCanvas
-        {...props}
-        syncCanvas={syncCanvas}
-      />
+      <SequenceCanvasErrorBoundary>
+        <SequenceCanvas
+          {...props}
+          syncCanvas={syncCanvas}
+        />
+      </SequenceCanvasErrorBoundary>
     );
   }
 

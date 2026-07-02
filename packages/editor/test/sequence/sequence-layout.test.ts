@@ -513,17 +513,19 @@ describe('calculateLayout', () => {
       expect(layout.canvasHeight).toBeGreaterThan(0);
     });
 
-    it('应处理激活（+ 简写 activate=true 触发 newActivation）', () => {
+    it('应处理激活（+ 简写 activate=true 触发 newActivation，需配对 - 才保留）', () => {
       // P3-NEW-1 修复后：删除 ACTIVE_START/ACTIVE_END 分支
       //   activation 创建改走 `+` 简写路径（msg.activate=true）
       //   deactivate 信息保留在 edge.data.deactivate 中（由 B4 ActivationBar 渲染层处理）
+      // dangling-activate 修复后：阶段4.5 过滤掉 stopy=0 的 dangling 项
+      //   故验证 + 简写触发 newActivation 需配对 - 才能保留 activation
       const actors = new Map<string, Actor>();
       actors.set('A', makeActor('A'));
       actors.set('B', makeActor('B'));
 
       const messages: Message[] = [
         { id: 0, from: 'A', to: 'B', message: 'msg1', wrap: false, type: LINETYPE.SOLID, activate: true },  // activate B（+ 简写激活 TARGET=B）
-        { id: 1, from: 'B', to: 'A', message: 'msg2', wrap: false, type: LINETYPE.DOTTED },                   // 真实消息
+        { id: 1, from: 'B', to: 'A', message: 'msg2', wrap: false, type: LINETYPE.DOTTED, deactivate: true }, // deactivate B（- 简写停用 SOURCE=B）
       ];
 
       const ast: SequenceAST = {
@@ -539,6 +541,7 @@ describe('calculateLayout', () => {
       // 2 条真实消息（msg1/msg2）
       expect(layout.messageLayouts).toHaveLength(2);
       // 1 个 activation（B 被激活 — `+` 激活 TARGET=msg.to，对齐官方 jison:334 activeStart.actor=$4）
+      // dangling-activate 修复后：+/- 配对才保留，纯 + 会被阶段4.5 过滤
       expect(layout.models.activations).toHaveLength(1);
       expect(layout.models.activations[0].actor).toBe('B');
       // 画布尺寸应为正数
@@ -587,12 +590,132 @@ describe('calculateLayout', () => {
       expect(activation.stopy).toBeLessThan(layout.canvasHeight);
     });
 
-    it('应处理未关闭 activation（+ 简写 activate=true 无对应 deactivate，P2-2 兜底）', () => {
+    it('激活条 starty 应对齐消息线 starty（对齐官方 mermaid 渲染语义）', () => {
+      // Bug 背景：原 newActivation 用 starty = verticalPos + 1（verticalPos 已被 drawMessage 推进 55），
+      //   导致 activation.starty = msg1.starty + 21（msg1.starty=110, activation.starty=131），偏移 21 像素
+      //   用户反馈"偏上了 svg"——激活条比消息线高 21 像素，违反官方 mermaid 渲染效果
+      // 修复方案（对齐官方 mermaid sequenceRenderer 渲染语义）：
+      //   - 官方 sequenceRenderer.ts:154 newActivation 用 starty = verticalPos + 2
+      //   - 官方 boundMessage 推进 verticalPos 约 42 像素，实际偏移仅 2 像素
+      //   - 本项目 drawMessage 推进 55 像素，verticalPos + 1 偏移达 21 像素
+      //   - 修复：sequence-layout.ts 传入 lastMessage.starty + 1，绕过推进量差异
+      //   - newActivation 使用 message.starty（即 lastMessage.starty + 1）
+      // 预期：activation.starty = msg1.starty + 1（比消息线略低 1 像素，接近官方 +2 像素效果）
+      const actors = new Map<string, Actor>();
+      actors.set('Alice', makeActor('Alice'));
+      actors.set('John', makeActor('John'));
+
+      const messages: Message[] = [
+        { id: 0, from: 'Alice', to: 'John', message: 'Hello', wrap: false, type: LINETYPE.SOLID, activate: true },
+        { id: 1, from: 'John', to: 'Alice', message: 'Hi', wrap: false, type: LINETYPE.DOTTED, deactivate: true },
+      ];
+
+      const ast: SequenceAST = {
+        actors, messages, notes: [], boxes: [],
+        createdActors: new Map<string, number>(),
+        destroyedActors: new Map<string, number>(),
+        sequenceNumbersEnabled: false,
+        accTitle: undefined, accDescr: undefined,
+      };
+
+      const layout = calculateLayout(ast);
+
+      expect(layout.models.activations).toHaveLength(1);
+      const activation = layout.models.activations[0];
+      expect(layout.models.messages).toHaveLength(2);
+      const msg1 = layout.models.messages[0];
+      const msg2 = layout.models.messages[1];
+
+      // 修复后：activation.starty = msg1.starty + 1（对齐消息线，+1 像素避免重合）
+      expect(activation.starty).toBe(msg1.starty + 1);
+
+      // 不应等于 msg1.starty + 21（bug 修复前的偏移值，回归检测）
+      expect(activation.starty).not.toBe(msg1.starty + 21);
+
+      // 修复后：activation.stopy 应等于 msg2.starty（停用消息的消息线 y，对齐官方 activeEnd 语义）
+      //   官方 activeEnd(msg, verticalPos) 中 verticalPos = boundMessage 推进后 = lineStartY（消息线 y）
+      //   本项目 drawMessage 推进量不同，改为传入 stopy = msg.starty 绕过推进量差异
+      expect(activation.stopy).toBe(msg2.starty);
+
+      // 不变量：stopy 大于 starty（激活条高度为正）
+      expect(activation.stopy).toBeGreaterThan(activation.starty);
+    });
+
+    it('嵌套激活（同 actor 多次 +）应保持 stackedSize 独立且 starty/stopy 对齐', () => {
+      // 场景：A→B+ msg1（第一层激活 B），A→B+ msg2（第二层激活 B 嵌套），B→A- msg3, B→A- msg4
+      // 调用顺序对齐官方 sequenceRenderer.ts:1145-1165（drawMessage → newActivation）：
+      //   newActivation 中 stackedSize = this.activations.filter(a => a.actor === msg.from).length + 1
+      //   drawMessage 不操作 activations 栈，stackedSize 计算不受调用顺序影响
+      // newActivation 使用 lastMessage.starty + 1（绕过 verticalPos 推进量差异，对齐官方渲染效果）
+      // 同时验证两个 activation 的 starty/stopy 各自正确对齐
+      const actors = new Map<string, Actor>();
+      actors.set('Alice', makeActor('Alice'));
+      actors.set('John', makeActor('John'));
+
+      const messages: Message[] = [
+        { id: 0, from: 'Alice', to: 'John', message: 'msg1', wrap: false, type: LINETYPE.SOLID, activate: true },
+        { id: 1, from: 'Alice', to: 'John', message: 'msg2', wrap: false, type: LINETYPE.SOLID, activate: true },
+        { id: 2, from: 'John', to: 'Alice', message: 'msg3', wrap: false, type: LINETYPE.DOTTED, deactivate: true },
+        { id: 3, from: 'John', to: 'Alice', message: 'msg4', wrap: false, type: LINETYPE.DOTTED, deactivate: true },
+      ];
+
+      const ast: SequenceAST = {
+        actors, messages, notes: [], boxes: [],
+        createdActors: new Map<string, number>(),
+        destroyedActors: new Map<string, number>(),
+        sequenceNumbersEnabled: false,
+        accTitle: undefined, accDescr: undefined,
+      };
+
+      const layout = calculateLayout(ast);
+
+      expect(layout.models.activations).toHaveLength(2);
+      expect(layout.models.messages).toHaveLength(4);
+
+      const act1 = layout.models.activations[0];
+      const act2 = layout.models.activations[1];
+      const msg1 = layout.models.messages[0];
+      const msg2 = layout.models.messages[1];
+      const msg3 = layout.models.messages[2];
+      const msg4 = layout.models.messages[3];
+
+      // 两个 activation actor 都是 John（`+` 激活 TARGET=msg.to=John）
+      expect(act1.actor).toBe('John');
+      expect(act2.actor).toBe('John');
+
+      // 嵌套激活 stackedSize 不同，激活条 x 坐标应有偏移（横向嵌套）
+      // stackedSize=1 → x 偏移 0；stackedSize=2 → x 偏移 activationWidth/2 = 5
+      const activationWidth = SEQUENCE_LAYOUT_CONFIG.activationWidth;
+      expect(act2.startx - act1.startx).toBe(activationWidth / 2);
+
+      // 纵向对齐（对齐官方 mermaid 渲染语义，使用 lastMessage.starty + 1）：
+      //   act1.starty = msg1.starty + 1（msg1 drawMessage 后 newActivation，传入 lastMessage=msg1）
+      //   act2.starty = msg2.starty + 1（msg2 drawMessage 后 newActivation，传入 lastMessage=msg2）
+      expect(act1.starty).toBe(msg1.starty + 1);
+      expect(act2.starty).toBe(msg2.starty + 1);
+
+      // 嵌套层级：act2 在 act1 之后，msg2.starty > msg1.starty，故 act2.starty > act1.starty
+      expect(act2.starty).toBeGreaterThan(act1.starty);
+
+      // endActivation 顺序：msg3 的 `-` 停用弹栈顶（act2），msg4 的 `-` 停用弹栈顶（act1）
+      //   stopy = 停用消息的消息线 y（对齐官方 activeEnd(verticalPos=lineStartY) 语义）
+      //   act2.stopy = msg3.starty（msg3 drawMessage 后 endActivation 传入 msg3.starty）
+      //   act1.stopy = msg4.starty（msg4 drawMessage 后 endActivation 传入 msg4.starty）
+      expect(act2.stopy).toBe(msg3.starty);
+      expect(act1.stopy).toBe(msg4.starty);
+
+      // 不变量：两个 activation 高度均为正
+      expect(act1.stopy).toBeGreaterThan(act1.starty);
+      expect(act2.stopy).toBeGreaterThan(act2.starty);
+    });
+
+    it('应过滤未关闭 activation（dangling-activate 不渲染激活条，对齐官方 mermaid v11 实测）', () => {
       // 场景：A->>B+: msg1（activate 简写）+ msg2，但没有对应 deactivate
-      // mermaid 语法允许未配对 activate 简写，activation 应延伸到 sequence 末尾
-      // P2-2 修复前：processMessages 在 drawMessage 后调用 newActivation（activate=true），
-      //   但无对应 endActivation，stopy 保持 0
-      // P2-2 修复后：calculateLayout 阶段4.5 兜底
+      // mermaid 语法允许未配对 activate 简写（dangling-activate，合法语法不拦截）
+      // 但官方 mermaid v11 实测对 dangling-activate 不渲染激活条
+      //   （验证证据：tmp/mermaid-official-dangling-activate.png）
+      // 修复前：阶段4.5 兜底将 stopy=0 的 activation 延伸到 currentVerticalPos（画布底部）
+      // 修复后：阶段4.5 过滤掉 stopy=0 的 dangling 项，对齐官方行为
       const actors = new Map<string, Actor>();
       actors.set('A', makeActor('A'));
       actors.set('B', makeActor('B'));
@@ -612,14 +735,9 @@ describe('calculateLayout', () => {
 
       const layout = calculateLayout(ast);
 
-      // models.activations 应有 1 个未关闭 activation（B 被激活 — `+` 激活 TARGET=msg.to）
-      expect(layout.models.activations).toHaveLength(1);
-      const activation = layout.models.activations[0];
-      // stopy 应被兜底设置为正值（非 0），且大于 starty（height 为正）
-      expect(activation.stopy).toBeGreaterThan(0);
-      expect(activation.stopy).toBeGreaterThan(activation.starty);
-      // actor 应为 B（消息 to，被激活的 TARGET — 对齐官方 jison:334 activeStart.actor=$4）
-      expect(activation.actor).toBe('B');
+      // dangling-activate 应被过滤，models.activations 长度为 0
+      // 对齐官方 mermaid v11 实测（dangling-activate 不渲染激活条）
+      expect(layout.models.activations).toHaveLength(0);
     });
 
     it('应处理未关闭 loop（空 loop 无消息，P2-NEW-1 兜底）', () => {

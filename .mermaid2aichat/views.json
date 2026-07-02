@@ -5,7 +5,7 @@
       "id": "e4156a19-3d92-4d63-9524-db4f0fa15578",
       "title": null,
       "createdAt": 1782357638992,
-      "updatedAt": 1782850786242,
+      "updatedAt": 1782987724595,
       "sessionId": null,
       "source": "user",
       "diagramType": "sequenceDiagram",
@@ -13,47 +13,125 @@
         "diagramType": "sequenceDiagram",
         "nodes": [
           {
-            "id": "seq_part_1782850785857_0",
+            "id": "Alice",
             "type": "sequence-participant",
             "position": {
               "x": 0,
               "y": 0
             },
             "data": {
-              "label": "参与者1",
-              "shape": "seq-participant",
-              "participantType": "participant"
+              "label": "Alice",
+              "shape": "rect",
+              "participantType": "participant",
+              "sequenceActorType": "participant",
+              "sequenceActorWrap": false,
+              "sequenceExplicitlyDeclared": false
             }
           },
           {
-            "id": "seq_part_1782850786233_1",
+            "id": "John",
             "type": "sequence-participant",
             "position": {
-              "x": 0,
+              "x": 200,
               "y": 0
             },
             "data": {
-              "label": "参与者2",
-              "shape": "seq-actor",
-              "participantType": "participant"
+              "label": "John",
+              "shape": "rect",
+              "participantType": "participant",
+              "sequenceActorType": "participant",
+              "sequenceActorWrap": false,
+              "sequenceExplicitlyDeclared": false
             }
           }
         ],
-        "edges": [],
+        "edges": [
+          {
+            "id": "seq-edge-0",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "Hello John, how are you?",
+              "messageType": "solid-arrow",
+              "sequence": 0,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-2",
+            "source": "John",
+            "target": "Alice",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "label": "Hi Alice, I can hear you!",
+              "messageType": "dotted-arrow",
+              "sequence": 1,
+              "deactivate": true
+            }
+          },
+          {
+            "id": "seq-edge-4",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "John, can you hear me?",
+              "messageType": "solid-arrow",
+              "sequence": 2,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-6",
+            "source": "John",
+            "target": "Alice",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "dotted-arrow",
+              "label": "I feel great!",
+              "messageType": "dotted-arrow",
+              "sequence": 3,
+              "activate": true
+            }
+          },
+          {
+            "id": "seq-edge-8",
+            "source": "Alice",
+            "target": "John",
+            "type": "sequence-message",
+            "data": {
+              "edgeStyle": "arrow",
+              "label": "啊啊啊",
+              "messageType": "solid-arrow",
+              "sequence": 4,
+              "deactivate": true
+            }
+          }
+        ],
         "metadata": {
           "participants": [
             {
-              "id": "seq_part_1782850785857_0",
-              "label": "参与者1",
+              "id": "Alice",
+              "label": "Alice",
               "participantType": "participant"
             },
             {
-              "id": "seq_part_1782850786233_1",
-              "label": "参与者2",
+              "id": "John",
+              "label": "John",
               "participantType": "participant"
             }
-          ]
-        }
+          ],
+          "blocks": [],
+          "notes": [],
+          "autonumber": false,
+          "sequenceBoxes": []
+        },
+        "rawCode": "sequenceDiagram\n\n\nAlice->>+John: Hello John, how are you?\nJohn-->>-Alice: Hi Alice, I can hear you!\nAlice->>+John: John, can you hear me?\nJohn-->>+Alice: I feel great!\nAlice->>-John: 啊啊啊\n",
+        "needsLayout": true
       },
       "consumed": {
         "consumed": false,
@@ -61,16 +139,16 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 182.46997647345484,
-        "y": 212.6452319693147,
-        "zoom": 0.7578582832551989
+        "x": 113.33031241180058,
+        "y": 105.8300480497073,
+        "zoom": 0.4806750948543508
       }
     },
     {
       "id": "b760c173-3f64-440b-9249-2fdb662a938a",
       "title": null,
       "createdAt": 1782393851195,
-      "updatedAt": 1782609070338,
+      "updatedAt": 1782984466301,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -79,7 +157,7 @@
         "nodes": [
           {
             "id": "node_1782609067867_0",
-            "type": "stadium",
+            "type": "default",
             "position": {
               "x": -147.18570548852023,
               "y": -45.303389320564946
@@ -92,14 +170,16 @@
               "width": 150,
               "height": 76
             },
-            "selected": true
+            "selected": false,
+            "width": 118,
+            "height": 72
           },
           {
             "id": "node_1782609068851_1",
-            "type": "ellipse",
+            "type": "default",
             "position": {
-              "x": -7.185705488520227,
-              "y": 20.196610679435054
+              "x": -9.554895845701608,
+              "y": 89.11851197925716
             },
             "data": {
               "label": "新节点",
@@ -108,7 +188,11 @@
             "measured": {
               "width": 150,
               "height": 76
-            }
+            },
+            "selected": true,
+            "dragging": true,
+            "width": 92,
+            "height": 72
           }
         ],
         "edges": [
@@ -123,8 +207,7 @@
           }
         ],
         "direction": "TD",
-        "needsLayout": false,
-        "rawCode": "flowchart TD\n\nnode_1782609067867_0([新节点])\nnode_1782609068851_1(-新节点-)\nnode_1782609067867_0 --> node_1782609068851_1"
+        "needsLayout": false
       },
       "consumed": {
         "consumed": false,
@@ -132,16 +215,16 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": 313,
-        "y": 284,
-        "zoom": 1
+        "x": 389.8230745384568,
+        "y": 322.7932314343534,
+        "zoom": 0.8705505632961245
       }
     },
     {
       "id": "4b09173c-5a9c-45a7-a7b4-fd2be7e7ecb9",
       "title": null,
       "createdAt": 1782610914610,
-      "updatedAt": 1782611011847,
+      "updatedAt": 1782984486937,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -152,154 +235,138 @@
             "id": "node_1782610923126_0",
             "type": "default",
             "position": {
-              "x": 320,
-              "y": 459.5
+              "x": 20,
+              "y": 46
             },
             "data": {
               "label": "新节点",
-              "shape": "rect"
+              "shape": "rect",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "node_1782610936280_1",
             "type": "default",
             "position": {
-              "x": 320,
-              "y": 459.5
+              "x": 172,
+              "y": 46
             },
             "data": {
               "label": "新节点",
-              "shape": "rounded"
+              "shape": "rounded",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 92,
-            "height": 72,
-            "measured": {
-              "width": 92,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "node_1782610943338_2",
             "type": "default",
             "position": {
-              "x": 312,
-              "y": 441.5
+              "x": 324,
+              "y": 28
             },
             "data": {
               "label": "新节点",
-              "shape": "diamond"
+              "shape": "diamond",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 108,
-            "height": 108,
-            "measured": {
-              "width": 108,
-              "height": 108
-            }
+            "height": 108
           },
           {
             "id": "node_1782610987917_3",
             "type": "default",
             "position": {
-              "x": 304,
-              "y": 433.5
+              "x": 492,
+              "y": 20
             },
             "data": {
               "label": "新节点",
-              "shape": "circle"
+              "shape": "circle",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 124,
-            "height": 124,
-            "measured": {
-              "width": 124,
-              "height": 124
-            }
+            "height": 124
           },
           {
             "id": "node_1782610992817_4",
             "type": "default",
             "position": {
-              "x": 286.2857142857143,
-              "y": 436.5
+              "x": 676,
+              "y": 23
             },
             "data": {
               "label": "新节点",
-              "shape": "hexagon"
+              "shape": "hexagon",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 159.42857142857144,
-            "height": 118,
-            "measured": {
-              "width": 159,
-              "height": 118
-            }
+            "height": 118
           },
           {
             "id": "node_1782610997495_5",
             "type": "default",
             "position": {
-              "x": 276,
-              "y": 459.5
+              "x": 895.4285714285716,
+              "y": 46
             },
             "data": {
               "label": "新节点",
-              "shape": "trapezoid"
+              "shape": "trapezoid",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 180,
-            "height": 72,
-            "measured": {
-              "width": 180,
-              "height": 72
-            }
+            "height": 72
           },
           {
             "id": "node_1782611002215_6",
             "type": "default",
             "position": {
-              "x": 324,
-              "y": 454.47607655502395
+              "x": 1135.4285714285716,
+              "y": 40.97607655502392
             },
             "data": {
               "label": "新节点",
-              "shape": "cylinder"
+              "shape": "cylinder",
+              "isSubgraph": false,
+              "labelType": "text"
             },
             "width": 84,
-            "height": 82.04784688995215,
-            "measured": {
-              "width": 84,
-              "height": 82
-            }
+            "height": 82.04784688995215
           },
           {
             "id": "node_1782611007137_7",
             "type": "default",
             "position": {
-              "x": 312,
-              "y": 448.7346281956403
+              "x": 1279.4285714285716,
+              "y": 35.23462819564032
             },
             "data": {
+              "isSubgraph": false,
               "label": "新节点",
               "shape": "triangle"
             },
             "width": 108,
-            "height": 93.53074360871936,
-            "measured": {
-              "width": 108,
-              "height": 94
-            }
+            "height": 93.53074360871936
           },
           {
             "id": "node_1782611011844_8",
             "type": "default",
             "position": {
-              "x": 320,
-              "y": 450.5
+              "x": 1447.4285714285716,
+              "y": 37
             },
             "data": {
+              "isSubgraph": false,
               "label": "新节点",
               "shape": "document"
             },
@@ -308,9 +375,8 @@
           }
         ],
         "edges": [],
-        "direction": "TD",
-        "needsLayout": false,
-        "rawCode": "flowchart TD\n\n\nnode_1782609804396_0((新节点))\nnode_1782609819162_1{新节点}\nnode_1782609944794_0((新节点))\nnode_1782610923126_0[新节点]\nnode_1782610936280_1(新节点)\nnode_1782610943338_2{新节点}\nnode_1782610987917_3((新节点))\nnode_1782610992817_4{{新节点}}\nnode_1782610997495_5[/新节点\\]\nnode_1782611002215_6[(新节点)]\nnode_1782611007137_7@{ shape: triangle, label: \"新节点\" }\nnode_1782611011844_8@{ shape: document, label: \"新节点\" }"
+        "direction": "TB",
+        "needsLayout": false
       },
       "consumed": {
         "consumed": false,
@@ -318,16 +384,16 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": -404.9354838709677,
-        "y": -372.1161290322581,
-        "zoom": 1.7193548387096773
+        "x": 406.42498602205364,
+        "y": 470.85179945433265,
+        "zoom": 0.5
       }
     },
     {
       "id": "483fcfe0-6bae-4615-abb8-85d4248483fd",
       "title": null,
       "createdAt": 1782611732462,
-      "updatedAt": 1782848476726,
+      "updatedAt": 1782984500206,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -339,7 +405,7 @@
             "type": "subgraph",
             "position": {
               "x": 310,
-              "y": 20304
+              "y": 70
             },
             "data": {
               "label": "开始",
@@ -368,7 +434,7 @@
             "type": "default",
             "position": {
               "x": 47,
-              "y": 280
+              "y": 88
             },
             "data": {
               "label": "获取当前时间",
@@ -389,7 +455,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 88
+              "y": 280
             },
             "data": {
               "label": "收集用户初步想法",
@@ -410,7 +476,7 @@
             "type": "subgraph",
             "position": {
               "x": 262,
-              "y": 18176
+              "y": 774
             },
             "data": {
               "label": "L0 初步想法（概念级）",
@@ -443,7 +509,7 @@
             "type": "default",
             "position": {
               "x": 95,
-              "y": 1088
+              "y": 88
             },
             "data": {
               "label": "识别设计决策点",
@@ -464,7 +530,7 @@
             "type": "default",
             "position": {
               "x": 85,
-              "y": 856
+              "y": 280
             },
             "data": {
               "label": "提供三套设计方案",
@@ -485,7 +551,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 664
+              "y": 512
             },
             "data": {
               "label": "AskUserQuestion 用户选择",
@@ -506,7 +572,7 @@
             "type": "default",
             "position": {
               "x": 77,
-              "y": 472
+              "y": 704
             },
             "data": {
               "label": "记录决策到需求规格说明书",
@@ -527,7 +593,7 @@
             "type": "default",
             "position": {
               "x": 93,
-              "y": 280
+              "y": 896
             },
             "data": {
               "label": "推荐L1模块划分",
@@ -548,7 +614,7 @@
             "type": "default",
             "position": {
               "x": 95,
-              "y": 88
+              "y": 1088
             },
             "data": {
               "label": "询问用户确认",
@@ -569,7 +635,7 @@
             "type": "subgraph",
             "position": {
               "x": -10,
-              "y": 7828
+              "y": 2286
             },
             "data": {
               "label": "L1 功能模块级（宏观级-顺序执行）",
@@ -591,10 +657,10 @@
               ]
             },
             "width": 743,
-            "height": 8007,
+            "height": 3278,
             "measured": {
               "width": 743,
-              "height": 3278
+              "height": 3250
             }
           },
           {
@@ -602,7 +668,7 @@
             "type": "default",
             "position": {
               "x": 367,
-              "y": 7875
+              "y": 88
             },
             "data": {
               "label": "模块A设计",
@@ -623,7 +689,7 @@
             "type": "default",
             "position": {
               "x": 501,
-              "y": 6389
+              "y": 440
             },
             "data": {
               "label": "模块B设计",
@@ -644,7 +710,7 @@
             "type": "default",
             "position": {
               "x": 606,
-              "y": 4894
+              "y": 792
             },
             "data": {
               "label": "模块C设计",
@@ -665,7 +731,7 @@
             "type": "default",
             "position": {
               "x": 606,
-              "y": 4684
+              "y": 1002
             },
             "data": {
               "label": "模块N设计",
@@ -686,7 +752,7 @@
             "type": "subgraph",
             "position": {
               "x": 45,
-              "y": 1592
+              "y": 380
             },
             "data": {
               "label": "模块A完整流程",
@@ -706,7 +772,7 @@
             },
             "parentId": "L1",
             "width": 258,
-            "height": 4957,
+            "height": 2468,
             "measured": {
               "width": 258,
               "height": 2468
@@ -717,7 +783,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 4825
+              "y": 88
             },
             "data": {
               "label": "创建模块文档",
@@ -738,7 +804,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 3330
+              "y": 440
             },
             "data": {
               "label": "L1设计分析",
@@ -759,7 +825,7 @@
             "type": "default",
             "position": {
               "x": 75,
-              "y": 3102
+              "y": 632
             },
             "data": {
               "label": "三套设计方案",
@@ -780,7 +846,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 2425
+              "y": 1038
             },
             "data": {
               "label": "AskUserQuestion选择",
@@ -801,7 +867,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 2215
+              "y": 1248
             },
             "data": {
               "label": "记录决策",
@@ -822,7 +888,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 2023
+              "y": 1440
             },
             "data": {
               "label": "用户交互设计",
@@ -843,7 +909,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1831
+              "y": 1632
             },
             "data": {
               "label": "数据流转设计",
@@ -864,7 +930,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 280
+              "y": 2144
             },
             "data": {
               "label": "推荐L2划分",
@@ -885,7 +951,7 @@
             "type": "default",
             "position": {
               "x": 77,
-              "y": 88
+              "y": 2336
             },
             "data": {
               "label": "写入文档+总结检验",
@@ -906,7 +972,7 @@
             "type": "subgraph",
             "position": {
               "x": 313,
-              "y": 88
+              "y": 732
             },
             "data": {
               "label": "模块B完整流程",
@@ -926,7 +992,7 @@
             },
             "parentId": "L1",
             "width": 258,
-            "height": 4966,
+            "height": 2486,
             "measured": {
               "width": 258,
               "height": 2486
@@ -937,7 +1003,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 4834
+              "y": 88
             },
             "data": {
               "label": "创建模块文档",
@@ -958,7 +1024,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 4624
+              "y": 298
             },
             "data": {
               "label": "L1设计分析",
@@ -979,7 +1045,7 @@
             "type": "default",
             "position": {
               "x": 75,
-              "y": 3911
+              "y": 668
             },
             "data": {
               "label": "三套设计方案",
@@ -1000,7 +1066,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 3719
+              "y": 896
             },
             "data": {
               "label": "AskUserQuestion选择",
@@ -1021,7 +1087,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 3527
+              "y": 1088
             },
             "data": {
               "label": "记录决策",
@@ -1042,7 +1108,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 3335
+              "y": 1280
             },
             "data": {
               "label": "用户交互设计",
@@ -1063,7 +1129,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1784
+              "y": 1792
             },
             "data": {
               "label": "数据流转设计",
@@ -1084,7 +1150,7 @@
             "type": "default",
             "position": {
               "x": 83,
-              "y": 1592
+              "y": 1984
             },
             "data": {
               "label": "推荐L2划分",
@@ -1105,7 +1171,7 @@
             "type": "default",
             "position": {
               "x": 77,
-              "y": 88
+              "y": 2354
             },
             "data": {
               "label": "写入文档+总结检验",
@@ -1125,8 +1191,8 @@
             "id": "L2_L3",
             "type": "subgraph",
             "position": {
-              "x": 822,
-              "y": 11135
+              "x": 787,
+              "y": 3588
             },
             "data": {
               "label": "L2-L4 递归细化（中观/微观/原子级）",
@@ -1157,7 +1223,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 682
+              "y": 88
             },
             "data": {
               "label": "L2子功能级-顺序执行",
@@ -1178,7 +1244,7 @@
             "type": "default",
             "position": {
               "x": 49,
-              "y": 472
+              "y": 298
             },
             "data": {
               "label": "L3组件级-顺序执行",
@@ -1199,7 +1265,7 @@
             "type": "default",
             "position": {
               "x": 57,
-              "y": 280
+              "y": 490
             },
             "data": {
               "label": "L4实现级-可选",
@@ -1220,7 +1286,7 @@
             "type": "default",
             "position": {
               "x": 49,
-              "y": 88
+              "y": 682
             },
             "data": {
               "label": "L5+持续细化-可选",
@@ -1240,8 +1306,8 @@
             "id": "Validate",
             "type": "subgraph",
             "position": {
-              "x": 760,
-              "y": 3754
+              "x": 746,
+              "y": 4694
             },
             "data": {
               "label": "验证流程（使用子Agent）",
@@ -1262,10 +1328,10 @@
                 "S"
               ]
             },
-            "width": 381,
-            "height": 6050,
+            "width": 370,
+            "height": 1664,
             "measured": {
-              "width": 381,
+              "width": 370,
               "height": 1664
             }
           },
@@ -1273,8 +1339,8 @@
             "id": "N",
             "type": "default",
             "position": {
-              "x": 121,
-              "y": 5918
+              "x": 100,
+              "y": 88
             },
             "data": {
               "label": "准备验证任务",
@@ -1294,8 +1360,8 @@
             "id": "O",
             "type": "default",
             "position": {
-              "x": 111,
-              "y": 5726
+              "x": 90,
+              "y": 280
             },
             "data": {
               "label": "调用验证子Agent",
@@ -1315,8 +1381,8 @@
             "id": "P",
             "type": "default",
             "position": {
-              "x": 160,
-              "y": 4204
+              "x": 45,
+              "y": 632
             },
             "data": {
               "label": "验证通过?",
@@ -1336,8 +1402,8 @@
             "id": "Q",
             "type": "default",
             "position": {
-              "x": 244,
-              "y": 1010
+              "x": 233,
+              "y": 1180
             },
             "data": {
               "label": "进入文档集生成",
@@ -1357,8 +1423,8 @@
             "id": "R",
             "type": "default",
             "position": {
-              "x": 92,
-              "y": 1010
+              "x": 53,
+              "y": 1180
             },
             "data": {
               "label": "修正错误",
@@ -1378,8 +1444,8 @@
             "id": "S",
             "type": "default",
             "position": {
-              "x": 45,
-              "y": 88
+              "x": 100,
+              "y": 1532
             },
             "data": {
               "label": "额外验证流程",
@@ -1399,8 +1465,8 @@
             "id": "DocGen",
             "type": "subgraph",
             "position": {
-              "x": 1156,
-              "y": 1902
+              "x": 1126,
+              "y": 6138
             },
             "data": {
               "label": "标准设计文档集生成",
@@ -1422,7 +1488,7 @@
               ]
             },
             "width": 200,
-            "height": 2072,
+            "height": 1340,
             "measured": {
               "width": 200,
               "height": 1340
@@ -1433,7 +1499,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 1940
+              "y": 88
             },
             "data": {
               "label": "需求类文档",
@@ -1454,7 +1520,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 856
+              "y": 440
             },
             "data": {
               "label": "设计类文档",
@@ -1475,7 +1541,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 664
+              "y": 632
             },
             "data": {
               "label": "测试类文档",
@@ -1496,7 +1562,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 472
+              "y": 824
             },
             "data": {
               "label": "部署运维文档",
@@ -1517,7 +1583,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 280
+              "y": 1016
             },
             "data": {
               "label": "项目管理文档",
@@ -1538,7 +1604,7 @@
             "type": "default",
             "position": {
               "x": 45,
-              "y": 88
+              "y": 1208
             },
             "data": {
               "label": "其他文档",
@@ -1558,8 +1624,8 @@
             "id": "FinalValidate",
             "type": "subgraph",
             "position": {
-              "x": 1080,
-              "y": 180
+              "x": 1050,
+              "y": 7770
             },
             "data": {
               "label": "最终批量验证（使用子Agent）",
@@ -1590,7 +1656,7 @@
             "type": "default",
             "position": {
               "x": 111,
-              "y": 508
+              "y": 88
             },
             "data": {
               "label": "批量验证子Agent",
@@ -1610,7 +1676,7 @@
             "id": "V",
             "type": "default",
             "position": {
-              "x": 179,
+              "x": 47,
               "y": 280
             },
             "data": {
@@ -1631,8 +1697,8 @@
             "id": "W",
             "type": "default",
             "position": {
-              "x": 197,
-              "y": 88
+              "x": 45,
+              "y": 508
             },
             "data": {
               "label": "完成✓",
@@ -1652,8 +1718,8 @@
             "id": "X",
             "type": "default",
             "position": {
-              "x": 45,
-              "y": 88
+              "x": 197,
+              "y": 508
             },
             "data": {
               "label": "修正+额外验证",
@@ -1750,50 +1816,6 @@
           },
           {
             "id": "edge-7",
-            "source": "H",
-            "target": "I1",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-8",
-            "source": "I1",
-            "target": "I2",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-9",
-            "source": "I2",
-            "target": "I3",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-10",
-            "source": "I3",
-            "target": "IN",
-            "type": "default",
-            "data": {
-              "edgeStyle": "arrow",
-              "length": 1,
-              "subgraphId": "L1"
-            }
-          },
-          {
-            "id": "edge-11",
             "source": "I1",
             "target": "MA1",
             "type": "default",
@@ -1804,7 +1826,7 @@
             }
           },
           {
-            "id": "edge-12",
+            "id": "edge-8",
             "source": "MA1",
             "target": "MA2",
             "type": "default",
@@ -1815,7 +1837,7 @@
             }
           },
           {
-            "id": "edge-13",
+            "id": "edge-9",
             "source": "MA2",
             "target": "MA3",
             "type": "default",
@@ -1826,7 +1848,7 @@
             }
           },
           {
-            "id": "edge-14",
+            "id": "edge-10",
             "source": "MA3",
             "target": "MA4",
             "type": "default",
@@ -1837,7 +1859,7 @@
             }
           },
           {
-            "id": "edge-15",
+            "id": "edge-11",
             "source": "MA4",
             "target": "MA5",
             "type": "default",
@@ -1848,7 +1870,7 @@
             }
           },
           {
-            "id": "edge-16",
+            "id": "edge-12",
             "source": "MA5",
             "target": "MA6",
             "type": "default",
@@ -1859,7 +1881,7 @@
             }
           },
           {
-            "id": "edge-17",
+            "id": "edge-13",
             "source": "MA6",
             "target": "MA7",
             "type": "default",
@@ -1870,7 +1892,7 @@
             }
           },
           {
-            "id": "edge-18",
+            "id": "edge-14",
             "source": "MA7",
             "target": "MA8",
             "type": "default",
@@ -1881,7 +1903,7 @@
             }
           },
           {
-            "id": "edge-19",
+            "id": "edge-15",
             "source": "MA8",
             "target": "MA9",
             "type": "default",
@@ -1892,7 +1914,7 @@
             }
           },
           {
-            "id": "edge-20",
+            "id": "edge-16",
             "source": "I2",
             "target": "MB1",
             "type": "default",
@@ -1903,7 +1925,7 @@
             }
           },
           {
-            "id": "edge-21",
+            "id": "edge-17",
             "source": "MB1",
             "target": "MB2",
             "type": "default",
@@ -1914,7 +1936,7 @@
             }
           },
           {
-            "id": "edge-22",
+            "id": "edge-18",
             "source": "MB2",
             "target": "MB3",
             "type": "default",
@@ -1925,7 +1947,7 @@
             }
           },
           {
-            "id": "edge-23",
+            "id": "edge-19",
             "source": "MB3",
             "target": "MB4",
             "type": "default",
@@ -1936,7 +1958,7 @@
             }
           },
           {
-            "id": "edge-24",
+            "id": "edge-20",
             "source": "MB4",
             "target": "MB5",
             "type": "default",
@@ -1947,7 +1969,7 @@
             }
           },
           {
-            "id": "edge-25",
+            "id": "edge-21",
             "source": "MB5",
             "target": "MB6",
             "type": "default",
@@ -1958,7 +1980,7 @@
             }
           },
           {
-            "id": "edge-26",
+            "id": "edge-22",
             "source": "MB6",
             "target": "MB7",
             "type": "default",
@@ -1969,7 +1991,7 @@
             }
           },
           {
-            "id": "edge-27",
+            "id": "edge-23",
             "source": "MB7",
             "target": "MB8",
             "type": "default",
@@ -1980,7 +2002,7 @@
             }
           },
           {
-            "id": "edge-28",
+            "id": "edge-24",
             "source": "MB8",
             "target": "MB9",
             "type": "default",
@@ -1988,6 +2010,50 @@
               "edgeStyle": "arrow",
               "length": 1,
               "subgraphId": "ModuleB"
+            }
+          },
+          {
+            "id": "edge-25",
+            "source": "H",
+            "target": "I1",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
+            }
+          },
+          {
+            "id": "edge-26",
+            "source": "I1",
+            "target": "I2",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
+            }
+          },
+          {
+            "id": "edge-27",
+            "source": "I2",
+            "target": "I3",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
+            }
+          },
+          {
+            "id": "edge-28",
+            "source": "I3",
+            "target": "IN",
+            "type": "default",
+            "data": {
+              "edgeStyle": "arrow",
+              "length": 1,
+              "subgraphId": "L1"
             }
           },
           {
@@ -2241,9 +2307,9 @@
             }
           }
         ],
-        "direction": "BT",
+        "direction": "TB",
         "metadata": {
-          "direction": "TB"
+          "direction": "BT"
         },
         "needsLayout": false
       },
@@ -2253,16 +2319,16 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": -304.69939489751937,
-        "y": 41.070739768409396,
-        "zoom": 0.5743491774985177
+        "x": 396.1715732284961,
+        "y": -1215.6367841151296,
+        "zoom": 0.5
       }
     },
     {
       "id": "8b9a0c13-a356-45bd-96c4-e5b8e184f886",
       "title": null,
       "createdAt": 1782612144913,
-      "updatedAt": 1782850742883,
+      "updatedAt": 1782971581420,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -2294,8 +2360,8 @@
             "width": 398,
             "height": 220,
             "measured": {
-              "width": 200,
-              "height": 412
+              "width": 398,
+              "height": 220
             }
           },
           {
@@ -2369,8 +2435,8 @@
             "width": 1402,
             "height": 260,
             "measured": {
-              "width": 282,
-              "height": 1220
+              "width": 1402,
+              "height": 260
             }
           },
           {
@@ -2528,8 +2594,8 @@
             "width": 2933,
             "height": 722,
             "measured": {
-              "width": 743,
-              "height": 3278
+              "width": 2933,
+              "height": 722
             }
           },
           {
@@ -2643,8 +2709,8 @@
             "width": 2326,
             "height": 256,
             "measured": {
-              "width": 258,
-              "height": 2468
+              "width": 2326,
+              "height": 256
             }
           },
           {
@@ -2863,8 +2929,8 @@
             "width": 2344,
             "height": 256,
             "measured": {
-              "width": 258,
-              "height": 2486
+              "width": 2344,
+              "height": 256
             }
           },
           {
@@ -3083,8 +3149,8 @@
             "width": 970,
             "height": 220,
             "measured": {
-              "width": 210,
-              "height": 814
+              "width": 970,
+              "height": 220
             }
           },
           {
@@ -3200,8 +3266,8 @@
             "width": 1306,
             "height": 399,
             "measured": {
-              "width": 381,
-              "height": 1664
+              "width": 1306,
+              "height": 399
             }
           },
           {
@@ -3359,8 +3425,8 @@
             "width": 1302,
             "height": 220,
             "measured": {
-              "width": 200,
-              "height": 1340
+              "width": 1302,
+              "height": 220
             }
           },
           {
@@ -3493,8 +3559,8 @@
             "id": "FinalValidate",
             "type": "subgraph",
             "position": {
-              "x": 6899,
-              "y": 1080
+              "x": 6862.713532453746,
+              "y": 1039.0952547660402
             },
             "data": {
               "label": "最终批量验证（使用子Agent）",
@@ -3514,18 +3580,20 @@
               ]
             },
             "width": 642,
-            "height": 360,
+            "height": 405.52302292166496,
             "measured": {
-              "width": 334,
-              "height": 640
-            }
+              "width": 642,
+              "height": 406
+            },
+            "selected": true,
+            "dragging": true
           },
           {
             "id": "U",
             "type": "default",
             "position": {
               "x": 45,
-              "y": 154
+              "y": 199.52302292166496
             },
             "data": {
               "label": "批量验证子Agent",
@@ -3546,7 +3614,7 @@
             "type": "default",
             "position": {
               "x": 277,
-              "y": 192
+              "y": 237.52302292166496
             },
             "data": {
               "label": "全部通过?",
@@ -3567,7 +3635,7 @@
             "type": "default",
             "position": {
               "x": 505,
-              "y": 220
+              "y": 265.52302292166496
             },
             "data": {
               "label": "完成✓",
@@ -3587,7 +3655,7 @@
             "id": "X",
             "type": "default",
             "position": {
-              "x": 505,
+              "x": 411.3149383351247,
               "y": 88
             },
             "data": {
@@ -3602,7 +3670,9 @@
             "measured": {
               "width": 92,
               "height": 72
-            }
+            },
+            "selected": false,
+            "dragging": true
           }
         ],
         "edges": [
@@ -4188,38 +4258,11 @@
         "canvasSource": "user"
       },
       "viewport": {
-        "x": -145,
-        "y": 222.5,
+        "x": -1036.5857422256831,
+        "y": 366.3544734881765,
         "zoom": 0.5
-      }
-    },
-    {
-      "id": "64c1a8ea-22b1-4499-a4a7-e5b29ac4fc8b",
-      "title": null,
-      "createdAt": 1782612676910,
-      "updatedAt": 1782971068132,
-      "sessionId": null,
-      "source": "user",
-      "diagramType": "flowchart",
-      "canvas": {
-        "diagramType": "flowchart",
-        "nodes": [],
-        "edges": [],
-        "direction": "TB",
-        "rawCode": "",
-        "needsLayout": true
-      },
-      "consumed": {
-        "consumed": false,
-        "lastConsumedAt": null,
-        "canvasSource": "user"
-      },
-      "viewport": {
-        "x": 50.36621265952431,
-        "y": 90.39720008302572,
-        "zoom": 1.045024580800191
       }
     }
   ],
-  "activeViewId": "64c1a8ea-22b1-4499-a4a7-e5b29ac4fc8b"
+  "activeViewId": "e4156a19-3d92-4d63-9524-db4f0fa15578"
 }

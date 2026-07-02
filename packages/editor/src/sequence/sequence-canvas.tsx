@@ -46,6 +46,7 @@ import { ConsumedBadge } from '../components/consumed-badge.js';
 import { ConnectionStatus } from '../components/connection-status.js';
 import { CodeEditor } from '../components/code-editor.js';
 import { InlineEditor } from '../components/inline-editor.js';
+import { showToast } from '../components/toast.js';
 import type { ConnectionMode } from '../nodes/index.js';
 import { useSyncedMermaidCode } from '../hooks/use-synced-mermaid-code.js';
 import {
@@ -68,6 +69,7 @@ import { screenToSvg } from './svg-coords.js';
 import { useSequenceConnect } from './use-sequence-connect.js';
 import { useSequenceReorder } from './use-sequence-reorder.js';
 import { useSequenceViewport } from './use-sequence-viewport.js';
+import { validateActivationPairing } from './validate-activation-pairing.js';
 import {
   ParticipantEditor,
   MessageEditor,
@@ -312,6 +314,32 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     setMermaidCode(newMermaid);
   }, [canvasEmitter]);
 
+  /**
+   * 校验 edges 并在非法时 Toast 提示（源头拦截统一入口）
+   *
+   * 算法：
+   *   1. 调用 validateActivationPairing(edges) 模拟 newActivation/endActivation 栈操作
+   *   2. valid=true → return true（调用方负责 setEdges + setTimeout notifyUpdate）
+   *   3. valid=false → showToast(issues[0].message, 'error') + return false（调用方不写入）
+   *
+   * 注意：本函数不负责 setEdges/notifyUpdate，仅负责校验 + Toast。
+   * 调用方根据返回值决定是否写入，便于复合场景（如 handleDeleteParticipant
+   * 需要同时 setNodes/setEdges/setMetadata，校验失败时全部不写入）。
+   *
+   * @returns 是否合法（true=可以写入，false=已 Toast 提示，不要写入）
+   */
+  const validateAndToast = useCallback((edges: MermaidEdge[]): boolean => {
+    const result = validateActivationPairing(edges);
+    if (!result.valid) {
+      const firstIssue = result.issues[0];
+      if (firstIssue) {
+        showToast(firstIssue.message, 'error');
+      }
+      return false;
+    }
+    return true;
+  }, []);
+
   // ============================================================
   // 代码编辑
   // ============================================================
@@ -339,6 +367,11 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
       setCodeError('内部错误：解析结果不是 GraphCanvasState');
       return;
     }
+    // 源头拦截：校验激活/停用配对，非法时不写入并保持上一份合法状态
+    if (!validateAndToast(newCanvas.edges)) {
+      setCodeError('代码中存在激活/停用配对失配，画布保持上一份合法状态');
+      return;
+    }
     setNodes(newCanvas.nodes);
     setEdges(newCanvas.edges);
     setMetadata(newCanvas.metadata);
@@ -347,7 +380,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     // Stage 7：同步调用 emitCanvasChange（无 setTimeout）
     const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
     setMermaidCode(newMermaid);
-  }, [codeConverter, canvasEmitter]);
+  }, [codeConverter, canvasEmitter, validateAndToast]);
 
   // ============================================================
   // 选中和编辑
@@ -445,25 +478,31 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }, [notifyUpdate]);
 
   const handleUpdateMessage = useCallback((id: string, data: Partial<MermaidEdge['data']>) => {
-    setEdges((eds) => eds.map((e) =>
+    const nextEdges = edgesRef.current.map((e) =>
       e.id === id ? { ...e, data: { ...e.data, ...data } } : e
-    ));
+    );
+    if (!validateAndToast(nextEdges)) return;
+    setEdges(nextEdges);
     setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+  }, [validateAndToast, notifyUpdate]);
 
   const handleUpdateMessageSource = useCallback((id: string, source: string) => {
-    setEdges((eds) => eds.map((e) =>
+    const nextEdges = edgesRef.current.map((e) =>
       e.id === id ? { ...e, source } : e
-    ));
+    );
+    if (!validateAndToast(nextEdges)) return;
+    setEdges(nextEdges);
     setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+  }, [validateAndToast, notifyUpdate]);
 
   const handleUpdateMessageTarget = useCallback((id: string, target: string) => {
-    setEdges((eds) => eds.map((e) =>
+    const nextEdges = edgesRef.current.map((e) =>
       e.id === id ? { ...e, target } : e
-    ));
+    );
+    if (!validateAndToast(nextEdges)) return;
+    setEdges(nextEdges);
     setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+  }, [validateAndToast, notifyUpdate]);
 
   const handleUpdateNote = useCallback((noteIndex: number, data: Partial<SequenceNoteInfo>) => {
     setMetadata((prev) => {
@@ -547,16 +586,25 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
 
       if (selection.type === 'participant') {
         const id = selection.id as string;
-        setNodes((nds) => nds.filter((n) => n.id !== id));
-        setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
-        setMetadata((prev) => ({
-          ...prev,
-          participants: prev?.participants?.filter((p) => p.id !== id) ?? [],
-          notes: prev?.notes?.filter((n) => n.participantId !== id) ?? [],
-        }));
+        // 源头拦截：删除参与者会移除相关 edge，可能断裂其他参与者的激活/停用配对
+        // 构造 nextNodes/nextEdges/nextMetadata → 校验 nextEdges → 通过才原子写入
+        const nextNodes = nodesRef.current.filter((n) => n.id !== id);
+        const nextEdges = edgesRef.current.filter((e) => e.source !== id && e.target !== id);
+        const nextMetadata: GraphMetadata | undefined = {
+          ...metadataRef.current,
+          participants: metadataRef.current?.participants?.filter((p) => p.id !== id) ?? [],
+          notes: metadataRef.current?.notes?.filter((n) => n.participantId !== id) ?? [],
+        };
+        if (!validateAndToast(nextEdges)) return; // 拦截，不删除
+        setNodes(nextNodes);
+        setEdges(nextEdges);
+        setMetadata(nextMetadata);
       } else if (selection.type === 'message') {
         const id = selection.id as string;
-        setEdges((eds) => eds.filter((e) => e.id !== id));
+        // 源头拦截：删除带 activate/deactivate 的消息会断裂配对
+        const nextEdges = edgesRef.current.filter((e) => e.id !== id);
+        if (!validateAndToast(nextEdges)) return; // 拦截，不删除
+        setEdges(nextEdges);
       } else if (selection.type === 'note') {
         const idx = selection.id as number;
         setMetadata((prev) => ({
@@ -584,7 +632,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selection, notifyUpdate]);
+  }, [selection, notifyUpdate, validateAndToast]);
 
   // ============================================================
   // 当前选中项的数据
@@ -746,10 +794,12 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
         ...e,
         data: { ...e.data, sequence: i },
       }));
+      // 源头拦截：重排后 `-` 可能出现在 `+` 之前，校验非法则不写入
+      if (!validateAndToast(newEdges)) return;
       setEdges(newEdges);
       setTimeout(() => notifyUpdate(), 0);
     },
-    [notifyUpdate],
+    [validateAndToast, notifyUpdate],
   );
 
   // 连线拖拽 hook
@@ -837,14 +887,19 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
           style={{
             overflow: 'hidden',
             cursor: isPanning ? 'grabbing' : 'default',
+            // 拖拽时屏蔽文本选中（连线/排序/平移操作触发）
+            userSelect: 'none',
           }}
         >
           <svg
             ref={svgRef}
             onMouseDown={handleCanvasMouseDown}
-            width={canvasWidth}
-            height={canvasHeight}
+            width="100%"
+            height="100%"
             viewBox={viewBox}
+            // xMinYMin meet：左上对齐 + 保持宽高比 + 整体可见
+            // 使 SVG 铺满 canvas-container 容器，viewBox 自动缩放
+            preserveAspectRatio="xMinYMin meet"
             style={{ display: 'block', background: '#fafafa' }}
           >
             <defs>

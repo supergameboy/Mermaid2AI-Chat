@@ -6,154 +6,138 @@
         "id": "node_1782610923126_0",
         "type": "default",
         "position": {
-          "x": 320,
-          "y": 459.5
+          "x": 20,
+          "y": 46
         },
         "data": {
           "label": "新节点",
-          "shape": "rect"
+          "shape": "rect",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 92,
-        "height": 72,
-        "measured": {
-          "width": 92,
-          "height": 72
-        }
+        "height": 72
       },
       {
         "id": "node_1782610936280_1",
         "type": "default",
         "position": {
-          "x": 320,
-          "y": 459.5
+          "x": 172,
+          "y": 46
         },
         "data": {
           "label": "新节点",
-          "shape": "rounded"
+          "shape": "rounded",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 92,
-        "height": 72,
-        "measured": {
-          "width": 92,
-          "height": 72
-        }
+        "height": 72
       },
       {
         "id": "node_1782610943338_2",
         "type": "default",
         "position": {
-          "x": 312,
-          "y": 441.5
+          "x": 324,
+          "y": 28
         },
         "data": {
           "label": "新节点",
-          "shape": "diamond"
+          "shape": "diamond",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 108,
-        "height": 108,
-        "measured": {
-          "width": 108,
-          "height": 108
-        }
+        "height": 108
       },
       {
         "id": "node_1782610987917_3",
         "type": "default",
         "position": {
-          "x": 304,
-          "y": 433.5
+          "x": 492,
+          "y": 20
         },
         "data": {
           "label": "新节点",
-          "shape": "circle"
+          "shape": "circle",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 124,
-        "height": 124,
-        "measured": {
-          "width": 124,
-          "height": 124
-        }
+        "height": 124
       },
       {
         "id": "node_1782610992817_4",
         "type": "default",
         "position": {
-          "x": 286.2857142857143,
-          "y": 436.5
+          "x": 676,
+          "y": 23
         },
         "data": {
           "label": "新节点",
-          "shape": "hexagon"
+          "shape": "hexagon",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 159.42857142857144,
-        "height": 118,
-        "measured": {
-          "width": 159,
-          "height": 118
-        }
+        "height": 118
       },
       {
         "id": "node_1782610997495_5",
         "type": "default",
         "position": {
-          "x": 276,
-          "y": 459.5
+          "x": 895.4285714285716,
+          "y": 46
         },
         "data": {
           "label": "新节点",
-          "shape": "trapezoid"
+          "shape": "trapezoid",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 180,
-        "height": 72,
-        "measured": {
-          "width": 180,
-          "height": 72
-        }
+        "height": 72
       },
       {
         "id": "node_1782611002215_6",
         "type": "default",
         "position": {
-          "x": 324,
-          "y": 454.47607655502395
+          "x": 1135.4285714285716,
+          "y": 40.97607655502392
         },
         "data": {
           "label": "新节点",
-          "shape": "cylinder"
+          "shape": "cylinder",
+          "isSubgraph": false,
+          "labelType": "text"
         },
         "width": 84,
-        "height": 82.04784688995215,
-        "measured": {
-          "width": 84,
-          "height": 82
-        }
+        "height": 82.04784688995215
       },
       {
         "id": "node_1782611007137_7",
         "type": "default",
         "position": {
-          "x": 312,
-          "y": 448.7346281956403
+          "x": 1279.4285714285716,
+          "y": 35.23462819564032
         },
         "data": {
+          "isSubgraph": false,
           "label": "新节点",
           "shape": "triangle"
         },
         "width": 108,
-        "height": 93.53074360871936,
-        "measured": {
-          "width": 108,
-          "height": 94
-        }
+        "height": 93.53074360871936
       },
       {
         "id": "node_1782611011844_8",
         "type": "default",
         "position": {
-          "x": 320,
-          "y": 450.5
+          "x": 1447.4285714285716,
+          "y": 37
         },
         "data": {
+          "isSubgraph": false,
           "label": "新节点",
           "shape": "document"
         },
@@ -162,9 +146,8 @@
       }
     ],
     "edges": [],
-    "direction": "TD",
-    "needsLayout": false,
-    "rawCode": "flowchart TD\n\n\nnode_1782609804396_0((新节点))\nnode_1782609819162_1{新节点}\nnode_1782609944794_0((新节点))\nnode_1782610923126_0[新节点]\nnode_1782610936280_1(新节点)\nnode_1782610943338_2{新节点}\nnode_1782610987917_3((新节点))\nnode_1782610992817_4{{新节点}}\nnode_1782610997495_5[/新节点\\]\nnode_1782611002215_6[(新节点)]\nnode_1782611007137_7@{ shape: triangle, label: \"新节点\" }\nnode_1782611011844_8@{ shape: document, label: \"新节点\" }"
+    "direction": "TB",
+    "needsLayout": false
   },
   "consumed": {
     "consumed": false,
@@ -172,8 +155,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": -404.9354838709677,
-    "y": -372.1161290322581,
-    "zoom": 1.7193548387096773
+    "x": 406.42498602205364,
+    "y": 470.85179945433265,
+    "zoom": 0.5
   }
 }

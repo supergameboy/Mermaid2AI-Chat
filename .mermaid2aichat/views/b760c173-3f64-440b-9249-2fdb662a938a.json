@@ -4,7 +4,7 @@
     "nodes": [
       {
         "id": "node_1782609067867_0",
-        "type": "stadium",
+        "type": "default",
         "position": {
           "x": -147.18570548852023,
           "y": -45.303389320564946
@@ -17,14 +17,16 @@
           "width": 150,
           "height": 76
         },
-        "selected": true
+        "selected": false,
+        "width": 118,
+        "height": 72
       },
       {
         "id": "node_1782609068851_1",
-        "type": "ellipse",
+        "type": "default",
         "position": {
-          "x": -7.185705488520227,
-          "y": 20.196610679435054
+          "x": -9.554895845701608,
+          "y": 89.11851197925716
         },
         "data": {
           "label": "新节点",
@@ -33,7 +35,11 @@
         "measured": {
           "width": 150,
           "height": 76
-        }
+        },
+        "selected": true,
+        "dragging": true,
+        "width": 92,
+        "height": 72
       }
     ],
     "edges": [
@@ -48,8 +54,7 @@
       }
     ],
     "direction": "TD",
-    "needsLayout": false,
-    "rawCode": "flowchart TD\n\nnode_1782609067867_0([新节点])\nnode_1782609068851_1(-新节点-)\nnode_1782609067867_0 --> node_1782609068851_1"
+    "needsLayout": false
   },
   "consumed": {
     "consumed": false,
@@ -57,8 +62,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 313,
-    "y": 284,
-    "zoom": 1
+    "x": 389.8230745384568,
+    "y": 322.7932314343534,
+    "zoom": 0.8705505632961245
   }
 }

@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Viewport } from '@mermaid2aichat/serializer';
-import { computeZoomViewport } from './svg-coords';
+import { computeZoomViewport, screenToViewBox } from './svg-coords';
 
 /** 默认 viewport */
 export const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 };
@@ -62,10 +62,13 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
   const onViewportChangeRef = useRef(onViewportChange);
   onViewportChangeRef.current = onViewportChange;
 
-  // 平移状态：记录起始位置（鼠标起点 + viewport 起点）
+  // 平移状态：记录起点位置（viewBox 坐标起点 + viewport 起点）
+  // 注：使用 viewBox 坐标而非屏幕像素，因为 viewport.x/y 是 viewBox 单位
+  //     当 SVG width="100%" + preserveAspectRatio 时 scaleFactor 可能≠1
+  //     屏幕像素 delta 会导致平移距离错误（过头或迟钝）
   const panStateRef = useRef<{
-    startClientX: number;
-    startClientY: number;
+    startViewBoxX: number;
+    startViewBoxY: number;
     startViewportX: number;
     startViewportY: number;
   } | null>(null);
@@ -88,27 +91,33 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
     }
   }, []);
 
-  /** 开始平移：记录鼠标起点和当前 viewport 起点 */
+  /** 开始平移：将屏幕坐标转为 viewBox 坐标后记录起点 + 当前 viewport 起点 */
   const startPan = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (svg === null) return; // 防御：SVG 未挂载时不开始平移
     const current = viewportRef.current;
+    const { x: vbX, y: vbY } = screenToViewBox(clientX, clientY, svg);
     panStateRef.current = {
-      startClientX: clientX,
-      startClientY: clientY,
+      startViewBoxX: vbX,
+      startViewBoxY: vbY,
       startViewportX: current.x,
       startViewportY: current.y,
     };
     setIsPanning(true);
-  }, []);
+  }, [svgRef]);
 
-  /** 更新平移：基于起点 + delta 计算 newViewport（zoom 保持不变） */
+  /** 更新平移：当前 viewBox 坐标 - 起点 viewBox 坐标 = viewBox delta，加到起点 viewport */
   const updatePan = useCallback((clientX: number, clientY: number) => {
     const pan = panStateRef.current;
     if (pan === null) return;
-    const newX = pan.startViewportX + (clientX - pan.startClientX);
-    const newY = pan.startViewportY + (clientY - pan.startClientY);
+    const svg = svgRef.current;
+    if (svg === null) return;
+    const { x: vbX, y: vbY } = screenToViewBox(clientX, clientY, svg);
+    const newX = pan.startViewportX + (vbX - pan.startViewBoxX);
+    const newY = pan.startViewportY + (vbY - pan.startViewBoxY);
     const current = viewportRef.current;
     applyViewport({ x: newX, y: newY, zoom: current.zoom }, true);
-  }, [applyViewport]);
+  }, [svgRef, applyViewport]);
 
   /** 结束平移：清除 panState */
   const endPan = useCallback(() => {
@@ -153,7 +162,10 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
       event.preventDefault(); // 阻止页面滚动
       const current = viewportRef.current;
       const zoomDelta = event.deltaY > 0 ? 0.9 : 1.1;
-      const next = computeZoomViewport(event.clientX, event.clientY, current, zoomDelta);
+      // 屏幕坐标 → viewBox 坐标（处理 SVG width/height="100%" 的 scaleFactor）
+      // computeZoomViewport 期望 viewBox 坐标，否则 scaleFactor≠1 时 zoom-to-cursor 错位
+      const { x: vbX, y: vbY } = screenToViewBox(event.clientX, event.clientY, svg);
+      const next = computeZoomViewport(vbX, vbY, current, zoomDelta);
       applyViewport(next, true);
     };
 

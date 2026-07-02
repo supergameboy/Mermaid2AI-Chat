@@ -65,6 +65,10 @@ export function serializeParticipants(
   // 输出无 box 的参与者
   for (const node of nodes) {
     if (!boxedActorKeys.has(node.id)) {
+      // 跳过消息派生的参与者（非显式声明）
+      // sequenceExplicitlyDeclared === false 表示从消息引用派生，不应输出 participant 声明
+      // undefined（UI 创建或旧数据）默认视为显式，正常输出
+      if (node.data.sequenceExplicitlyDeclared === false) continue;
       lines.push(serializeSingleParticipant(node));
     }
   }

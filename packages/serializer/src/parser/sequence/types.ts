@@ -31,6 +31,20 @@ export interface Actor {
   actorCnt: number | null;
   rectData: unknown;
   type: string;
+  /**
+   * 是否为显式声明（`participant`/`actor` 语句）vs 消息派生
+   *
+   * - true: 用户显式写了 `participant X` / `actor X` / `create participant X`
+   * - false: 从消息引用派生（`X->>Y: msg` 中 X/Y 未显式声明）
+   * - undefined: 兼容旧数据（mapCanvasStateToAst 默认为 true，UI 创建视为显式）
+   *
+   * 判别信号：addActor 第 4 参数 type（= jison obj.draw）
+   *   - 定义（'participant'/'actor'/...）→ 显式声明 → true
+   *   - undefined → 消息派生 → false
+   *
+   * 序列化层（serializeParticipants）跳过 explicitlyDeclared === false 的 actor
+   */
+  explicitlyDeclared?: boolean;
 }
 
 /** Sequence Message（消息/信号） */
@@ -43,6 +57,13 @@ export interface Message {
   answer?: unknown;
   type?: number;
   activate?: boolean;
+  /** `-` 简写停用信号（对应 jison activeEnd，actor = msg.from 即 SOURCE）
+   *  官方 jison sequenceDiagram.jison:338 `actor signaltype '-' actor text2 → activeEnd actor: $1.actor`
+   *  `-` 停用 SOURCE（消息发送方），与 `+` 激活 TARGET（消息接收方）对称
+   *  forward mapping (sequence-parser.ts) 将 ACTIVE_END 标记到最近 edge.data.deactivate=true
+   *  reverse mapping (sequence-ast-mapper.ts) 从 edge.data.deactivate 派生 msg.deactivate
+   *  渲染层 processMessages 调用 bounds.endActivation({ from: msg.from }) */
+  deactivate?: boolean;
   placement?: string;
   centralConnection?: number;
 }

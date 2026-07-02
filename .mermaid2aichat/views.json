@@ -4197,7 +4197,7 @@
       "id": "64c1a8ea-22b1-4499-a4a7-e5b29ac4fc8b",
       "title": null,
       "createdAt": 1782612676910,
-      "updatedAt": 1782971032317,
+      "updatedAt": 1782971068132,
       "sessionId": null,
       "source": "user",
       "diagramType": "flowchart",
@@ -4206,7 +4206,8 @@
         "nodes": [],
         "edges": [],
         "direction": "TB",
-        "rawCode": ""
+        "rawCode": "",
+        "needsLayout": true
       },
       "consumed": {
         "consumed": false,

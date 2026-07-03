@@ -74,15 +74,19 @@ export const NoteRow = memo(function NoteRow({
         height={NOTE_HEIGHT}
         rx={2}
         ry={2}
-        fill="#fffbe6"
-        stroke={selected ? '#1890ff' : '#faad14'}
+        style={{
+          fill: 'var(--seq-note-fill)',
+          stroke: selected ? 'var(--seq-note-selected-stroke)' : 'var(--seq-note-stroke)',
+        }}
         strokeWidth={selected ? 2 : 1}
       />
       {/* 折角效果 */}
       <path
         d={`M ${noteX + NOTE_WIDTH - 8} ${y} L ${noteX + NOTE_WIDTH} ${y + 8} L ${noteX + NOTE_WIDTH - 8} ${y + 8} Z`}
-        fill="#ffe58f"
-        stroke={selected ? '#1890ff' : '#faad14'}
+        style={{
+          fill: 'var(--seq-note-fold-fill)',
+          stroke: selected ? 'var(--seq-note-selected-stroke)' : 'var(--seq-note-stroke)',
+        }}
         strokeWidth={1}
       />
       <text
@@ -91,7 +95,7 @@ export const NoteRow = memo(function NoteRow({
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={11}
-        fill="#333"
+        style={{ fill: 'var(--seq-note-text)' }}
       >
         {truncateLabel(note.label, 12)}
       </text>

@@ -264,7 +264,7 @@ describe('SequenceArrowMarkers', () => {
       const marker = container.querySelector('#seq-arrow-stick-top');
       const path = marker?.querySelector('path');
       expect(path?.getAttribute('d')).toBe('M 0 0 L 7 7');
-      expect(path?.getAttribute('stroke')).toBe('black');
+      expect(path?.getAttribute('style')).toContain('var(--seq-arrow-color)');
       expect(path?.getAttribute('fill')).toBe('none');
     });
 
@@ -273,7 +273,7 @@ describe('SequenceArrowMarkers', () => {
       const marker = container.querySelector('#seq-arrow-stick-bottom');
       const path = marker?.querySelector('path');
       expect(path?.getAttribute('d')).toBe('M 0 7 L 7 0');
-      expect(path?.getAttribute('stroke')).toBe('black');
+      expect(path?.getAttribute('style')).toContain('var(--seq-arrow-color)');
       expect(path?.getAttribute('fill')).toBe('none');
     });
   });

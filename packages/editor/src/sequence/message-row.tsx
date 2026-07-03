@@ -108,7 +108,7 @@ function renderGripHandle(
   if (gripHandle === undefined) return null;
   const gripX = Math.min(sourceX, targetX) - 18;
   const gripY = y;
-  const fill = selected ? '#1890ff' : '#999';
+  const fill = selected ? 'var(--seq-grip-selected-fill)' : 'var(--seq-grip-fill)';
   return (
     <g
       style={{ cursor: 'grab' }}
@@ -126,7 +126,7 @@ function renderGripHandle(
       <rect x={gripX - 8} y={gripY - 8} width={16} height={16} fill="transparent" />
       {/* 可见的 6 个圆点（⋮⋮ 图标） */}
       {GRIP_DOTS.map(([dx, dy], i) => (
-        <circle key={i} cx={gripX + dx} cy={gripY + dy} r={1.5} fill={fill} />
+        <circle key={i} cx={gripX + dx} cy={gripY + dy} r={1.5} style={{ fill }} />
       ))}
     </g>
   );
@@ -151,7 +151,7 @@ export const MessageRow = memo(function MessageRow({
   const markerConfig = getArrowMarkerConfig(messageType);
   // B3.4 v11：派生 central-connection 渲染类型（3 种 → forward/reverse/dual，其他 → null）
   const centralType = deriveCentralConnectionType(messageType);
-  const stroke = selected ? '#1890ff' : '#333';
+  const stroke = selected ? 'var(--seq-message-selected-stroke)' : 'var(--seq-message-stroke)';
 
   const sourceX = fromActorLayout.centerX;
   const targetX = toActorLayout.centerX;
@@ -205,7 +205,7 @@ export const MessageRow = memo(function MessageRow({
         <path
           d={path}
           fill="none"
-          stroke={stroke}
+          style={{ stroke }}
           strokeWidth={lineStyle.strokeWidth}
           strokeDasharray={lineStyle.strokeDasharray}
           markerStart={markerConfig.markerStart}
@@ -215,7 +215,7 @@ export const MessageRow = memo(function MessageRow({
           x={sourceX + 30}
           y={y - 4}
           fontSize={12}
-          fill={selected ? '#1890ff' : '#333'}
+          style={{ fill: selected ? 'var(--seq-message-selected-text)' : 'var(--seq-message-text)' }}
         >
           {sequenceLabel}{displayLabel}
         </text>
@@ -244,7 +244,7 @@ export const MessageRow = memo(function MessageRow({
         y1={y}
         x2={targetX}
         y2={y}
-        stroke={stroke}
+        style={{ stroke }}
         strokeWidth={selected ? lineStyle.strokeWidth + 0.5 : lineStyle.strokeWidth}
         strokeDasharray={lineStyle.strokeDasharray}
         markerStart={markerConfig.markerStart}
@@ -255,7 +255,7 @@ export const MessageRow = memo(function MessageRow({
         y={labelY}
         textAnchor="middle"
         fontSize={12}
-        fill={selected ? '#1890ff' : '#333'}
+        style={{ fill: selected ? 'var(--seq-message-selected-text)' : 'var(--seq-message-text)' }}
       >
         {sequenceLabel}{displayLabel}
       </text>

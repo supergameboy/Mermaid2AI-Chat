@@ -1,0 +1,30 @@
+# Mermaid 反向编辑器 - 双许可证声明
+
+本项目采用双许可证结构：
+
+## 代码部分
+
+所有源代码（包括但不限于 `packages/`、`src/`、`scripts/` 目录下的 `.ts`、`.tsx`、`.js`、`.jsx` 文件）采用 **GNU Affero General Public License v3.0 (AGPL-3.0)** 授权。
+
+详见 [LICENSE-AGPL-3.0](./LICENSE-AGPL-3.0)
+
+## 文档部分
+
+所有文档（包括但不限于 `docs/` 目录下的 `.md` 文件、设计文档、需求文档）采用 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** 授权。
+
+详见 [LICENSE-DOCS](./LICENSE-DOCS)
+
+---
+
+## 许可证选择指南
+
+| 使用场景 | 适用许可证 | 要求 |
+|---------|-----------|------|
+| 修改代码并分发 | AGPL-3.0 | 必须开源修改后的代码 |
+| 将代码作为网络服务提供 | AGPL-3.0 | 必须向用户提供源代码 |
+| 修改或引用文档 | CC BY-NC-SA 4.0 | 必须署名、非商业、相同方式共享 |
+| 商业使用文档 | ❌ 禁止 | 需要单独获得商业许可 |
+
+## 联系方式
+
+如需商业许可或其他授权事宜，请联系项目维护者。

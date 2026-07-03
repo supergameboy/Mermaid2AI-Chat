@@ -30,3 +30,8 @@ export {
   BLOCK_LABEL_HEIGHT,
   BOX_LABEL_HEIGHT,
 } from './layout-constants.js';
+
+// 画布背景 + 缩略图（统一化重构新增）
+export { SequenceBackground } from './background.js';
+export { SequenceMiniMap } from './minimap.js';
+export type { SequenceMiniMapProps, SequenceMiniMapRect } from './minimap.js';

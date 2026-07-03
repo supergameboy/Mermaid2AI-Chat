@@ -23,15 +23,17 @@ interface LifelineProps {
 
 /** 生命线组件 */
 export const Lifeline = memo(function Lifeline({ layout, bottomY, selected }: LifelineProps) {
-  const stroke = selected ? '#1890ff' : '#999';
-
   return (
     <line
       x1={layout.centerX}
       y1={layout.y + layout.height}
       x2={layout.centerX}
       y2={bottomY}
-      stroke={stroke}
+      style={{
+        stroke: selected
+          ? 'var(--seq-lifeline-selected-stroke)'
+          : 'var(--seq-lifeline-stroke)',
+      }}
       strokeWidth={1.5}
       strokeDasharray="6,4"
       pointerEvents="none"

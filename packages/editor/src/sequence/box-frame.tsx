@@ -62,8 +62,10 @@ export const BoxFrame = memo(function BoxFrame({
         y={y}
         width={width}
         height={height}
-        fill={box.color || 'rgba(24, 144, 255, 0.05)'}
-        stroke={selected ? '#1890ff' : '#999'}
+        style={{
+          fill: box.color || 'var(--seq-box-default-fill)',
+          stroke: selected ? 'var(--seq-box-selected-stroke)' : 'var(--seq-box-default-stroke)',
+        }}
         strokeWidth={selected ? 2 : 1}
         strokeDasharray="4,2"
         rx={4}
@@ -75,7 +77,7 @@ export const BoxFrame = memo(function BoxFrame({
         y={y}
         width={Math.max(box.name.length * 8 + 16, 50)}
         height={BOX_LABEL_HEIGHT}
-        fill={box.color || '#1890ff'}
+        style={{ fill: box.color || 'var(--seq-box-label-fill)' }}
         rx={2}
         ry={2}
       />
@@ -85,7 +87,7 @@ export const BoxFrame = memo(function BoxFrame({
         dominantBaseline="central"
         fontSize={12}
         fontWeight={600}
-        fill="#fff"
+        style={{ fill: 'var(--seq-box-label-text)' }}
       >
         {box.name}
       </text>

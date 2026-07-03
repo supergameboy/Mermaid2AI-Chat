@@ -58,6 +58,9 @@ import {
   Lifeline,
   ActivationBar,
   SequenceArrowMarkers,
+  SequenceBackground,
+  SequenceMiniMap,
+  type SequenceMiniMapRect,
 } from './index.js';
 import {
   calculateLayout,
@@ -278,6 +281,32 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const ast = useMemo(() => mapCanvasStateToAst(canvasState), [canvasState]);
   const layout = useMemo(() => calculateLayout(ast), [ast]);
 
+  // MiniMap 缩略 rect 聚合（box → block → participant → note，大容器在下层避免遮挡）
+  // 对齐 React Flow <MiniMap/> 只接收 nodes 数组、按顺序渲染的设计
+  // block 从 models.loops 派生，字段可空用 ?? 0 收敛，跳过尺寸 ≤ 0 的无效块
+  const minimapRects: SequenceMiniMapRect[] = useMemo(() => {
+    const rects: SequenceMiniMapRect[] = [];
+    for (const box of layout.boxLayouts) {
+      rects.push(box.bounds);
+    }
+    for (const loop of layout.models.loops) {
+      const x = loop.startx ?? 0;
+      const y = loop.starty ?? 0;
+      const w = (loop.stopx ?? 0) - x;
+      const h = (loop.stopy ?? 0) - y;
+      if (w > 0 && h > 0) {
+        rects.push({ x, y, width: w, height: h });
+      }
+    }
+    for (const p of layout.participantLayouts) {
+      rects.push(p.bounds);
+    }
+    for (const n of layout.noteLayouts) {
+      rects.push(n.bounds);
+    }
+    return rects;
+  }, [layout.boxLayouts, layout.models.loops, layout.participantLayouts, layout.noteLayouts]);
+
   // canvasWidth/canvasHeight/viewBox 直接来自 layout（单一数据源，删除原 useMemo 重复计算）
   const { canvasWidth, canvasHeight, viewBox } = layout;
   // P3-2 修复：bottomY 提取为顶部一次性变量（stopy 类型为 number | undefined，空图场景可能 undefined）
@@ -292,24 +321,54 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }, [layout.messageLayouts]);
 
   // ============================================================
-  // 通知外部更新（Stage 7：统一走 CanvasEmitter）
+  // 统一画布变更入口（对齐 GraphCanvas 的 applyCanvasChange 模式）
   // ============================================================
 
-  const notifyUpdate = useCallback(() => {
-    const canvas: SequenceCanvasState = {
+  /**
+   * 统一时序画布变更入口
+   *
+   * 接收 Partial<SequenceCanvasState>，与 ref 镜像合并成完整 canvas，
+   * 同步 setXxx + emitCanvasChange + setMermaidCode。
+   *
+   * 数据流（设计文档 §调用路径1）：
+   *   handler 同步计算 nextXxx → applySequenceCanvasChange({ xxx: nextXxx })
+   *     ├─ 用 ref 兜底未变更字段，合并成完整 SequenceCanvasState
+   *     ├─ 同步 setXxx（React state 更新）
+   *     └─ canvasEmitter.emitCanvasChange(nextCanvas) → onCanvasChange(payload) + setMermaidCode
+   *
+   * 对比原 notifyUpdate + setTimeout(0) 模式：无跨事件循环时序依赖，消除 13 处 setTimeout。
+   */
+  const applySequenceCanvasChange = useCallback((changes: Partial<SequenceCanvasState>) => {
+    const nextCanvas: SequenceCanvasState = {
       diagramType: 'sequenceDiagram',
-      participants: participantsRef.current,
-      messages: messagesRef.current,
-      notes: notesRef.current,
-      blocks: blocksRef.current,
-      boxes: boxesRef.current,
-      autonumber: autonumberRef.current,
-      ...(accTitleRef.current !== undefined ? { accTitle: accTitleRef.current } : {}),
-      ...(accDescriptionRef.current !== undefined ? { accDescription: accDescriptionRef.current } : {}),
+      participants: changes.participants ?? participantsRef.current,
+      messages: changes.messages ?? messagesRef.current,
+      notes: changes.notes ?? notesRef.current,
+      blocks: changes.blocks ?? blocksRef.current,
+      boxes: changes.boxes ?? boxesRef.current,
+      autonumber: changes.autonumber ?? autonumberRef.current,
+      ...((changes.accTitle !== undefined
+        ? { accTitle: changes.accTitle }
+        : accTitleRef.current !== undefined
+          ? { accTitle: accTitleRef.current }
+          : {})),
+      ...((changes.accDescription !== undefined
+        ? { accDescription: changes.accDescription }
+        : accDescriptionRef.current !== undefined
+          ? { accDescription: accDescriptionRef.current }
+          : {})),
     };
+    if (changes.participants !== undefined) setParticipants(changes.participants);
+    if (changes.messages !== undefined) setMessages(changes.messages);
+    if (changes.notes !== undefined) setNotes(changes.notes);
+    if (changes.blocks !== undefined) setBlocks(changes.blocks);
+    if (changes.boxes !== undefined) setBoxes(changes.boxes);
+    if (changes.autonumber !== undefined) setAutonumber(changes.autonumber);
+    if (changes.accTitle !== undefined) setAccTitle(changes.accTitle);
+    if (changes.accDescription !== undefined) setAccDescription(changes.accDescription);
     // emitCanvasChange 内部调用 canvasToCode 生成 mermaid + 组装 payload + 调用 onCanvasChange
     // 返回值 mermaid 用于更新本地 mermaidCode state（喂 CodeEditor）
-    const newMermaid = canvasEmitter.emitCanvasChange(canvas);
+    const newMermaid = canvasEmitter.emitCanvasChange(nextCanvas);
     setMermaidCode(newMermaid);
   }, [canvasEmitter]);
 
@@ -318,12 +377,12 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
    *
    * 算法：
    *   1. 调用 validateActivationPairing(messages) 模拟 newActivation/endActivation 栈操作
-   *   2. valid=true → return true（调用方负责 setMessages + setTimeout notifyUpdate）
+   *   2. valid=true → return true（调用方负责 applySequenceCanvasChange({ messages })）
    *   3. valid=false → showToast(issues[0].message, 'error') + return false（调用方不写入）
    *
-   * 注意：本函数不负责 setMessages/notifyUpdate，仅负责校验 + Toast。
-   * 调用方根据返回值决定是否写入，便于复合场景（如 handleDeleteParticipant
-   * 需要同时 setParticipants/setMessages/setNotes，校验失败时全部不写入）。
+   * 注意：本函数不负责 setMessages/applySequenceCanvasChange，仅负责校验 + Toast。
+   * 调用方根据返回值决定是否写入，便于复合场景（如 Delete key 复合删除
+   * 需要同时变更 participants/messages/notes，校验失败时全部不写入）。
    *
    * @returns 是否合法（true=可以写入，false=已 Toast 提示，不要写入）
    */
@@ -364,23 +423,22 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
           setCodeError('代码中存在激活/停用配对失配，画布保持上一份合法状态');
           return;
         }
-        // 应用解析结果（直接写入专用字段，替代原 setNodes/setEdges/setMetadata）
-        setParticipants(newCanvas.participants);
-        setMessages(newCanvas.messages);
-        setNotes(newCanvas.notes);
-        setBlocks(newCanvas.blocks);
-        setBoxes(newCanvas.boxes);
-        setAutonumber(newCanvas.autonumber);
-        if (newCanvas.accTitle !== undefined) setAccTitle(newCanvas.accTitle);
-        if (newCanvas.accDescription !== undefined) setAccDescription(newCanvas.accDescription);
         setCodeError(null);
         setSelection(null);
-        // Stage 7：同步调用 emitCanvasChange（无 setTimeout）
-        const newMermaid = canvasEmitter.emitCanvasChange(newCanvas);
-        setMermaidCode(newMermaid);
+        // 走统一变更入口（同步 setXxx + emitCanvasChange + setMermaidCode）
+        applySequenceCanvasChange({
+          participants: newCanvas.participants,
+          messages: newCanvas.messages,
+          notes: newCanvas.notes,
+          blocks: newCanvas.blocks,
+          boxes: newCanvas.boxes,
+          autonumber: newCanvas.autonumber,
+          ...(newCanvas.accTitle !== undefined ? { accTitle: newCanvas.accTitle } : {}),
+          ...(newCanvas.accDescription !== undefined ? { accDescription: newCanvas.accDescription } : {}),
+        });
       },
     }),
-    [codeConverter, canvasEmitter, setMermaidCode, validateAndToast, syncCanvas.diagramType],
+    [codeConverter, canvasEmitter, setMermaidCode, setCodeError, validateAndToast, applySequenceCanvasChange, syncCanvas.diagramType],
   );
 
   // ============================================================
@@ -426,79 +484,76 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // ============================================================
 
   const confirmParticipantEdit = useCallback((id: string, newLabel: string) => {
-    setParticipants((ps) => ps.map((p) =>
+    const nextParticipants = participantsRef.current.map((p) =>
       p.id === id ? { ...p, label: newLabel } : p
-    ));
+    );
     setEditingParticipantId(null);
-    setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+    applySequenceCanvasChange({ participants: nextParticipants });
+  }, [applySequenceCanvasChange]);
 
   const confirmMessageEdit = useCallback((id: string, newLabel: string) => {
-    setMessages((ms) => ms.map((m) =>
+    const nextMessages = messagesRef.current.map((m) =>
       m.id === id ? { ...m, label: newLabel } : m
-    ));
+    );
     setEditingMessageId(null);
-    setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+    applySequenceCanvasChange({ messages: nextMessages });
+  }, [applySequenceCanvasChange]);
 
   // ============================================================
   // 属性面板更新
   // ============================================================
 
   const handleUpdateParticipant = useCallback((id: string, data: Partial<SequenceParticipant>) => {
-    setParticipants((ps) => ps.map((p) =>
+    const nextParticipants = participantsRef.current.map((p) =>
       p.id === id ? { ...p, ...data } : p
-    ));
-    setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+    );
+    applySequenceCanvasChange({ participants: nextParticipants });
+  }, [applySequenceCanvasChange]);
 
   const handleUpdateMessage = useCallback((id: string, data: Partial<SequenceMessage>) => {
     const nextMessages = messagesRef.current.map((m) =>
       m.id === id ? { ...m, ...data } : m
     );
     if (!validateAndToast(nextMessages)) return;
-    setMessages(nextMessages);
-    setTimeout(() => notifyUpdate(), 0);
-  }, [validateAndToast, notifyUpdate]);
+    applySequenceCanvasChange({ messages: nextMessages });
+  }, [validateAndToast, applySequenceCanvasChange]);
 
   const handleUpdateMessageSource = useCallback((id: string, source: string) => {
     const nextMessages = messagesRef.current.map((m) =>
       m.id === id ? { ...m, from: source } : m
     );
     if (!validateAndToast(nextMessages)) return;
-    setMessages(nextMessages);
-    setTimeout(() => notifyUpdate(), 0);
-  }, [validateAndToast, notifyUpdate]);
+    applySequenceCanvasChange({ messages: nextMessages });
+  }, [validateAndToast, applySequenceCanvasChange]);
 
   const handleUpdateMessageTarget = useCallback((id: string, target: string) => {
     const nextMessages = messagesRef.current.map((m) =>
       m.id === id ? { ...m, to: target } : m
     );
     if (!validateAndToast(nextMessages)) return;
-    setMessages(nextMessages);
-    setTimeout(() => notifyUpdate(), 0);
-  }, [validateAndToast, notifyUpdate]);
+    applySequenceCanvasChange({ messages: nextMessages });
+  }, [validateAndToast, applySequenceCanvasChange]);
 
   const handleUpdateNote = useCallback((noteIndex: number, data: Partial<SequenceNoteInfo>) => {
-    setNotes((prev) => prev.map((n, i) =>
+    const nextNotes = notesRef.current.map((n, i) =>
       i === noteIndex ? { ...n, ...data } : n
-    ));
-    setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+    );
+    applySequenceCanvasChange({ notes: nextNotes });
+  }, [applySequenceCanvasChange]);
 
   const handleUpdateBlock = useCallback((blockIndex: number, data: Partial<SequenceBlockInfo>) => {
-    setBlocks((prev) => prev.map((b, i) =>
+    const nextBlocks = blocksRef.current.map((b, i) =>
       i === blockIndex ? { ...b, ...data } : b
-    ));
-    setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+    );
+    applySequenceCanvasChange({ blocks: nextBlocks });
+  }, [applySequenceCanvasChange]);
 
   const handleUpdateBox = useCallback((boxIndex: number, data: Partial<SequenceBoxInfo>) => {
-    setBoxes((prev) => prev.map((b, i) =>
+    const nextBoxes = boxesRef.current.map((b, i) =>
       i === boxIndex ? { ...b, ...data } : b
-    ));
-    setTimeout(() => notifyUpdate(), 0);
-  }, [notifyUpdate]);
+    );
+    applySequenceCanvasChange({ boxes: nextBoxes });
+  }, [applySequenceCanvasChange]);
 
   // ============================================================
   // 添加参与者
@@ -511,13 +566,13 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     const actorType: SequenceActorType = _shape === 'seq-actor' ? 'actor' : 'participant';
     const newParticipant: SequenceParticipant = {
       id: newId,
-      label: `参与者${participants.length + 1}`,
+      label: `参与者${participantsRef.current.length + 1}`,
       actorType,
       explicitlyDeclared: true,
     };
-    setParticipants((ps) => [...ps, newParticipant]);
-    setTimeout(() => notifyUpdate(), 0);
-  }, [participants.length, notifyUpdate]);
+    const nextParticipants = [...participantsRef.current, newParticipant];
+    applySequenceCanvasChange({ participants: nextParticipants });
+  }, [applySequenceCanvasChange]);
 
   // ============================================================
   // 删除选中项
@@ -533,6 +588,8 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
       if (!selection) return;
       e.preventDefault();
 
+      const changes: Partial<SequenceCanvasState> = {};
+
       if (selection.type === 'participant') {
         const id = selection.id as string;
         // 源头拦截：删除参与者会移除相关 message，可能断裂其他参与者的激活/停用配对
@@ -541,32 +598,32 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
         const nextMessages = messagesRef.current.filter((m) => m.from !== id && m.to !== id);
         const nextNotes = notesRef.current.filter((n) => n.participantId !== id);
         if (!validateAndToast(nextMessages)) return; // 拦截，不删除
-        setParticipants(nextParticipants);
-        setMessages(nextMessages);
-        setNotes(nextNotes);
+        changes.participants = nextParticipants;
+        changes.messages = nextMessages;
+        changes.notes = nextNotes;
       } else if (selection.type === 'message') {
         const id = selection.id as string;
         // 源头拦截：删除带 activate/deactivate 的消息会断裂配对
         const nextMessages = messagesRef.current.filter((m) => m.id !== id);
         if (!validateAndToast(nextMessages)) return; // 拦截，不删除
-        setMessages(nextMessages);
+        changes.messages = nextMessages;
       } else if (selection.type === 'note') {
         const idx = selection.id as number;
-        setNotes((prev) => prev.filter((_, i) => i !== idx));
+        changes.notes = notesRef.current.filter((_, i) => i !== idx);
       } else if (selection.type === 'block') {
         const idx = selection.id as number;
-        setBlocks((prev) => prev.filter((_, i) => i !== idx));
+        changes.blocks = blocksRef.current.filter((_, i) => i !== idx);
       } else if (selection.type === 'box') {
         const idx = selection.id as number;
-        setBoxes((prev) => prev.filter((_, i) => i !== idx));
+        changes.boxes = boxesRef.current.filter((_, i) => i !== idx);
       }
 
       setSelection(null);
-      setTimeout(() => notifyUpdate(), 0);
+      applySequenceCanvasChange(changes);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selection, notifyUpdate, validateAndToast]);
+  }, [selection, validateAndToast, applySequenceCanvasChange]);
 
   // ============================================================
   // 当前选中项的数据
@@ -621,11 +678,27 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const transformGroupRef = useRef<SVGGElement | null>(null);
 
   // 画布平移缩放 hook
-  const { viewport, isPanning, startPan, updatePan, endPan } = useSequenceViewport({
+  const { viewport, isPanning, startPan, updatePan, endPan, fitView } = useSequenceViewport({
     svgRef,
     syncViewport,
     onViewportChange,
   });
+
+  // 切换图表类型进入时序图时 fitView（对齐 GraphCanvas React Flow fitView prop 行为）
+  // hasFitViewRef 保证只在首次有效 layout 后触发一次：
+  //   - mount 时若 syncCanvas 已有内容 → 立即 fitView
+  //   - mount 时若 syncCanvas 为空图 → 等首次有内容时 fitView
+  //   - 后续编辑（添加/删除元素）不重置视图，避免干扰用户平移/缩放
+  // 组件卸载（切到 flowchart）再挂载（切回 sequence）时 ref 重置，重新 fitView
+  const hasFitViewRef = useRef(false);
+  useEffect(() => {
+    if (hasFitViewRef.current) return;
+    const boundsW = (layout.bounds.stopx ?? 0) - (layout.bounds.startx ?? 0);
+    const boundsH = (layout.bounds.stopy ?? 0) - (layout.bounds.starty ?? 0);
+    if (boundsW <= 0 || boundsH <= 0) return; // 空图不 fitView，等首次有内容
+    fitView(layout.bounds, { width: canvasWidth, height: canvasHeight });
+    hasFitViewRef.current = true;
+  }, [layout.bounds, canvasWidth, canvasHeight, fitView]);
 
   // 平移 window 监听器（isPanning 时注册，endPan 后自动移除）
   useEffect(() => {
@@ -699,13 +772,13 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
         messageType: 'solid-arrow',
         sequence: messagesRef.current.length,
       };
-      setMessages((ms) => [...ms, newMessage]);
+      const nextMessages = [...messagesRef.current, newMessage];
       // 自动选中新 message + 进入编辑状态
       setSelection({ type: 'message', id: newMessage.id });
       setEditingMessageId(newMessage.id);
-      setTimeout(() => notifyUpdate(), 0);
+      applySequenceCanvasChange({ messages: nextMessages });
     },
-    [notifyUpdate],
+    [applySequenceCanvasChange],
   );
 
   // 重排消息（拖拽排序完成时调用）
@@ -721,10 +794,9 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
       const newMessages = sorted.map((m, i) => ({ ...m, sequence: i }));
       // 源头拦截：重排后 `-` 可能出现在 `+` 之前，校验非法则不写入
       if (!validateAndToast(newMessages)) return;
-      setMessages(newMessages);
-      setTimeout(() => notifyUpdate(), 0);
+      applySequenceCanvasChange({ messages: newMessages });
     },
-    [validateAndToast, notifyUpdate],
+    [validateAndToast, applySequenceCanvasChange],
   );
 
   // 连线拖拽 hook
@@ -799,6 +871,8 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
         onDirectionChange={() => {
           // 时序图不支持方向切换
         }}
+        darkMode={props.darkMode}
+        onDarkModeToggle={props.onDarkModeToggle}
       />
 
       <div className="main-content">
@@ -825,7 +899,9 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             // xMinYMin meet：左上对齐 + 保持宽高比 + 整体可见
             // 使 SVG 铺满 canvas-container 容器，viewBox 自动缩放
             preserveAspectRatio="xMinYMin meet"
-            style={{ display: 'block', background: '#fafafa' }}
+            // 底色由 CSS 变量提供（亮色 #fafafa / 暗色由 .dark 覆盖）
+            // SequenceBackground 仅负责斑点 pattern，底色在 SVG 元素层
+            style={{ display: 'block', background: 'var(--seq-canvas-bg)' }}
           >
             <defs>
               {/* B3.4：箭头 marker 定义集中管理（9 个 marker，策略B 多类型共用）
@@ -840,6 +916,11 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
               ref={transformGroupRef}
               transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.zoom})`}
             >
+
+            {/* 画布斑点背景（transform group 内部第一个子元素，跟随 viewport 平移缩放）
+                对齐 React Flow <Background/> Dots variant：pan 时 dots 跟随移动，zoom 时 dots 间距和大小跟随变化
+                底色由 SVG 元素 style.background 提供（固定不跟随缩放），此处仅斑点 pattern 跟随 */}
+            <SequenceBackground />
 
             {/* 1. Box 分组框（背景层） */}
             {boxes.map((box, idx) => {
@@ -968,7 +1049,8 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                 y1={connectDragState.sourceY}
                 x2={connectDragState.currentX}
                 y2={connectDragState.currentY}
-                stroke="#1890ff"
+                // SVG stroke 属性形式不支持 var()，用 inline style
+                style={{ stroke: 'var(--seq-drag-indicator-stroke)' }}
                 strokeWidth={2}
                 strokeDasharray="4,4"
                 vectorEffect="non-scaling-stroke"
@@ -983,7 +1065,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                 y1={dropIndicatorY}
                 x2={canvasWidth}
                 y2={dropIndicatorY}
-                stroke="#1890ff"
+                style={{ stroke: 'var(--seq-drag-indicator-stroke)' }}
                 strokeWidth={2}
                 vectorEffect="non-scaling-stroke"
                 pointerEvents="none"
@@ -991,6 +1073,16 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             )}
             </g>
           </svg>
+
+          {/* MiniMap（仅展示，对齐 GraphCanvas React Flow <MiniMap/> 视觉）
+              - 绝对定位浮层（.seq-minimap-container: right/bottom 10px, 150x100）
+              - 不响应交互（pointer-events: none），渲染节点 rect + viewport mask（evenodd 挖空 viewport） */}
+          <SequenceMiniMap
+            bounds={layout.bounds}
+            viewport={viewport}
+            viewBoxSize={{ width: canvasWidth, height: canvasHeight }}
+            rects={minimapRects}
+          />
 
           {/* 内联编辑器：参与者 */}
           {editingParticipant && (
@@ -1006,10 +1098,10 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                 left: '50%',
                 transform: 'translateX(-50%)',
                 zIndex: 1000,
-                background: '#fff',
+                background: 'var(--seq-inline-editor-bg)',
                 padding: '8px',
                 borderRadius: '4px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                boxShadow: '0 2px 8px var(--seq-inline-editor-shadow)',
                 width: 240,
               }}
             >
@@ -1031,10 +1123,10 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                 left: '50%',
                 transform: 'translateX(-50%)',
                 zIndex: 1000,
-                background: '#fff',
+                background: 'var(--seq-inline-editor-bg)',
                 padding: '8px',
                 borderRadius: '4px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                boxShadow: '0 2px 8px var(--seq-inline-editor-shadow)',
                 width: 320,
               }}
             >

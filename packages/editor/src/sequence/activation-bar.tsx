@@ -27,17 +27,18 @@ interface ActivationBarProps {
 
 /** 激活条组件 */
 export const ActivationBar = memo(function ActivationBar({ activation, selected }: ActivationBarProps) {
-  const fill = selected ? '#1890ff' : '#e6f7ff';
-  const stroke = '#1890ff';
-
   return (
     <rect
       x={activation.startx}
       y={activation.starty}
       width={activation.stopx - activation.startx}
       height={activation.stopy - activation.starty}
-      fill={fill}
-      stroke={stroke}
+      style={{
+        fill: selected
+          ? 'var(--seq-activation-selected-fill)'
+          : 'var(--seq-activation-fill)',
+        stroke: 'var(--seq-activation-stroke)',
+      }}
       strokeWidth={1}
       rx={2}
     />

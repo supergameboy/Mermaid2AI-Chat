@@ -21,6 +21,7 @@ import type { RefObject } from 'react';
 import type { Viewport } from '@mermaid2aichat/serializer';
 import { computeZoomViewport, screenToViewBox } from './svg-coords';
 import { useSyncedViewport } from '../hooks/use-synced-viewport.js';
+import type { BoundsData } from './sequence-bounds.js';
 
 /** 默认 viewport */
 export const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 };
@@ -47,6 +48,8 @@ export interface UseSequenceViewportResult {
   endPan: () => void;
   /** 重置 viewport 到默认值 */
   resetViewport: () => void;
+  /** 根据 layout.bounds 自适应缩放，使整个时序图居中可见 */
+  fitView: (bounds: BoundsData, viewBoxSize: { width: number; height: number }) => void;
 }
 
 export function useSequenceViewport(options: UseSequenceViewportOptions): UseSequenceViewportResult {
@@ -138,6 +141,44 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
     applyViewport(DEFAULT_VIEWPORT, true);
   }, [applyViewport]);
 
+  /** 根据 layout.bounds 自适应缩放，使整个时序图居中可见
+   *
+   * 算法（设计文档 §调用路径2）：
+   *   - boundsW/H = (stop - start) ?? 0
+   *   - 空图场景（boundsW<=0 || boundsH<=0）退化为 resetViewport
+   *   - zoom = min(vbW*0.9/boundsW, vbH*0.9/boundsH)（留 10% 边距）
+   *   - x = vbCenterX - boundsCenterX * zoom
+   *   - y = vbCenterY - boundsCenterY * zoom
+   *   - applyViewport({ x, y, zoom }, notify=true)
+   */
+  const fitView = useCallback(
+    (bounds: BoundsData, viewBoxSize: { width: number; height: number }) => {
+      const boundsStartX = bounds.startx ?? 0;
+      const boundsStopX = bounds.stopx ?? 0;
+      const boundsStartY = bounds.starty ?? 0;
+      const boundsStopY = bounds.stopy ?? 0;
+      const boundsW = boundsStopX - boundsStartX;
+      const boundsH = boundsStopY - boundsStartY;
+      // 空图场景退化为 resetViewport
+      if (boundsW <= 0 || boundsH <= 0) {
+        applyViewport(DEFAULT_VIEWPORT, true);
+        return;
+      }
+      const vbW = viewBoxSize.width;
+      const vbH = viewBoxSize.height;
+      // 留 10% 边距，整体可见
+      const zoom = Math.min((vbW * 0.9) / boundsW, (vbH * 0.9) / boundsH);
+      const boundsCenterX = (boundsStartX + boundsStopX) / 2;
+      const boundsCenterY = (boundsStartY + boundsStopY) / 2;
+      const vbCenterX = vbW / 2;
+      const vbCenterY = vbH / 2;
+      const x = vbCenterX - boundsCenterX * zoom;
+      const y = vbCenterY - boundsCenterY * zoom;
+      applyViewport({ x, y, zoom }, true);
+    },
+    [applyViewport],
+  );
+
   // syncViewport 远端同步防循环已由 useSyncedViewport 统一管理（见上方 hook 调用）
 
   // wheel 滚轮缩放（原生 addEventListener，passive: false 才能 preventDefault）
@@ -169,5 +210,6 @@ export function useSequenceViewport(options: UseSequenceViewportOptions): UseSeq
     updatePan,
     endPan,
     resetViewport,
+    fitView,
   };
 }

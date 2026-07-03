@@ -128,8 +128,8 @@ export function getArrowMarkerConfig(messageType: SequenceArrowType): ArrowMarke
 // SVG Marker 定义组件
 // ============================================================
 
-/** 默认描边/填充颜色 */
-const DEFAULT_COLOR = '#333';
+/** 默认描边/填充颜色（CSS 变量，暗色模式自动跟随） */
+const DEFAULT_COLOR = 'var(--seq-arrow-color)';
 
 /** SVG Marker 定义组件 — 在画布 <defs> 中渲染 9 个 marker
  *
@@ -160,7 +160,7 @@ export function SequenceArrowMarkers() {
         markerHeight="8"
         orient="auto"
       >
-        <path d="M 0 0 L 10 5 L 0 10 z" fill={DEFAULT_COLOR} />
+        <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: DEFAULT_COLOR }} />
       </marker>
 
       {/* 开放三角箭头（solid-open / dotted-open） */}
@@ -173,7 +173,7 @@ export function SequenceArrowMarkers() {
         markerHeight="8"
         orient="auto"
       >
-        <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke={DEFAULT_COLOR} strokeWidth="1.5" />
+        <path d="M 0 0 L 10 5 L 0 10" fill="none" strokeWidth="1.5" style={{ stroke: DEFAULT_COLOR }} />
       </marker>
 
       {/* 十字箭头（solid-cross / dotted-cross） */}
@@ -186,7 +186,7 @@ export function SequenceArrowMarkers() {
         markerHeight="8"
         orient="auto"
       >
-        <path d="M 0 0 L 10 10 M 10 0 L 0 10" stroke={DEFAULT_COLOR} strokeWidth="2" fill="none" />
+        <path d="M 0 0 L 10 10 M 10 0 L 0 10" strokeWidth="2" fill="none" style={{ stroke: DEFAULT_COLOR }} />
       </marker>
 
       {/* 圆点箭头（solid-point / dotted-point） */}
@@ -199,7 +199,7 @@ export function SequenceArrowMarkers() {
         markerHeight="8"
         orient="auto"
       >
-        <circle cx="5" cy="5" r="4" fill={DEFAULT_COLOR} />
+        <circle cx="5" cy="5" r="4" style={{ fill: DEFAULT_COLOR }} />
       </marker>
 
       {/* 双向箭头起点（bidirectional-solid / bidirectional-dotted 的 marker-start） */}
@@ -212,7 +212,7 @@ export function SequenceArrowMarkers() {
         markerHeight="8"
         orient="auto"
       >
-        <path d="M 10 0 L 0 5 L 10 10 z" fill={DEFAULT_COLOR} />
+        <path d="M 10 0 L 0 5 L 10 10 z" style={{ fill: DEFAULT_COLOR }} />
       </marker>
 
       {/* === 4 个新增 marker（对齐官方 mermaid svgDraw.js:1944-2008） === */}
@@ -228,7 +228,7 @@ export function SequenceArrowMarkers() {
         orient="auto-start-reverse"
         markerUnits="userSpaceOnUse"
       >
-        <path d="M 0 0 L 10 8 L 0 8 z" fill={DEFAULT_COLOR} />
+        <path d="M 0 0 L 10 8 L 0 8 z" style={{ fill: DEFAULT_COLOR }} />
       </marker>
 
       {/* 实心底部箭头（solid-bottom / solid-bottom-dotted 的 marker-end；
@@ -242,7 +242,7 @@ export function SequenceArrowMarkers() {
         orient="auto-start-reverse"
         markerUnits="userSpaceOnUse"
       >
-        <path d="M 0 0 L 10 0 L 0 8 z" fill={DEFAULT_COLOR} />
+        <path d="M 0 0 L 10 0 L 0 8 z" style={{ fill: DEFAULT_COLOR }} />
       </marker>
 
       {/* 棍状顶部箭头（stick-top / stick-top-dotted 的 marker-end；
@@ -256,7 +256,7 @@ export function SequenceArrowMarkers() {
         orient="auto-start-reverse"
         markerUnits="userSpaceOnUse"
       >
-        <path d="M 0 0 L 7 7" stroke="black" strokeWidth="1.5" fill="none" />
+        <path d="M 0 0 L 7 7" strokeWidth="1.5" fill="none" style={{ stroke: 'var(--seq-arrow-color)' }} />
       </marker>
 
       {/* 棍状底部箭头（stick-bottom / stick-bottom-dotted 的 marker-end；
@@ -270,7 +270,7 @@ export function SequenceArrowMarkers() {
         orient="auto-start-reverse"
         markerUnits="userSpaceOnUse"
       >
-        <path d="M 0 7 L 7 0" stroke="black" strokeWidth="1.5" fill="none" />
+        <path d="M 0 7 L 7 0" strokeWidth="1.5" fill="none" style={{ stroke: 'var(--seq-arrow-color)' }} />
       </marker>
     </>
   );

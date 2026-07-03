@@ -40,15 +40,15 @@ interface BlockFrameProps {
 
 /** 块类型 → 颜色映射 */
 const BLOCK_COLORS: Record<SequenceBlockType, { fill: string; stroke: string; label: string }> = {
-  alt:        { fill: 'rgba(24, 144, 255, 0.06)', stroke: '#1890ff', label: 'alt' },
-  opt:        { fill: 'rgba(82, 196, 26, 0.06)',  stroke: '#52c41a', label: 'opt' },
-  loop:       { fill: 'rgba(250, 173, 20, 0.06)', stroke: '#faad14', label: 'loop' },
-  par:        { fill: 'rgba(114, 46, 209, 0.06)', stroke: '#722ed1', label: 'par' },
-  'par-over': { fill: 'rgba(114, 46, 209, 0.06)', stroke: '#722ed1', label: 'par_over' },
-  critical:   { fill: 'rgba(245, 34, 45, 0.06)',  stroke: '#f5222d', label: 'critical' },
-  break:      { fill: 'rgba(245, 34, 45, 0.06)',  stroke: '#f5222d', label: 'break' },
-  rect:       { fill: 'rgba(19, 194, 194, 0.06)', stroke: '#13c2c2', label: 'rect' },
-  autonumber: { fill: 'rgba(0, 0, 0, 0.04)',       stroke: '#999',    label: 'autonumber' },
+  alt:        { fill: 'var(--seq-block-alt-fill)',        stroke: 'var(--seq-block-alt-stroke)',        label: 'alt' },
+  opt:        { fill: 'var(--seq-block-opt-fill)',        stroke: 'var(--seq-block-opt-stroke)',        label: 'opt' },
+  loop:       { fill: 'var(--seq-block-loop-fill)',       stroke: 'var(--seq-block-loop-stroke)',       label: 'loop' },
+  par:        { fill: 'var(--seq-block-par-fill)',        stroke: 'var(--seq-block-par-stroke)',        label: 'par' },
+  'par-over': { fill: 'var(--seq-block-par-fill)',        stroke: 'var(--seq-block-par-stroke)',        label: 'par_over' },
+  critical:   { fill: 'var(--seq-block-critical-fill)',   stroke: 'var(--seq-block-critical-stroke)',   label: 'critical' },
+  break:      { fill: 'var(--seq-block-critical-fill)',   stroke: 'var(--seq-block-critical-stroke)',   label: 'break' },
+  rect:       { fill: 'var(--seq-block-rect-fill)',       stroke: 'var(--seq-block-rect-stroke)',       label: 'rect' },
+  autonumber: { fill: 'var(--seq-block-autonumber-fill)', stroke: 'var(--seq-block-autonumber-stroke)', label: 'autonumber' },
 };
 
 /** 块结构框组件 */
@@ -99,8 +99,7 @@ export const BlockFrame = memo(function BlockFrame({
         y={y}
         width={rectW}
         height={height}
-        fill={color.fill}
-        stroke={selected ? '#1890ff' : color.stroke}
+        style={{ fill: color.fill, stroke: selected ? 'var(--seq-block-selected-stroke)' : color.stroke }}
         strokeWidth={selected ? 2 : 1}
         rx={2}
         ry={2}
@@ -111,7 +110,7 @@ export const BlockFrame = memo(function BlockFrame({
         y={y}
         width={Math.max(displayLabel.length * 7 + 16, 60)}
         height={BLOCK_LABEL_HEIGHT}
-        fill={color.stroke}
+        style={{ fill: color.stroke }}
         rx={2}
         ry={2}
       />
@@ -121,7 +120,7 @@ export const BlockFrame = memo(function BlockFrame({
         dominantBaseline="central"
         fontSize={11}
         fontWeight={600}
-        fill="#fff"
+        style={{ fill: 'var(--seq-block-label-text)' }}
       >
         {displayLabel}
       </text>
@@ -143,7 +142,7 @@ export const BlockFrame = memo(function BlockFrame({
               y1={section.y}
               x2={rectX + rectW}
               y2={section.y}
-              stroke={color.stroke}
+              style={{ stroke: color.stroke }}
               strokeWidth={1}
               strokeDasharray="4,2"
             />
@@ -153,7 +152,7 @@ export const BlockFrame = memo(function BlockFrame({
               y={section.y - BLOCK_LABEL_HEIGHT}
               width={Math.max(sectionLabel.length * 7 + 16, 50)}
               height={BLOCK_LABEL_HEIGHT}
-              fill={color.stroke}
+              style={{ fill: color.stroke }}
               rx={2}
               ry={2}
             />
@@ -163,7 +162,7 @@ export const BlockFrame = memo(function BlockFrame({
               dominantBaseline="central"
               fontSize={11}
               fontWeight={600}
-              fill="#fff"
+              style={{ fill: 'var(--seq-block-label-text)' }}
             >
               {sectionLabel}
             </text>

@@ -68,6 +68,99 @@
   --node-text: #0a0a0a;
   --node-selected-stroke: #3b82f6;
   --focus-ring: 0 0 0 2px rgba(23, 23, 23, 0.1);
+
+  /* === 时序图 SVG 颜色（SequenceCanvas 专用，对齐 GraphCanvas 的 --node-* 模式） ===
+   * 颜色值从 sequence/ 目录 9 个渲染组件的原硬编码值提取，亮色保持视觉一致。
+   * SVG fill/stroke 属性形式不支持 var()，渲染组件统一用 style={{ fill: 'var(--xxx)' }}。
+   */
+
+  /* 画布背景 + 斑点（对齐 React Flow <Background/> Dots variant 视觉） */
+  --seq-canvas-bg: #fafafa;
+  --seq-canvas-dot: #d4d4d4;
+
+  /* 参与者（participant-row.tsx） */
+  --seq-participant-fill: #ffffff;
+  --seq-participant-stroke: #333333;
+  --seq-participant-text: #333333;
+  --seq-participant-selected-fill: #e6f7ff;
+  --seq-participant-selected-stroke: #1890ff;
+
+  /* 连接点（participant-row.tsx 顶部 circle，拖拽连线发起） */
+  --seq-connection-point-fill: #1890ff;
+  --seq-connection-point-stroke: #ffffff;
+
+  /* 消息（message-row.tsx） */
+  --seq-message-stroke: #333333;
+  --seq-message-selected-stroke: #1890ff;
+  --seq-message-text: #333333;
+  --seq-message-selected-text: #1890ff;
+
+  /* 拖拽排序手柄（message-row.tsx grip 6 圆点） */
+  --seq-grip-fill: #999999;
+  --seq-grip-selected-fill: #1890ff;
+
+  /* 生命线（lifeline.tsx） */
+  --seq-lifeline-stroke: #999999;
+  --seq-lifeline-selected-stroke: #1890ff;
+
+  /* 激活条（activation-bar.tsx） */
+  --seq-activation-fill: #e6f7ff;
+  --seq-activation-selected-fill: #1890ff;
+  --seq-activation-stroke: #1890ff;
+
+  /* 注释框（note-row.tsx） */
+  --seq-note-fill: #fffbe6;
+  --seq-note-fold-fill: #ffe58f;
+  --seq-note-stroke: #faad14;
+  --seq-note-selected-stroke: #1890ff;
+  --seq-note-text: #333333;
+
+  /* Box 分组（box-frame.tsx，box.color 提供时覆盖默认值） */
+  --seq-box-default-fill: rgba(24, 144, 255, 0.05);
+  --seq-box-default-stroke: #999999;
+  --seq-box-label-fill: #1890ff;
+  --seq-box-selected-stroke: #1890ff;
+  --seq-box-label-text: #ffffff;
+
+  /* 块类型 7 色（block-frame.tsx BLOCK_COLORS，critical/break 共用，par/par-over 共用） */
+  --seq-block-alt-fill: rgba(24, 144, 255, 0.06);
+  --seq-block-alt-stroke: #1890ff;
+  --seq-block-opt-fill: rgba(82, 196, 26, 0.06);
+  --seq-block-opt-stroke: #52c41a;
+  --seq-block-loop-fill: rgba(250, 173, 20, 0.06);
+  --seq-block-loop-stroke: #faad14;
+  --seq-block-par-fill: rgba(114, 46, 209, 0.06);
+  --seq-block-par-stroke: #722ed1;
+  --seq-block-critical-fill: rgba(245, 34, 45, 0.06);
+  --seq-block-critical-stroke: #f5222d;
+  --seq-block-rect-fill: rgba(19, 194, 194, 0.06);
+  --seq-block-rect-stroke: #13c2c2;
+  --seq-block-autonumber-fill: rgba(0, 0, 0, 0.04);
+  --seq-block-autonumber-stroke: #999999;
+  --seq-block-label-text: #ffffff;
+  --seq-block-selected-stroke: #1890ff;
+
+  /* 箭头 marker（arrow-markers.tsx，替代 DEFAULT_COLOR=#333 + stick stroke=black） */
+  --seq-arrow-color: #333333;
+
+  /* central-connection 圆形节点（central-connection-render.tsx） */
+  --seq-central-circle-fill: #333333;
+  --seq-central-circle-selected-fill: #1890ff;
+
+  /* 拖拽指示线（sequence-canvas.tsx drop indicator） */
+  --seq-drag-indicator-stroke: #1890ff;
+
+  /* 内联编辑器（sequence-canvas.tsx InlineEditor 浮层） */
+  --seq-inline-editor-bg: #ffffff;
+  --seq-inline-editor-shadow: rgba(0, 0, 0, 0.15);
+
+  /* MiniMap（minimap.tsx，仅展示，对齐 React Flow <MiniMap/> 视觉） */
+  --seq-minimap-bg: rgba(250, 250, 250, 0.8);
+  --seq-minimap-border: #d4d4d4;
+  --seq-minimap-bounds-fill: #ffffff;
+  --seq-minimap-bounds-stroke: #999999;
+  --seq-minimap-node-fill: #d6d6d8;
+  --seq-minimap-mask: rgba(100, 100, 100, 0.3);
 }
 
 * {
@@ -1803,6 +1896,80 @@ html, body, #root {
   --node-stroke: #a1a1a1;
   --node-text: #fafafa;
   --node-selected-stroke: #60a5fa;
+
+  /* === 时序图 SVG 颜色暗色覆盖 === */
+  --seq-canvas-bg: #171717;
+  --seq-canvas-dot: #404040;
+
+  --seq-participant-fill: #1e1e1e;
+  --seq-participant-stroke: #a1a1a1;
+  --seq-participant-text: #fafafa;
+  --seq-participant-selected-fill: rgba(96, 165, 250, 0.15);
+  --seq-participant-selected-stroke: #60a5fa;
+
+  --seq-connection-point-fill: #60a5fa;
+  --seq-connection-point-stroke: #0a0a0a;
+
+  --seq-message-stroke: #a1a1a1;
+  --seq-message-selected-stroke: #60a5fa;
+  --seq-message-text: #fafafa;
+  --seq-message-selected-text: #60a5fa;
+
+  --seq-grip-fill: #525252;
+  --seq-grip-selected-fill: #60a5fa;
+
+  --seq-lifeline-stroke: #525252;
+  --seq-lifeline-selected-stroke: #60a5fa;
+
+  --seq-activation-fill: rgba(96, 165, 250, 0.15);
+  --seq-activation-selected-fill: #60a5fa;
+  --seq-activation-stroke: #60a5fa;
+
+  --seq-note-fill: rgba(250, 204, 21, 0.15);
+  --seq-note-fold-fill: rgba(250, 204, 21, 0.3);
+  --seq-note-stroke: #facc15;
+  --seq-note-selected-stroke: #60a5fa;
+  --seq-note-text: #fafafa;
+
+  --seq-box-default-fill: rgba(96, 165, 250, 0.08);
+  --seq-box-default-stroke: #525252;
+  --seq-box-label-fill: #60a5fa;
+  --seq-box-selected-stroke: #60a5fa;
+  --seq-box-label-text: #0a0a0a;
+
+  --seq-block-alt-fill: rgba(96, 165, 250, 0.1);
+  --seq-block-alt-stroke: #60a5fa;
+  --seq-block-opt-fill: rgba(74, 222, 128, 0.1);
+  --seq-block-opt-stroke: #4ade80;
+  --seq-block-loop-fill: rgba(250, 204, 21, 0.1);
+  --seq-block-loop-stroke: #facc15;
+  --seq-block-par-fill: rgba(167, 139, 250, 0.1);
+  --seq-block-par-stroke: #a78bfa;
+  --seq-block-critical-fill: rgba(248, 113, 113, 0.1);
+  --seq-block-critical-stroke: #f87171;
+  --seq-block-rect-fill: rgba(45, 212, 191, 0.1);
+  --seq-block-rect-stroke: #2dd4bf;
+  --seq-block-autonumber-fill: rgba(255, 255, 255, 0.05);
+  --seq-block-autonumber-stroke: #525252;
+  --seq-block-label-text: #fafafa;
+  --seq-block-selected-stroke: #60a5fa;
+
+  --seq-arrow-color: #a1a1a1;
+
+  --seq-central-circle-fill: #a1a1a1;
+  --seq-central-circle-selected-fill: #60a5fa;
+
+  --seq-drag-indicator-stroke: #60a5fa;
+
+  --seq-inline-editor-bg: #1e1e1e;
+  --seq-inline-editor-shadow: rgba(0, 0, 0, 0.5);
+
+  --seq-minimap-bg: rgba(23, 23, 23, 0.8);
+  --seq-minimap-border: #404040;
+  --seq-minimap-bounds-fill: #171717;
+  --seq-minimap-bounds-stroke: #525252;
+  --seq-minimap-node-fill: #404040;
+  --seq-minimap-mask: rgba(0, 0, 0, 0.4);
 }
 
 /* 暗色模式下 React Flow 画布背景 */
@@ -1911,3 +2078,25 @@ html, body, #root {
   border-color: var(--color-primary);
   box-shadow: var(--focus-ring);
 }
+
+/* === 时序图专用样式（SequenceCanvas，非 React Flow） ===
+ * SequenceCanvas 用原生 SVG 渲染，不依赖 React Flow 的 .react-flow__* 类。
+ * 此处定义时序图专属的容器和元素样式，颜色通过 --seq-* CSS 变量控制（支持暗色模式）。
+ */
+
+/* SequenceMiniMap 容器：绝对定位右下角浮层，pointer-events:none 实现"仅展示" */
+.seq-minimap-container {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  width: 150px;
+  height: 100px;
+  background: var(--seq-minimap-bg);
+  border: 1px solid var(--seq-minimap-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  pointer-events: none; /* 仅展示，不响应点击/拖拽，对齐用户决策 */
+  overflow: hidden;
+  z-index: 5;
+}
+

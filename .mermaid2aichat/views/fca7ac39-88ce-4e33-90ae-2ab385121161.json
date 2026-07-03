@@ -1,63 +1,10 @@
 {
   "canvas": {
-    "diagramType": "sequenceDiagram",
-    "participants": [
-      {
-        "id": "Alice",
-        "label": "Alice",
-        "actorType": "participant",
-        "explicitlyDeclared": false
-      },
-      {
-        "id": "John",
-        "label": "John",
-        "actorType": "participant",
-        "explicitlyDeclared": false
-      }
-    ],
-    "messages": [
-      {
-        "id": "seq-msg-0",
-        "from": "Alice",
-        "to": "John",
-        "label": "Hello John, how are you?",
-        "messageType": "solid-arrow",
-        "sequence": 0,
-        "activate": true
-      },
-      {
-        "id": "seq-msg-1",
-        "from": "Alice",
-        "to": "John",
-        "label": "John, can you hear me?",
-        "messageType": "solid-arrow",
-        "sequence": 1,
-        "activate": true
-      },
-      {
-        "id": "seq-msg-2",
-        "from": "John",
-        "to": "Alice",
-        "label": "Hi Alice, I can hear you!",
-        "messageType": "dotted-arrow",
-        "sequence": 2,
-        "deactivate": true
-      },
-      {
-        "id": "seq-msg-3",
-        "from": "John",
-        "to": "Alice",
-        "label": "I feel great!",
-        "messageType": "dotted-arrow",
-        "sequence": 3,
-        "deactivate": true
-      }
-    ],
-    "notes": [],
-    "blocks": [],
-    "boxes": [],
-    "autonumber": false,
-    "rawCode": "sequenceDiagram\n    Alice->>+John: Hello John, how are you?\n    Alice->>+John: John, can you hear me?\n    John-->>-Alice: Hi Alice, I can hear you!\n    John-->>-Alice: I feel great!"
+    "diagramType": "flowchart",
+    "nodes": [],
+    "edges": [],
+    "direction": "TB",
+    "needsLayout": false
   },
   "consumed": {
     "consumed": false,
@@ -65,8 +12,8 @@
     "lastConsumedAt": null
   },
   "viewport": {
-    "x": 0,
-    "y": 0,
-    "zoom": 1
+    "x": 35.75534168325023,
+    "y": 16.395182397785383,
+    "zoom": 0.5284976880445736
   }
 }

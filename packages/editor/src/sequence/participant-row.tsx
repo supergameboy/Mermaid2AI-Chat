@@ -73,8 +73,14 @@ function renderActorBox(
         height={layout.height}
         rx={4}
         ry={4}
-        fill={selected ? '#e6f7ff' : '#fff'}
-        stroke={selected ? '#1890ff' : '#333'}
+        style={{
+          fill: selected
+            ? 'var(--seq-participant-selected-fill)'
+            : 'var(--seq-participant-fill)',
+          stroke: selected
+            ? 'var(--seq-participant-selected-stroke)'
+            : 'var(--seq-participant-stroke)',
+        }}
         strokeWidth={selected ? 2 : 1}
       />
       <text
@@ -84,7 +90,7 @@ function renderActorBox(
         dominantBaseline="central"
         fontSize={14}
         fontWeight={600}
-        fill="#333"
+        style={{ fill: 'var(--seq-participant-text)' }}
       >
         <tspan dx={-8}>{icon}</tspan>
         <tspan dx={4}>{label}</tspan>
@@ -95,10 +101,12 @@ function renderActorBox(
           cx={layout.width / 2}
           cy={0}
           r={6}
-          fill="#1890ff"
-          stroke="#fff"
+          style={{
+            fill: 'var(--seq-connection-point-fill)',
+            stroke: 'var(--seq-connection-point-stroke)',
+            cursor: 'crosshair',
+          }}
           strokeWidth={2}
-          style={{ cursor: 'crosshair' }}
           onMouseDown={(e) => {
             e.stopPropagation(); // 阻止冒泡到 onClick
             connectionHandle.onMousedown(

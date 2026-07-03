@@ -1,11 +1,11 @@
 /**
  * CentralConnectionRender — central-connection 圆形节点渲染组件
  *
- * 单一职责：在指定 cx 位置渲染圆形节点（fill=#333 stroke=none，selected 时 fill=#1890ff）
+ * 单一职责：在指定 cx 位置渲染圆形节点（fill=var(--seq-central-circle-fill) stroke=none，selected 时 fill=var(--seq-central-circle-selected-fill)）
  *
  * B3.4 实现要点（v11 设计补充，对齐官方 sequenceRenderer.ts:318-372 drawCircle）：
  *   - 圆形半径 r=5（官方 sequenceRenderer.ts:322 `r: 5`）
- *   - fill=#333（与消息线 stroke 颜色一致，显式优于依赖默认值；selected 时 #1890ff）
+ *   - fill=var(--seq-central-circle-fill)（与消息线 stroke 颜色一致，显式优于依赖默认值；selected 时 var(--seq-central-circle-selected-fill)）
  *   - stroke=none（对齐官方渲染视觉）
  *   - 不设置 width/height（P3-NEW-3：SVG circle 用 r 定义大小，width/height 无意义）
  *   - 渲染顺序对齐官方 sequenceRenderer.ts:361-372：
@@ -29,11 +29,11 @@ import type { SequenceArrowType } from '@mermaid2aichat/serializer';
 /** 圆形半径（对齐官方 sequenceRenderer.ts:322 r: 5） */
 const CENTRAL_CIRCLE_RADIUS = 5;
 
-/** 默认圆形填充颜色（与消息线 stroke 颜色一致） */
-const DEFAULT_CIRCLE_FILL = '#333';
+/** 默认圆形填充颜色 CSS 变量（与消息线 stroke 颜色一致） */
+const DEFAULT_CIRCLE_FILL_VAR = 'var(--seq-central-circle-fill)';
 
-/** 选中时圆形填充颜色（与消息线 selected 颜色一致） */
-const SELECTED_CIRCLE_FILL = '#1890ff';
+/** 选中时圆形填充颜色 CSS 变量（与消息线 selected 颜色一致） */
+const SELECTED_CIRCLE_FILL_VAR = 'var(--seq-central-circle-selected-fill)';
 
 // ============================================================
 // 类型定义
@@ -82,7 +82,7 @@ export interface CentralConnectionRenderProps {
   y: number;
   /** central-connection 渲染类型（由 messageType 派生） */
   type: CentralConnectionType;
-  /** 是否被选中（P1-NEW-4：selected 时 fill 改为 #1890ff） */
+  /** 是否被选中（P1-NEW-4：selected 时 fill 改为 var(--seq-central-circle-selected-fill)） */
   selected: boolean;
 }
 
@@ -94,13 +94,13 @@ export interface CentralConnectionRenderProps {
  *   - dual: drawCircle(fromX) + drawCircle(toX) → 画两个独立圆形
  */
 export function CentralConnectionRender({ fromX, toX, y, type, selected }: CentralConnectionRenderProps) {
-  const fill = selected ? SELECTED_CIRCLE_FILL : DEFAULT_CIRCLE_FILL;
+  const fill = selected ? SELECTED_CIRCLE_FILL_VAR : DEFAULT_CIRCLE_FILL_VAR;
   const drawCircle = (cx: number) => (
     <circle
       cx={cx}
       cy={y}
       r={CENTRAL_CIRCLE_RADIUS}
-      fill={fill}
+      style={{ fill }}
       stroke="none"
     />
   );

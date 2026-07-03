@@ -1,152 +1,22 @@
 {
   "canvas": {
-    "diagramType": "flowchart",
+    "diagramType": "classDiagram",
     "nodes": [
       {
-        "id": "node_1782610923126_0",
-        "type": "default",
+        "id": "node_1783028732118_0",
+        "type": "class-box",
         "position": {
-          "x": 20,
-          "y": 46
+          "x": 33.15002795589271,
+          "y": 13.296401091334701
         },
         "data": {
           "label": "新节点",
-          "shape": "rect",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 92,
-        "height": 72
-      },
-      {
-        "id": "node_1782610936280_1",
-        "type": "default",
-        "position": {
-          "x": 172,
-          "y": 46
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "rounded",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 92,
-        "height": 72
-      },
-      {
-        "id": "node_1782610943338_2",
-        "type": "default",
-        "position": {
-          "x": 324,
-          "y": 28
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "diamond",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 108,
-        "height": 108
-      },
-      {
-        "id": "node_1782610987917_3",
-        "type": "default",
-        "position": {
-          "x": 492,
-          "y": 20
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "circle",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 124,
-        "height": 124
-      },
-      {
-        "id": "node_1782610992817_4",
-        "type": "default",
-        "position": {
-          "x": 676,
-          "y": 23
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "hexagon",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 159.42857142857144,
-        "height": 118
-      },
-      {
-        "id": "node_1782610997495_5",
-        "type": "default",
-        "position": {
-          "x": 895.4285714285716,
-          "y": 46
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "trapezoid",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 180,
-        "height": 72
-      },
-      {
-        "id": "node_1782611002215_6",
-        "type": "default",
-        "position": {
-          "x": 1135.4285714285716,
-          "y": 40.97607655502392
-        },
-        "data": {
-          "label": "新节点",
-          "shape": "cylinder",
-          "isSubgraph": false,
-          "labelType": "text"
-        },
-        "width": 84,
-        "height": 82.04784688995215
-      },
-      {
-        "id": "node_1782611007137_7",
-        "type": "default",
-        "position": {
-          "x": 1279.4285714285716,
-          "y": 35.23462819564032
-        },
-        "data": {
-          "isSubgraph": false,
-          "label": "新节点",
-          "shape": "triangle"
-        },
-        "width": 108,
-        "height": 93.53074360871936
-      },
-      {
-        "id": "node_1782611011844_8",
-        "type": "default",
-        "position": {
-          "x": 1447.4285714285716,
-          "y": 37
-        },
-        "data": {
-          "isSubgraph": false,
-          "label": "新节点",
-          "shape": "document"
-        },
-        "width": 92,
-        "height": 90
+          "shape": "class-box"
+        }
       }
     ],
     "edges": [],
-    "direction": "TB",
+    "direction": "TD",
     "needsLayout": false
   },
   "consumed": {
@@ -155,8 +25,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 406.42498602205364,
-    "y": 470.85179945433265,
-    "zoom": 0.5
+    "x": 141.25681769310262,
+    "y": 253.7808589808335,
+    "zoom": 2
   }
 }

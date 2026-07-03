@@ -546,7 +546,7 @@ describe('MessageRow', () => {
       );
 
       const circle = container.querySelector('circle');
-      expect(circle).toHaveAttribute('fill', '#1890ff');
+      expect(circle?.getAttribute('style')).toContain('var(--seq-central-circle-selected-fill)');
     });
   });
 });

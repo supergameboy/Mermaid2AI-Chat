@@ -270,7 +270,7 @@ describe('CentralConnectionRender', () => {
       );
 
       const circle = container.querySelector('circle');
-      expect(circle).toHaveAttribute('fill', '#333');
+      expect(circle?.getAttribute('style')).toContain('var(--seq-central-circle-fill)');
     });
 
     it('stroke=none（不描边，对齐官方渲染视觉）', () => {
@@ -319,7 +319,7 @@ describe('CentralConnectionRender', () => {
       );
 
       const circle = container.querySelector('circle');
-      expect(circle).toHaveAttribute('fill', '#333');
+      expect(circle?.getAttribute('style')).toContain('var(--seq-central-circle-fill)');
     });
 
     it('selected=true 时 fill=#1890ff（与消息线 selected 颜色一致）', () => {
@@ -334,7 +334,7 @@ describe('CentralConnectionRender', () => {
       );
 
       const circle = container.querySelector('circle');
-      expect(circle).toHaveAttribute('fill', '#1890ff');
+      expect(circle?.getAttribute('style')).toContain('var(--seq-central-circle-selected-fill)');
     });
 
     it('dual 类型 selected=true 时两个圆都使用 #1890ff', () => {
@@ -350,8 +350,8 @@ describe('CentralConnectionRender', () => {
 
       const circles = container.querySelectorAll('circle');
       expect(circles).toHaveLength(2);
-      expect(circles[0]).toHaveAttribute('fill', '#1890ff');
-      expect(circles[1]).toHaveAttribute('fill', '#1890ff');
+      expect(circles[0]?.getAttribute('style')).toContain('var(--seq-central-circle-selected-fill)');
+      expect(circles[1]?.getAttribute('style')).toContain('var(--seq-central-circle-selected-fill)');
     });
   });
 

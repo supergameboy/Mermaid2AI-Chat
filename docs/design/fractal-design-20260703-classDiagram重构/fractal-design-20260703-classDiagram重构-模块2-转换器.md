@@ -96,7 +96,12 @@ class namespace 模式：namespace 嵌套深度由 pendingStack 管理（模块1
 
 **当前问题**：顶层 `GraphCanvasState.direction` 与 `metadata.direction` 双写，违反单一数据源。
 
-**修复方案**：parse 时只写 `metadata.direction`，buildCanvas 阶段同步到顶层 `canvas.direction`；serialize 时从顶层读取（不再产出 DirectionBlock，由 assembler 处理 header）。对齐 flowchart 模式。
+**修复方案**：parse 时只写 `metadata.direction`，buildCanvas 阶段同步到顶层 `canvas.direction`；serialize 时从顶层读取，在全局指令步骤产出顶层 DirectionBlock（rawText=`direction ${direction}`，indent=0）。
+
+**[一-6-补] 修订（2026-07-04 L2-5 实现期发现 P0 偏差）**：
+- 原方案「不再产出 DirectionBlock，由 assembler 处理 header。对齐 flowchart 模式」与模块3 设计点3「header = `classDiagram`（无 direction 后缀）」结合导致顶层 direction 数据流断裂。
+- 偏差根因：误用"对齐 flowchart 模式"。flowchart header 是 `flowchart ${direction}`（direction 在 header），Converter 不产出顶层 DirectionBlock；但 classDiagram header 是 `classDiagram`（无 direction 后缀，mermaid 官方 classDiagram 不支持 `classDiagram TB` header 语法），顶层 direction 必须作为独立 DirectionBlock 产出。
+- 修订方案：serialize 时从顶层读取，在全局指令步骤产出顶层 DirectionBlock；Assembler 不处理 direction，仅拼接 Block（header 保持 `classDiagram` 无 direction 后缀）。与老路径 serializeClass 行为一致（`classDiagram\n\ndirection LR\n`）。
 
 #### 设计点7：member/stereotype/generics 序列化对齐
 
@@ -832,3 +837,22 @@ export function serializeMember(member: NodeMember): string;
     - [完-2] 文件清单新增 types.ts + converter/types.ts + class-member.ts 修改条目（原文件清单遗漏）
     - 所有 12 个子 Converter 类签名更新（添加 TContext=ClassConverterContext 类型参数，验证后修订 [一-1] 计数对齐）：ClassConverter/RelationConverter/NoteConverter/NamespaceOpenConverter/NamespaceCloseConverter/ClassApplyConverter/StyleConverter/ClassDefConverter/DirectionConverter/AccTitleConverter/AccDescriptionConverter/ClickConverter（12 个，与 12 种 BlockType 一一对应）
     - ClassConverter 添加 annotations[] 处理（parseBlock/serializeBlock 双向，对齐 ClassBoxFlowNode.data.annotations，与模块1 [一-2] 修复协同）
+  - 2026-07-04 L2-2 实现期设计偏差修订（ClassDefInfo/ClassClickEvent 类型位置）：
+    - 原设计：ClassDefInfo/ClassClickEvent 定义在 converter/class/types.ts
+    - 修订后：移至 types.ts（单一数据源），converter/class/types.ts 仅 import 引用
+    - 原因：ClassDefInfo/ClassClickEvent 是 GraphMetadata 字段类型（数据模型），按 ClassNamespaceInfo/ClassNoteInfo 同一原则（单一数据源），统一定义在 types.ts；若留在 converter/class/types.ts 会导致 types.ts ↔ converter/class/types.ts 循环依赖（types.ts 定义 GraphMetadata 需引用 ClassDefInfo，converter/class/types.ts 需引用 GraphMetadata）
+    - 关联修订：GraphMetadata.classDefs 字段类型从 StateClassDefInfo[] 改为 ClassDefInfo[]（原字段为 dead code，class 解析器实际使用 classStyleClasses: StyleClass[]，StateClassDefInfo[] 仅 QuadrantCanvasState/XYChartCanvasState 各自独立字段使用，非 GraphMetadata）；新增 GraphMetadata.classClickEvents/classTooltips 字段
+    - 设计偏差修订记录：addClassStyleClass/getClassStyleClasses 已从 ClassMetadataCollector 移除（apply 映射只在 node.data.classNames，单一数据源，serialize 方向扫描 node.data.classNames 产出 ClassApplyBlock）
+  - 2026-07-04 L2-10 实现期设计偏差修订（ConverterRegistry 接口泛型化 + class/index.ts 职责对齐）：
+    - 原设计：ConverterRegistry 接口签名绑定 `FlowchartRecognizedBlock[]`；class/index.ts 描述为"ClassConverterRegistry 注册入口，声明 12 种 BlockConverterEntry，实例化 12 个 Converter 单例，parseBlocks/serialize 主入口"
+    - 修订后：
+      - ConverterRegistry 接口泛型化为 `RecognizedBlock<string>[]`（基类型，协变兼容 FlowchartRecognizedBlock[]/ClassRecognizedBlock[]）；FlowchartConverterRegistry 与 ClassConverterRegistry 均 implements 此接口（method 语法 bivariant 兼容窄类型参数）
+      - RoutingConverterRegistry 在 switch 分支内通过 `as` 收窄到具体窄类型（路由层安全转换，调用方按 diagramType 传入对应窄类型）
+      - class/index.ts 职责对齐 flowchart/index.ts：仅实例化 12 个 Converter 单例 + 导出 classConverterEntries，不 re-export ClassConverterRegistry（避免运行时循环依赖）；ClassConverterRegistry 仍由 class/registry.ts 导出，外部直接 import
+      - ClassConverterRegistry 构造函数改为消费 classConverterEntries（移除内联实例化，对齐 FlowchartConverterRegistry 模式）
+      - assembler/index.ts serialize 返回值添加 `as readonly FlowchartRecognizedBlock[]` 类型断言（适配接口泛型化）
+    - 原因：
+      - 接口绑定具体窄类型（FlowchartRecognizedBlock[]）导致 ClassConverterRegistry 无法 implements（签名不匹配）；泛型化为基类型后协变兼容，双端统一
+      - class/index.ts 若 re-export ClassConverterRegistry 会产生运行时循环依赖（class/registry.ts ↔ class/index.ts）；对齐 flowchart 模式（index.ts 仅导出 entries）可避免
+      - ClassConverterRegistry 内联实例化违反 flowchart 已建立的模式（entries 在 index.ts 实例化，registry.ts 消费）
+    - 关联影响：parse-dispatcher.ts classDiagram 路径切换与 assembler/index.ts classDiagram 路由仍按原计划在模块1 L2-6（模块3完成后执行）和模块3 L2-5 执行，L2-10 仅完成 converter 层路由基础设施

@@ -59,7 +59,7 @@ import type { FlowchartRecognizedBlock } from '../../recognizer/types.js';
  * 后续 VertexBlock/EdgeBlock 通过 ctx.currentParent() 读取栈顶 parentId/subgraphId
  */
 export class SubgraphOpenConverter
-  implements IModelBlockConverter<SubgraphOpenBlock, MermaidNode>
+  implements IModelBlockConverter<SubgraphOpenBlock, MermaidNode, ConverterContext>
 {
   /** parse：SubgraphOpenBlock → MermaidNode(isSubgraph)，注册节点 + pushParent */
   parseBlock(block: SubgraphOpenBlock, context: ConverterContext): MermaidNode | null {
@@ -156,7 +156,7 @@ export class SubgraphOpenConverter
  * serialize 时：由 ConverterRegistry.serialize 扫描 canvas 时按 parentId 分组深度优先遍历自动配对产出
  */
 export class SubgraphCloseConverter
-  implements ISideEffectBlockConverter<SubgraphCloseBlock>
+  implements ISideEffectBlockConverter<SubgraphCloseBlock, ConverterContext>
 {
   /**
    * parse：弹出栈顶 parent，LIFO 校验

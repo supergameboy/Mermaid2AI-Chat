@@ -6,7 +6,7 @@
         "id": "Start",
         "type": "subgraph",
         "position": {
-          "x": 90,
+          "x": 39,
           "y": 70
         },
         "data": {
@@ -21,21 +21,24 @@
           },
           "subgraphNodes": [
             "A",
-            "B"
+            "B",
+            "subgraph_1783348941301_2"
           ]
         },
         "width": 200,
-        "height": 412,
+        "height": 220,
         "measured": {
           "width": 200,
-          "height": 412
-        }
+          "height": 220
+        },
+        "selected": false,
+        "dragging": true
       },
       {
         "id": "A",
         "type": "default",
         "position": {
-          "x": 47,
+          "x": 45,
           "y": 88
         },
         "data": {
@@ -56,8 +59,8 @@
         "id": "B",
         "type": "default",
         "position": {
-          "x": 45,
-          "y": 280
+          "x": 135,
+          "y": 482
         },
         "data": {
           "label": "收集用户初步想法",
@@ -65,13 +68,36 @@
           "isSubgraph": false,
           "labelType": "text"
         },
-        "parentId": "Start",
         "width": 96,
         "height": 72,
         "measured": {
           "width": 96,
           "height": 72
-        }
+        },
+        "selected": false,
+        "dragging": true
+      },
+      {
+        "id": "node_1783348938731_0",
+        "type": "default",
+        "position": {
+          "x": 310,
+          "y": 482
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rect",
+          "isSubgraph": false,
+          "labelType": "text"
+        },
+        "width": 92,
+        "height": 72,
+        "measured": {
+          "width": 92,
+          "height": 72
+        },
+        "selected": true,
+        "dragging": true
       },
       {
         "id": "L0",
@@ -1336,6 +1362,28 @@
           "width": 92,
           "height": 72
         }
+      },
+      {
+        "id": "node_1783348940094_1",
+        "type": "default",
+        "position": {
+          "x": 300,
+          "y": 130
+        },
+        "data": {
+          "label": "新节点",
+          "shape": "rounded",
+          "isSubgraph": false,
+          "labelType": "text"
+        },
+        "width": 92,
+        "height": 72,
+        "measured": {
+          "width": 92,
+          "height": 72
+        },
+        "selected": false,
+        "dragging": true
       }
     ],
     "edges": [
@@ -1907,6 +1955,26 @@
           "length": 1,
           "subgraphId": "FinalValidate"
         }
+      },
+      {
+        "id": "edge-51",
+        "source": "node_1783348940094_1",
+        "target": "node_1783348938731_0",
+        "type": "default",
+        "data": {
+          "edgeStyle": "arrow",
+          "length": 1
+        },
+        "selected": false
+      },
+      {
+        "type": "smoothstep",
+        "source": "node_1783348940094_1",
+        "target": "B",
+        "id": "edge_1783349057615",
+        "data": {
+          "edgeStyle": "arrow"
+        }
       }
     ],
     "direction": "TB",
@@ -1921,8 +1989,8 @@
     "canvasSource": "user"
   },
   "viewport": {
-    "x": 335.5,
-    "y": 298.5,
-    "zoom": 1
+    "x": 506.1654643277061,
+    "y": 471.11714805026685,
+    "zoom": 0.5743491774985174
   }
 }

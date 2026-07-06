@@ -161,6 +161,39 @@
   --seq-minimap-bounds-stroke: #999999;
   --seq-minimap-node-fill: #d6d6d8;
   --seq-minimap-mask: rgba(100, 100, 100, 0.3);
+
+  /* classDiagram 专属变量（对齐 SequenceCanvas CSS 变量模式，M3 重构模块4 L2-1） */
+  /* class-box（4 分区：annotation/label/members/methods + 2 divider） */
+  --class-box-bg: #ffffff;
+  --class-box-stroke: #333333;
+  --class-box-text: #333333;
+  --class-box-header-bg: #f0f0f0;
+  --class-box-header-text: #1890ff;
+  --class-box-divider-stroke: #e0e0e0;
+  --class-box-annotation-text: #666666;
+  --class-box-member-text: #333333;
+  --class-box-method-text: #333333;
+  --class-box-selected-stroke: #1890ff;
+
+  /* class-note（折角矩形注释） */
+  --class-note-bg: #fffce8;
+  --class-note-stroke: #999999;
+  --class-note-text: #333333;
+  --class-note-fold-fill: #f0f0f0;
+  --class-note-selected-stroke: #1890ff;
+
+  /* class-namespace（Parent Node 容器） */
+  --class-namespace-bg: rgba(135, 131, 120, 0.05);
+  --class-namespace-stroke: #676767;
+  --class-namespace-text: #333333;
+  --class-namespace-header-bg: rgba(135, 131, 120, 0.15);
+  --class-namespace-selected-stroke: #1890ff;
+
+  /* class-edge（关系边 + 基数/标签） */
+  --class-edge-stroke: #333333;
+  --class-edge-selected-stroke: #1890ff;
+  --class-edge-label-bg: #ffffff;
+  --class-edge-label-text: #333333;
 }
 
 * {
@@ -1970,6 +2003,35 @@ html, body, #root {
   --seq-minimap-bounds-stroke: #525252;
   --seq-minimap-node-fill: #404040;
   --seq-minimap-mask: rgba(0, 0, 0, 0.4);
+
+  /* classDiagram 暗色覆盖（M3 重构模块4 L2-1） */
+  --class-box-bg: #1f1f1f;
+  --class-box-stroke: #cccccc;
+  --class-box-text: #e0e0e0;
+  --class-box-header-bg: #2a2a2a;
+  --class-box-header-text: #69c0ff;
+  --class-box-divider-stroke: #444444;
+  --class-box-annotation-text: #999999;
+  --class-box-member-text: #e0e0e0;
+  --class-box-method-text: #e0e0e0;
+  --class-box-selected-stroke: #69c0ff;
+
+  --class-note-bg: #3d3a2a;
+  --class-note-stroke: #888888;
+  --class-note-text: #e0e0e0;
+  --class-note-fold-fill: #2a2820;
+  --class-note-selected-stroke: #69c0ff;
+
+  --class-namespace-bg: rgba(135, 131, 120, 0.1);
+  --class-namespace-stroke: #aaaaaa;
+  --class-namespace-text: #e0e0e0;
+  --class-namespace-header-bg: rgba(135, 131, 120, 0.2);
+  --class-namespace-selected-stroke: #69c0ff;
+
+  --class-edge-stroke: #cccccc;
+  --class-edge-selected-stroke: #69c0ff;
+  --class-edge-label-bg: #1f1f1f;
+  --class-edge-label-text: #e0e0e0;
 }
 
 /* 暗色模式下 React Flow 画布背景 */
@@ -2098,5 +2160,18 @@ html, body, #root {
   pointer-events: none; /* 仅展示，不响应点击/拖拽，对齐用户决策 */
   overflow: hidden;
   z-index: 5;
+}
+
+/* === classDiagram 专用样式（M3 重构模块4 L2-1） ===
+ * classDiagram 节点/边组件颜色通过 --class-* CSS 变量控制（支持暗色模式）。
+ * classifier 作为 CSS 样式（对齐官方 classBox：italic=abstract, underline=static）。
+ */
+
+/* classifier CSS 样式（非文本后缀，对齐官方 classBox 渲染标准） */
+.class-member-abstract {
+  font-style: italic;
+}
+.class-member-static {
+  text-decoration: underline;
 }
 

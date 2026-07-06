@@ -2,7 +2,31 @@
 
 ## 状态
 
-[未执行] — 设计阶段，待用户评审（2026-07-03 09:55 验证后修订 [需-2] + 决策记录更新）
+[已执行] — 模块4 L2-1~L2-8 全部完成（2026-07-04）。验证：模块4 文件 typecheck 无错误；editor 包 build 因模块5 文件旧字段引用失败（已记录 todo.md，模块5 处理）。
+
+### 执行记录
+
+- L2-1（styles.css 新增 class 专属 CSS 变量）：✅ 已完成（前序会话）
+- L2-2（ClassBoxComponent 重构）：✅ 已完成（前序会话）
+- L2-3（NoteNodeComponent 重构）：✅ 已完成（前序会话 + 本轮 P0 bug 修复 nodes/class/index.ts 注册 'class-note'）
+- L2-4（NamespaceNodeComponent 重构）：✅ 已完成（保持独立组件 + CSS 变量 + 类型对齐 'class-namespace'）
+- L2-5（ClassEdgeComponent 重构）：✅ 已完成（双端 relationType1/relationType2 + 10 marker 映射 + cardinality1/cardinality2 + lineType + CSS 变量）
+- L2-6（graph-canvas.tsx marker 扩展为 10 个）：✅ 已完成（5 种 × Start/End，Start 用 orient='auto-start-reverse'，颜色用 CSS 变量）
+- L2-7（graph-canvas.tsx onConnect classDiagram 分支）：✅ 已完成（note-edge 子分支规范化方向 + class-relation 子分支默认 relationType1/relationType2='none'）
+- L2-8（node-templates.ts 新增模板）：✅ 已完成（class-note/class-namespace，diagramTypes=['classDiagram']）
+
+### 设计偏差（执行中发现）
+
+1. **NoteNodeComponent 接入 ShapeRenderer 方式**：扩展 'class-note' 形状（折角矩形，makeClassNote），不修改现有 'note' 形状（flowchart 标准）。用户决策："扩展 class-note 形状" + "实现效果不同不能强求复用"。
+2. **NamespaceNodeComponent 不接入 ShapeRenderer**：namespace 是标题栏 + 子节点容器复合结构，不适合 ShapeRenderer。用户决策："保持独立组件"。
+3. **onConnect edgeStyle 字段值**：设计文档写 `edgeStyle: 'class-relation'`/`'note-edge'`（不合法的 MermaidEdgeStyle），实际对齐 Converter 创建的边字段：class-relation 边 edgeStyle='line'（对齐 RelationConverter），note-edge 边 edgeStyle='dotted'（对齐 NoteConverter）。
+4. **ShapeRenderer selected 控制**：NoteNodeComponent 传 `selected={false}` 给 ShapeRenderer，自己控制 selected 的 stroke/strokeWidth，避免 ShapeRenderer 内部用全局 `--node-selected-stroke` 覆盖 class-note 专属色。
+5. **marker fill 用 CSS 变量**：hollow-triangle/hollow-diamond 的 fill 用 `var(--class-box-bg)`（对齐官方空心形状用背景色填充），stroke 用 `var(--class-edge-stroke)`。
+
+### 验证结果
+
+- ✅ 模块4 文件 typecheck 无错误（node-templates.ts / class-edge.tsx / note-node.tsx / namespace-node.tsx / shape-geometry.ts / graph-canvas.tsx / styles.css）
+- ⚠️ editor 包 build 失败：因模块5 文件（namespace-editor.tsx / note-editor.tsx / relation-editor.tsx / property-panel.tsx）使用已删除旧字段（ClassNamespaceInfo.name/classIds、ClassNoteInfo.position/label、ClassCardinality、classCardinality、relationType）。已记录 todo.md 模块5 待修复项，模块5 处理。
 
 ## 模块信息
 

@@ -44,7 +44,7 @@ import { serializeEdge } from '../../serializer/flowchart/edge-serializer.js';
  * EdgeBlock ↔ MermaidEdge 双向转换器
  */
 export class EdgeConverter
-  implements IModelBlockConverter<EdgeBlock, MermaidEdge>
+  implements IModelBlockConverter<EdgeBlock, MermaidEdge, ConverterContext>
 {
   /** parse：EdgeBlock → MermaidEdge，通过 ctx.registerEdge 累加 */
   parseBlock(block: EdgeBlock, context: ConverterContext): MermaidEdge | null {

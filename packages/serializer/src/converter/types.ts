@@ -9,8 +9,13 @@
  *   serialize 方向：MermaidNode/MermaidEdge → Converter.serializeBlock → RecognizedBlock（含 rawText）
  *
  * 接口拆分（严重-1 修订）：
- *   - IModelBlockConverter<TBlock, TModel>：1:1 双向，3 种产出型 block（vertex/edge/subgraph-open）
- *   - ISideEffectBlockConverter<TBlock>：仅 parse 方向，12 种无 model 的 block
+ *   - IModelBlockConverter<TBlock, TModel, TContext>：1:1 双向，3 种产出型 block（vertex/edge/subgraph-open）
+ *   - ISideEffectBlockConverter<TBlock, TContext>：仅 parse 方向，12 种无 model 的 block
+ *
+ * M3 重构（验证后修订 [一-5][一-6]）：
+ *   - TBlock 约束改为 RecognizedBlock<string>，兼容 flowchart/class 双端
+ *   - 新增 TContext 类型参数，解耦 context 类型（flowchart 用 ConverterContext，class 用 ClassConverterContext）
+ *   - BlockConvertError.block 类型改为 RecognizedBlock<string>
  *
  * 模块边界：仅依赖 ../recognizer/types.js、../types.js、../ast/flowchart-ast.js，不引用 React/DOM。
  */
@@ -24,10 +29,10 @@ import type {
   MermaidEdge,
   MermaidNode,
 } from '../types.js';
-import type { FlowchartRecognizedBlock, RecognizedBlock } from '../recognizer/types.js';
+import type { RecognizedBlock } from '../recognizer/types.js';
 
 // ============================================================
-// 1. 转换器接口（严重-1 修订：拆分为两个接口）
+// 1. 转换器接口（严重-1 修订：拆分为两个接口；M3 重构：泛型化 TContext）
 // ============================================================
 
 /**
@@ -40,13 +45,23 @@ import type { FlowchartRecognizedBlock, RecognizedBlock } from '../recognizer/ty
  * 严重-1 修订：从单一 IBlockConverter<TBlock, TModel> 拆分，
  * 12 种无 model 的 block（SubgraphClose/指令型/全局/格式保留）改用 ISideEffectBlockConverter，
  * 消除"无 model 的 block 强制绑定 TModel + 实现无意义的 serializeBlock"的接口契约矛盾。
+ *
+ * M3 重构（验证后修订 [一-5][一-6]）：
+ *   - TBlock 约束改为 RecognizedBlock<string>，兼容 flowchart（FlowchartBlockType）和 class（ClassBlockType）
+ *   - 新增 TContext 类型参数，解耦 context 类型：
+ *     - flowchart converter 用 IModelBlockConverter<VertexBlock, MermaidNode, ConverterContext>
+ *     - class converter 用 IModelBlockConverter<ClassBlock, MermaidNode, ClassConverterContext>
  */
-export interface IModelBlockConverter<TBlock extends RecognizedBlock, TModel> {
+export interface IModelBlockConverter<
+  TBlock extends RecognizedBlock<string>,
+  TModel,
+  TContext,
+> {
   /** parse：返回产出的 model，或 null（无主产出） */
-  parseBlock(block: TBlock, context: ConverterContext): TModel | null;
+  parseBlock(block: TBlock, context: TContext): TModel | null;
 
   /** serialize：从 model 产出 block（含 rawText 字段，由 Converter 生成），或 null */
-  serializeBlock(model: TModel, context: ConverterContext): TBlock | null;
+  serializeBlock(model: TModel, context: TContext): TBlock | null;
 }
 
 /**
@@ -60,10 +75,17 @@ export interface IModelBlockConverter<TBlock extends RecognizedBlock, TModel> {
  *   - 格式保留型 CommentBlock/BlankBlock: parse 时无副作用，仅 Assembler 输出 rawText
  *
  * serialize 方向：由 ConverterRegistry.serialize 扫描 canvas 全局产出 block（含 rawText），不走 1:1 serializeBlock。
+ *
+ * M3 重构（验证后修订 [一-5][一-6]）：
+ *   - TBlock 约束改为 RecognizedBlock<string>，兼容 flowchart/class 双端
+ *   - 新增 TContext 类型参数，解耦 context 类型
  */
-export interface ISideEffectBlockConverter<TBlock extends RecognizedBlock> {
+export interface ISideEffectBlockConverter<
+  TBlock extends RecognizedBlock<string>,
+  TContext,
+> {
   /** parse：执行副作用（更新 ctx 状态），无返回值 */
-  parseBlock(block: TBlock, context: ConverterContext): void;
+  parseBlock(block: TBlock, context: TContext): void;
 
   // 无 serializeBlock 方法 — serialize 由 ConverterRegistry.serialize 扫描产出
 }
@@ -193,9 +215,12 @@ export interface AssembleResult {
  * 是 jison parser 抛出的"行/列错误"，含位置信息。converter 层的错误是"块级错误"
  * （含 block 字段标识出错的 RecognizedBlock），语义不同。同名会造成命名冲突。
  * 重命名为 BlockConvertError 明确表达"块级转换错误"语义，与全局 ParseError 区分。
+ *
+ * M3 重构（验证后修订 [一-6]）：block 类型改为 RecognizedBlock<string>，
+ * 兼容 flowchart（FlowchartRecognizedBlock）和 class（ClassRecognizedBlock）双端。
  */
 export interface BlockConvertError {
-  readonly block: FlowchartRecognizedBlock;
+  readonly block: RecognizedBlock<string>;
   readonly message: string;
 }
 

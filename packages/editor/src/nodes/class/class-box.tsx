@@ -1,20 +1,25 @@
 /**
- * ClassBox 节点组件 — 渲染类盒（标题栏 + 属性列表 + 方法列表）
+ * ClassBox 节点组件 — 渲染类盒（4 分区 + 2 divider，对齐官方 classBox 渲染标准）
  *
  * 单一职责：渲染 classDiagram 的类节点视觉，管理 Handle 连接点
  *
+ * M3 重构模块4 L2-2：
+ *   - 4 分区结构：annotation-group / label-group / members-group / methods-group
+ *   - 2 条 divider 线（label 下 + members 下）
+ *   - classifier 作为 CSS 样式（italic/underline），非文本后缀
+ *   - 泛型显示 <T>（id 用 ~T~）
+ *   - stereotype 用 «interface» 单书名号
+ *   - 消费 node.data.style（用户样式透传）
+ *   - CSS 变量适配暗色模式
+ *
  * 数据流:
  *   MermaidNode (type='class-box') → ClassBoxComponent
- *     → 标题栏 (label + stereotype + generics + annotations)
- *     → 属性列表 (members filter !isMethod)
- *     → 方法列表 (members filter isMethod)
- *
- * 字段约定（通过 MermaidNodeData 索引签名承载）:
- *   - label: string                  — 类名（M0 定义）
- *   - members?: NodeMember[]         — 成员列表（M0 定义）
- *   - stereotype?: ClassStereotype   — 构造型（class 专用）
- *   - generics?: string              — 泛型（class 专用）
- *   - annotations?: string[]         — 注解列表（class 专用）
+ *     → annotation-group (stereotype «interface» + annotations «ann»)
+ *     → label-group (类名 + 泛型 <T>)
+ *     → divider 1
+ *     → members-group (属性列表，classifier 用 CSS 类)
+ *     → divider 2
+ *     → methods-group (方法列表，classifier 用 CSS 类)
  */
 
 import { memo } from 'react';
@@ -23,8 +28,11 @@ import type {
   NodeMember,
   ClassVisibility,
   ClassStereotype,
+  NodeStyle,
 } from '@mermaid2aichat/serializer';
+import type { CSSProperties } from 'react';
 import type { ReactFlowNodeData } from '../../types.js';
+import { CLASS_BOX_CONSTANTS as C } from './class-box-constants.js';
 
 // ============================================================
 // 类型
@@ -39,15 +47,16 @@ export type ClassBoxFlowNode = Node<ReactFlowNodeData, 'class-box'>;
 
 const handleStyle = { width: 8, height: 8 };
 
+/** stereotype 显示文本（单书名号 «»，对齐官方 classBox 渲染标准） */
 const STEREOTYPE_LABELS: Readonly<Record<ClassStereotype, string>> = {
-  interface: '<<interface>>',
-  abstract: '<<abstract>>',
-  annotation: '<<annotation>>',
-  enum: '<<enum>>',
-  protocol: '<<protocol>>',
-  exception: '<<exception>>',
-  metaclass: '<<metaclass>>',
-  stereotype: '<<stereotype>>',
+  interface: '«interface»',
+  abstract: '«abstract»',
+  annotation: '«annotation»',
+  enum: '«enum»',
+  protocol: '«protocol»',
+  exception: '«exception»',
+  metaclass: '«metaclass»',
+  stereotype: '«stereotype»',
 };
 
 const VISIBILITY_SYMBOLS: Readonly<Record<ClassVisibility, string>> = {
@@ -62,35 +71,54 @@ const VISIBILITY_SYMBOLS: Readonly<Record<ClassVisibility, string>> = {
 // 辅助函数
 // ============================================================
 
-/** 获取成员的 classifier 后缀（static `*` / abstract `$`） */
-function getClassifierSuffix(member: NodeMember): string {
-  if (member.isStatic) return ' *';
-  if (member.isAbstract) return ' $';
-  return '';
-}
-
-/** 格式化属性显示文本 */
+/** 格式化属性显示文本（不含 classifier 后缀，classifier 由 CSS 类表达） */
 function formatAttribute(member: NodeMember): string {
   const visibility = VISIBILITY_SYMBOLS[member.visibility] ?? '';
   const typePart = member.type ? `: ${member.type}` : '';
-  const classifier = getClassifierSuffix(member);
-  return `${visibility} ${member.name}${typePart}${classifier}`;
+  return `${visibility} ${member.name}${typePart}`;
 }
 
-/** 格式化方法显示文本 */
+/** 格式化方法显示文本（不含 classifier 后缀，classifier 由 CSS 类表达） */
 function formatMethod(member: NodeMember): string {
   const visibility = VISIBILITY_SYMBOLS[member.visibility] ?? '';
   const params = member.parameters ?? '';
   const returnTypePart = member.returnType ? `: ${member.returnType}` : '';
-  const classifier = getClassifierSuffix(member);
-  return `${visibility} ${member.name}(${params})${returnTypePart}${classifier}`;
+  return `${visibility} ${member.name}(${params})${returnTypePart}`;
+}
+
+/** 获取成员的 classifier CSS 类名（对齐官方 classBox：italic=abstract, underline=static） */
+function getMemberClassName(member: NodeMember): string {
+  if (member.isAbstract) return 'class-member-abstract';
+  if (member.isStatic) return 'class-member-static';
+  return '';
+}
+
+/** 将 NodeStyle（mermaid 样式模型）映射为 React CSSProperties（HTML 渲染模型） */
+function applyNodeStyle(style: NodeStyle | undefined): CSSProperties {
+  if (!style) return {};
+  const result: CSSProperties = {};
+  // fill → background, stroke → borderColor, strokeWidth → borderWidth, color → color
+  if (style.fill !== undefined) result.background = style.fill;
+  if (style.stroke !== undefined) result.borderColor = style.stroke;
+  if (style.strokeWidth !== undefined) result.borderWidth = `${style.strokeWidth}px`;
+  if (style.color !== undefined) result.color = style.color;
+  // 透传其他 CSS 属性（font-size/font-weight/text-align 等）
+  for (const [key, value] of Object.entries(style)) {
+    if (key === 'fill' || key === 'stroke' || key === 'strokeWidth' || key === 'color') continue;
+    if (value !== undefined) {
+      // 将 kebab-case 转为 camelCase（如 font-size → fontSize）
+      const camelKey = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      (result as Record<string, string | number>)[camelKey] = value;
+    }
+  }
+  return result;
 }
 
 // ============================================================
 // 节点组件
 // ============================================================
 
-/** ClassBox 节点组件 — 渲染类盒（标题栏 + 属性列表 + 方法列表） */
+/** ClassBox 节点组件 — 渲染类盒（4 分区 + 2 divider，对齐官方 classBox） */
 export const ClassBoxComponent = memo(function ClassBoxComponent({
   data,
   selected,
@@ -102,9 +130,19 @@ export const ClassBoxComponent = memo(function ClassBoxComponent({
   const stereotype = data.stereotype;
   const generics = data.generics;
   const annotations = data.annotations ?? [];
+  const userStyle = data.style;
 
-  const borderColor = selected ? '#1890ff' : '#333';
+  // CSS 变量适配暗色模式 + 用户样式透传
+  const borderColor = `var(--class-box-${selected ? 'selected-stroke' : 'stroke'})`;
   const borderWidth = selected ? '2px' : '1px';
+  const userCss = applyNodeStyle(userStyle);
+
+  // divider 样式（2 条横线：label 下 + members 下）
+  const dividerStyle: CSSProperties = {
+    height: 0,
+    borderTop: `1px solid var(--class-box-divider-stroke)`,
+    margin: 0,
+  };
 
   return (
     <div
@@ -112,13 +150,15 @@ export const ClassBoxComponent = memo(function ClassBoxComponent({
       style={{
         position: 'relative',
         display: 'inline-block',
-        minWidth: 180,
+        minWidth: C.MIN_WIDTH,
         border: `${borderWidth} solid ${borderColor}`,
         borderRadius: 4,
-        background: '#fff',
+        background: 'var(--class-box-bg)',
+        color: 'var(--class-box-text)',
         fontSize: 13,
         overflow: 'hidden',
         boxSizing: 'border-box',
+        ...userCss,
       }}
     >
       {/* 四方向 Handle — 支持任意方向连接 */}
@@ -127,60 +167,77 @@ export const ClassBoxComponent = memo(function ClassBoxComponent({
       <Handle type="target" position={Position.Left} id="left" style={handleStyle} />
       <Handle type="source" position={Position.Right} id="right" style={handleStyle} />
 
-      {/* 标题栏：类名 + stereotype + generics */}
-      <div
-        className="class-box-header"
-        style={{
-          background: '#f0f0f0',
-          padding: '6px 12px',
-          fontWeight: 'bold',
-          textAlign: 'center',
-          borderBottom: `1px solid ${borderColor}`,
-        }}
-      >
-        {/* stereotype 行（如 <<interface>>） */}
-        {stereotype && (
-          <div style={{ fontSize: 11, fontWeight: 'normal', color: '#666' }}>
-            {STEREOTYPE_LABELS[stereotype]}
-          </div>
-        )}
-        {/* annotations 行（非 stereotype 的额外注解） */}
-        {annotations.length > 0 && (
-          <div style={{ fontSize: 11, fontWeight: 'normal', color: '#999' }}>
-            {annotations.map((ann) => `<<${ann}>>`).join(' ')}
-          </div>
-        )}
-        {/* 类名 + 泛型 */}
-        <div>
-          {data.label}
-          {generics && (
-            <span style={{ fontStyle: 'italic' }}>{`~${generics}~`}</span>
-          )}
-        </div>
-      </div>
-
-      {/* 属性列表 */}
-      {fields.length > 0 && (
+      {/* annotation-group：stereotype + annotations（«interface» 单书名号） */}
+      {(stereotype || annotations.length > 0) && (
         <div
-          className="class-box-fields"
+          className="class-box-annotation-group"
           style={{
-            padding: '4px 8px',
-            borderBottom: methods.length > 0 ? `1px solid ${borderColor}` : 'none',
+            padding: '4px 12px 2px',
+            textAlign: 'center',
+            color: 'var(--class-box-annotation-text)',
+            fontSize: 11,
           }}
         >
+          {stereotype && <div>{STEREOTYPE_LABELS[stereotype]}</div>}
+          {annotations.length > 0 && (
+            <div>{annotations.map((ann) => `«${ann}»`).join(' ')}</div>
+          )}
+        </div>
+      )}
+
+      {/* label-group：类名 + 泛型 <T>（id 用 ~T~，显示用 <T>） */}
+      <div
+        className="class-box-label-group"
+        style={{
+          padding: '4px 12px',
+          fontWeight: 'bolder',
+          textAlign: 'center',
+          color: 'var(--class-box-header-text)',
+          background: 'var(--class-box-header-bg)',
+        }}
+      >
+        {data.label}
+        {generics && <span style={{ fontStyle: 'italic' }}>{`<${generics}>`}</span>}
+      </div>
+
+      {/* divider 1（label 下） */}
+      <div className="class-box-divider" style={dividerStyle} />
+
+      {/* members-group：属性列表（classifier 用 CSS 类，非文本后缀） */}
+      {fields.length > 0 && (
+        <div
+          className="class-box-members-group"
+          style={{ padding: '4px 8px', color: 'var(--class-box-member-text)' }}
+        >
           {fields.map((member, i) => (
-            <div key={`field-${i}`} style={{ fontFamily: 'monospace', padding: '1px 0' }}>
+            <div
+              key={`field-${i}`}
+              className={getMemberClassName(member)}
+              style={{ fontFamily: 'monospace', padding: '1px 0' }}
+            >
               {formatAttribute(member)}
             </div>
           ))}
         </div>
       )}
 
-      {/* 方法列表 */}
+      {/* divider 2（members 下，仅当属性和方法都存在时显示） */}
+      {fields.length > 0 && methods.length > 0 && (
+        <div className="class-box-divider" style={dividerStyle} />
+      )}
+
+      {/* methods-group：方法列表（classifier 用 CSS 类，非文本后缀） */}
       {methods.length > 0 && (
-        <div className="class-box-methods" style={{ padding: '4px 8px' }}>
+        <div
+          className="class-box-methods-group"
+          style={{ padding: '4px 8px', color: 'var(--class-box-method-text)' }}
+        >
           {methods.map((member, i) => (
-            <div key={`method-${i}`} style={{ fontFamily: 'monospace', padding: '1px 0' }}>
+            <div
+              key={`method-${i}`}
+              className={getMemberClassName(member)}
+              style={{ fontFamily: 'monospace', padding: '1px 0' }}
+            >
               {formatMethod(member)}
             </div>
           ))}
@@ -189,7 +246,13 @@ export const ClassBoxComponent = memo(function ClassBoxComponent({
 
       {/* 空类提示 */}
       {fields.length === 0 && methods.length === 0 && (
-        <div style={{ padding: '4px 8px', color: '#999', fontStyle: 'italic' }}>
+        <div
+          style={{
+            padding: '4px 8px',
+            color: 'var(--class-box-annotation-text)',
+            fontStyle: 'italic',
+          }}
+        >
           （空类）
         </div>
       )}

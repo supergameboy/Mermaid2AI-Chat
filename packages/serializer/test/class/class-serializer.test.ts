@@ -1,7 +1,8 @@
 /**
  * class-serializer 行为验证测试
  *
- * 验证 serializeClass 的行为：
+ * M3 重构 L2-7：切换为通过统一入口 serializeMermaid 验证（老路径 serializeClass 已删除）。
+ * 验证 classDiagram 序列化的行为：
  *   - 基本序列化（空画布、类节点、stereotype、泛型）
  *   - 成员序列化（visibility、static/abstract、方法参数、属性）
  *   - 关系序列化（7 种关系类型）
@@ -13,7 +14,8 @@
  *   - 边界场景（非 classDiagram 类型）
  */
 import { describe, it, expect } from 'vitest';
-import { serializeClass } from '../../src/serializer/class/class-serializer.js';
+import { serializeMermaid } from '../../src/index.js';
+import { RELATION_TYPE } from '../../src/parser/class/constants.js';
 import type {
   GraphCanvasState,
   MermaidNode,
@@ -89,11 +91,11 @@ function createClassNode(
   };
 }
 
-/** 创建 namespace 节点 */
+/** 创建 namespace 节点（M3 重构：type='class-namespace'，对齐 ClassBlockType 命名规范） */
 function createNamespaceNode(id: string, label?: string, parentId?: string): MermaidNode {
   return {
     id,
-    type: 'namespace',
+    type: 'class-namespace',
     position: { x: 0, y: 0 },
     data: {
       label: label ?? id,
@@ -103,6 +105,33 @@ function createNamespaceNode(id: string, label?: string, parentId?: string): Mer
   };
 }
 
+/**
+ * 语义关系类型 → 数值型关系字段 + 线型映射
+ *
+ * M3 重构后 MermaidEdgeData 使用数值型 relationType1/relationType2（对齐 jison ClassDB），
+ * 语义类型 ClassRelationType 编码了 relationType + lineType 的组合：
+ *   - extension    = EXTENSION(1) + line
+ *   - realization  = EXTENSION(1) + dotted
+ *   - composition  = COMPOSITION(2) + line
+ *   - aggregation  = AGGREGATION(0) + line
+ *   - association  = DEPENDENCY(3) + line
+ *   - dependency   = DEPENDENCY(3) + dotted
+ *   - lollipop     = LOLLIPOP(4) 在 target 端 + line
+ */
+const SEMANTIC_TO_RELATION_FIELDS: Readonly<Record<
+  ClassRelationType,
+  { relationType1?: number; relationType2?: number; lineType: ClassLineType }
+>> = {
+  extension: { relationType1: RELATION_TYPE.EXTENSION, lineType: 'line' },
+  realization: { relationType1: RELATION_TYPE.EXTENSION, lineType: 'dotted' },
+  composition: { relationType1: RELATION_TYPE.COMPOSITION, lineType: 'line' },
+  aggregation: { relationType1: RELATION_TYPE.AGGREGATION, lineType: 'line' },
+  // association: DEPENDENCY 在右端（A --> B），与 parser 的 `A --> B` → relationType2=3 对齐
+  association: { relationType2: RELATION_TYPE.DEPENDENCY, lineType: 'line' },
+  dependency: { relationType1: RELATION_TYPE.DEPENDENCY, lineType: 'dotted' },
+  lollipop: { relationType2: RELATION_TYPE.LOLLIPOP, lineType: 'line' },
+};
+
 /** 创建关系边 */
 function createRelationEdge(
   id: string,
@@ -110,18 +139,19 @@ function createRelationEdge(
   target: string,
   relationType: ClassRelationType,
   options: {
-    lineType?: ClassLineType;
     label?: string;
     cardinality?: { from: string; to: string };
   } = {},
 ): MermaidEdge {
-  const { lineType = 'line', label, cardinality } = options;
+  const { label, cardinality } = options;
+  const mapped = SEMANTIC_TO_RELATION_FIELDS[relationType];
   const data: MermaidEdgeData = {
-    edgeStyle: lineType === 'dotted' ? 'dotted' : 'line',
-    relationType,
-    lineType,
+    edgeStyle: mapped.lineType === 'dotted' ? 'dotted' : 'line',
+    ...(mapped.relationType1 !== undefined ? { relationType1: mapped.relationType1 } : {}),
+    ...(mapped.relationType2 !== undefined ? { relationType2: mapped.relationType2 } : {}),
+    lineType: mapped.lineType,
     ...(label ? { label, relationLabel: label } : {}),
-    ...(cardinality ? { classCardinality: cardinality } : {}),
+    ...(cardinality ? { cardinality1: cardinality.from, cardinality2: cardinality.to } : {}),
   };
   return {
     id,
@@ -174,28 +204,15 @@ describe('ClassSerializer 行为验证', () => {
   describe('基本序列化', () => {
     it('应序列化空画布为 classDiagram 头', () => {
       const canvas = createClassCanvas();
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toBe('classDiagram\n');
     });
 
-    it('应拒绝非 classDiagram 类型', () => {
-      const canvas = {
-        diagramType: 'flowchart' as const,
-        nodes: [],
-        edges: [],
-        direction: 'TB' as const,
-      };
-      const result = serializeClass(canvas);
-
-      expect(result.errors).toHaveLength(1);
-      expect(result.mermaid).toBe('');
-    });
-
     it('应序列化无成员的类节点为单行声明', () => {
       const canvas = createClassCanvas([createClassNode('Animal')]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('class Animal');
@@ -211,7 +228,7 @@ describe('ClassSerializer 行为验证', () => {
           ],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('class Animal {');
@@ -231,7 +248,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('draw', { visibility: '+', isMethod: true, returnType: 'void' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('<<interface>>');
@@ -246,7 +263,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('sound', { visibility: '+', isMethod: true, returnType: 'void' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('<<abstract>>');
@@ -259,7 +276,7 @@ describe('ClassSerializer 行为验证', () => {
           annotations: ['enum'],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('<<enum>>');
@@ -274,7 +291,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('items', { visibility: '+', type: 'Item[]' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('class List~Item~');
@@ -288,7 +305,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('attr', { visibility: '+', type: 'Type' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('+attr: Type');
     });
@@ -299,7 +316,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('attr', { visibility: '-', type: 'Type' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('-attr: Type');
     });
@@ -310,7 +327,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('attr', { visibility: '#', type: 'Type' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('#attr: Type');
     });
@@ -321,7 +338,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('attr', { visibility: '~', type: 'Type' })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('~attr: Type');
     });
@@ -332,7 +349,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('staticAttr', { visibility: '+', type: 'Type', isStatic: true })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('+staticAttr: Type*');
     });
@@ -348,7 +365,7 @@ describe('ClassSerializer 行为验证', () => {
           })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('+abstractMethod(): void$');
     });
@@ -364,7 +381,7 @@ describe('ClassSerializer 行为验证', () => {
           })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('+method(param1: Type, param2: Type): ReturnType');
     });
@@ -375,7 +392,7 @@ describe('ClassSerializer 行为验证', () => {
           members: [createMember('attr', { visibility: '+', type: undefined })],
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.mermaid).toContain('+attr');
       expect(result.mermaid).not.toContain('+attr:');
@@ -388,7 +405,7 @@ describe('ClassSerializer 行为验证', () => {
         [createClassNode('A'), createClassNode('B')],
         [createRelationEdge('e1', 'A', 'B', 'extension')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A <|-- B');
@@ -399,7 +416,7 @@ describe('ClassSerializer 行为验证', () => {
         [createClassNode('A'), createClassNode('B')],
         [createRelationEdge('e1', 'A', 'B', 'composition')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A *-- B');
@@ -410,7 +427,7 @@ describe('ClassSerializer 行为验证', () => {
         [createClassNode('A'), createClassNode('B')],
         [createRelationEdge('e1', 'A', 'B', 'aggregation')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A o-- B');
@@ -421,7 +438,7 @@ describe('ClassSerializer 行为验证', () => {
         [createClassNode('A'), createClassNode('B')],
         [createRelationEdge('e1', 'A', 'B', 'association')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A --> B');
@@ -430,9 +447,9 @@ describe('ClassSerializer 行为验证', () => {
     it('应序列化 dependency 关系为 <..', () => {
       const canvas = createClassCanvas(
         [createClassNode('A'), createClassNode('B')],
-        [createRelationEdge('e1', 'A', 'B', 'dependency', { lineType: 'dotted' })],
+        [createRelationEdge('e1', 'A', 'B', 'dependency')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A <.. B');
@@ -441,23 +458,24 @@ describe('ClassSerializer 行为验证', () => {
     it('应序列化 realization 关系为 <|..', () => {
       const canvas = createClassCanvas(
         [createClassNode('A'), createClassNode('B')],
-        [createRelationEdge('e1', 'A', 'B', 'realization', { lineType: 'dotted' })],
+        [createRelationEdge('e1', 'A', 'B', 'realization')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A <|.. B');
     });
 
-    it('应序列化 lollipop 关系为 --o', () => {
+    it('应序列化 lollipop 关系为 --()', () => {
       const canvas = createClassCanvas(
         [createClassNode('A'), createClassNode('B')],
         [createRelationEdge('e1', 'A', 'B', 'lollipop')],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
-      expect(result.mermaid).toContain('A --o B');
+      // M3 重构：lollipop 真实语法是 `--()` (LOLLIPOP token)，不是 `--o` (AGGREGATION)
+      expect(result.mermaid).toContain('A --() B');
     });
   });
 
@@ -469,7 +487,7 @@ describe('ClassSerializer 行为验证', () => {
           cardinality: { from: '1', to: '0..*' },
         })],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('"1"');
@@ -482,7 +500,7 @@ describe('ClassSerializer 行为验证', () => {
         [createClassNode('A'), createClassNode('B')],
         [createRelationEdge('e1', 'A', 'B', 'association', { label: 'places' })],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A --> B : places');
@@ -496,7 +514,7 @@ describe('ClassSerializer 行为验证', () => {
           label: 'places',
         })],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('A "1" --> "0..*" B : places');
@@ -512,7 +530,7 @@ describe('ClassSerializer 行为验证', () => {
           parentId: 'A',
         }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('namespace A {');
@@ -527,7 +545,7 @@ describe('ClassSerializer 行为验证', () => {
         createNamespaceNode('A.B', 'A.B', 'A'),
         createClassNode('C', { parentId: 'A.B' }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('namespace A {');
@@ -544,12 +562,11 @@ describe('ClassSerializer 行为验证', () => {
         {
           classNotes: [{
             classId: 'A',
-            position: 'top',
-            label: 'this is a note',
+            text: 'this is a note',
           }],
         },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('note for A "this is a note"');
@@ -562,12 +579,11 @@ describe('ClassSerializer 行为验证', () => {
         {
           classNotes: [{
             classId: 'A',
-            position: 'top',
-            label: 'say "hello"',
+            text: 'say "hello"',
           }],
         },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('note for A "say \\"hello\\""');
@@ -579,22 +595,22 @@ describe('ClassSerializer 行为验证', () => {
           createClassNode('A'),
           {
             id: 'note-1',
-            type: 'note',
+            type: 'class-note',
             position: { x: 0, y: 0 },
             data: { label: 'inferred note', shape: 'note' },
           },
         ],
         [
           {
-            id: 'edge-note-1-A',
-            source: 'note-1',
-            target: 'A',
+            id: 'edge-A-note-1',
+            source: 'A',
+            target: 'note-1',
             type: 'note-edge',
             data: { edgeStyle: 'dotted' },
           },
         ],
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('note for A "inferred note"');
@@ -607,14 +623,14 @@ describe('ClassSerializer 行为验证', () => {
         [],
         [],
         {
-          classStyleClasses: [{
-            id: 'red',
+          classDefs: [{
+            className: 'red',
             styles: ['fill:#f00'],
             textStyles: [],
           }],
         },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('classDef red fill:#f00');
@@ -625,14 +641,14 @@ describe('ClassSerializer 行为验证', () => {
         [],
         [],
         {
-          classStyleClasses: [{
-            id: 'red',
+          classDefs: [{
+            className: 'red',
             styles: ['fill:#f00', 'stroke:#900'],
             textStyles: [],
           }],
         },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('classDef red fill:#f00,stroke:#900');
@@ -642,7 +658,7 @@ describe('ClassSerializer 行为验证', () => {
       const canvas = createClassCanvas([
         createClassNode('A', { classNames: ['red'] }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('class A ::: red');
@@ -652,7 +668,7 @@ describe('ClassSerializer 行为验证', () => {
       const canvas = createClassCanvas([
         createClassNode('A', { classNames: ['red', 'bold'] }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('class A ::: red');
@@ -663,7 +679,7 @@ describe('ClassSerializer 行为验证', () => {
       const canvas = createClassCanvas([
         createClassNode('A', { styles: ['fill:#f00'] }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('style A fill:#f00');
@@ -673,7 +689,7 @@ describe('ClassSerializer 行为验证', () => {
       const canvas = createClassCanvas([
         createClassNode('A', { styles: ['fill:#f00', 'stroke:#900'] }),
       ]);
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('style A fill:#f00,stroke:#900');
@@ -687,23 +703,26 @@ describe('ClassSerializer 行为验证', () => {
         [],
         { direction: 'LR' },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('direction LR');
     });
 
-    it('应从 canvas.direction 序列化 direction', () => {
+    it('无 metadata.direction 时不输出 direction block', () => {
+      // M3 修订：删除 ?? graphCanvas.direction fallback 后，
+      // 仅 canvas.direction 设置但 metadata.direction 未设置时不应输出 direction
+      // （原始无 direction 声明的代码不应被序列化为 direction TD，对齐官方示例）
       const canvas = createClassCanvas(
         [createClassNode('A')],
         [],
         {},
         'TB',
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
-      expect(result.mermaid).toContain('direction TB');
+      expect(result.mermaid).not.toContain('direction');
     });
   });
 
@@ -717,7 +736,7 @@ describe('ClassSerializer 行为验证', () => {
           accDescription: 'My Description',
         },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('accTitle: My Title');
@@ -744,7 +763,7 @@ describe('ClassSerializer 行为验证', () => {
         ],
         { direction: 'LR' },
       );
-      const result = serializeClass(canvas);
+      const result = serializeMermaid(canvas);
 
       expect(result.errors).toHaveLength(0);
       expect(result.mermaid).toContain('classDiagram');

@@ -45,7 +45,7 @@ import type {
  * FlowClickEvent 承载所有 click 语义字段（functionName/functionArgs/link/linkTarget/tooltip），
  * addClickEvent 实现内部根据字段非空情况分别累积到 flowClickEvents 和 flowTooltips。
  */
-export class ClickConverter implements ISideEffectBlockConverter<ClickBlock> {
+export class ClickConverter implements ISideEffectBlockConverter<ClickBlock, ConverterContext> {
   parseBlock(block: ClickBlock, context: ConverterContext): void {
     const event: FlowClickEvent = {
       nodeId: block.nodeId,

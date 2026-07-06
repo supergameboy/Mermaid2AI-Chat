@@ -379,6 +379,16 @@ export class ErDB implements ErDBYY {
   // ============================================================
 
   /**
+   * 进入 subgraph 作用域（jison subgraphStart 显式调用）
+   *
+   * ErDB 实现为 no-op：subgraph 嵌套通过 jison 的 document list 参数管理，
+   * 不依赖 scope 栈。ErRecognizerCollector 实现会 push 新空 scope 到 pendingStack。
+   */
+  public enterScope(): void {
+    // no-op: ErDB 的 subgraph 嵌套通过 document list 参数管理，不需要 scope 栈
+  }
+
+  /**
    * 添加子图（jison 调用）
    *
    * @param _id - 子图 ID 信息 `{ text: string }`

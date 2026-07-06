@@ -1274,6 +1274,25 @@ function makeFramedCircle(): ShapeGeometry {
   };
 }
 
+/** classDiagram 注释（折角矩形，右上角折叠，对齐官方 classDiagram note 视觉） */
+function makeClassNote(paddingX: number, paddingY: number, foldSize: number): ShapeGeometry {
+  return {
+    category: 'rect',
+    computeSize: (bbox) => {
+      const width = bbox.width + paddingX * 2;
+      const height = bbox.height + paddingY * 2;
+      return { width, height, pathWidth: width, pathHeight: height, pad: 0 };
+    },
+    // 折角矩形 path：右上角折叠（foldSize 大小的三角形缺角）
+    generatePath: (w, h) => `M 0 0 L ${w - foldSize} 0 L ${w} ${foldSize} L ${w} ${h} L 0 ${h} Z`,
+    // 折角线（从 (w-fold, 0) 到 (w, fold)，渲染折叠效果）
+    generateDecorations: (w) => [
+      { tag: 'line', attrs: { x1: w - foldSize, y1: 0, x2: w, y2: foldSize } },
+    ],
+    getHandleOffsets: () => ZERO_OFFSETS,
+  };
+}
+
 // ============================================================
 // 形状几何注册表
 // ============================================================
@@ -1337,6 +1356,9 @@ export const shapeGeometryRegistry: Partial<Record<MermaidShapeType, ShapeGeomet
   'tagged-rectangle': makeTaggedRectangle(16, 12, 0.2),
   flag: makeFlag(16, 20),
   'lined-document': makeLinedDocument(16, 12),
+
+  // === class 专用形状 ===
+  'class-note': makeClassNote(8, 8, 12),
 };
 
 // ============================================================

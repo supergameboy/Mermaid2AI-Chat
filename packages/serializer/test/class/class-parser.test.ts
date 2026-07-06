@@ -1,7 +1,8 @@
 /**
  * class-parser 行为验证测试
  *
- * 验证 parseClass 的行为：
+ * M3 重构 L2-7：切换为通过统一入口 parseMermaid 验证（老路径 parseClassCode 已删除）。
+ * 验证 classDiagram 解析的行为：
  *   - 类定义（基本类、带成员的类、stereotype、泛型）
  *   - 成员解析（visibility、static/abstract classifier、方法参数、属性）
  *   - 关系类型（7 种：extension/composition/aggregation/association/dependency/realization/lollipop）
@@ -12,8 +13,15 @@
  *   - 边界场景（非法语法）
  */
 import { describe, it, expect } from 'vitest';
-import { parseClassCode as parseClass } from '../../src/index.js';
-import type { MermaidNode, MermaidEdge, ClassNoteInfo, ClassNamespaceInfo } from '../../src/types.js';
+import { parseMermaid } from '../../src/index.js';
+import type { GraphCanvasState, MermaidNode, MermaidEdge, ClassNoteInfo, ClassNamespaceInfo } from '../../src/types.js';
+
+/** 解析代码并返回 GraphCanvasState（断言成功） */
+function parse(code: string): GraphCanvasState {
+  const result = parseMermaid(code);
+  expect(result.success).toBe(true);
+  return result.canvas as GraphCanvasState;
+}
 
 /** 从 canvas 中按 id 查找节点 */
 function findNode(nodes: MermaidNode[], id: string): MermaidNode | undefined {
@@ -32,14 +40,11 @@ describe('ClassParser 行为验证', () => {
 
 class Animal
 `;
-      const result = parseClass(code);
+      const canvas = parse(code);
+      expect(canvas.diagramType).toBe('classDiagram');
+      expect(canvas.nodes).toHaveLength(1);
 
-      expect(result.success).toBe(true);
-      expect(result.errors).toHaveLength(0);
-      expect(result.canvas.diagramType).toBe('classDiagram');
-      expect(result.canvas.nodes).toHaveLength(1);
-
-      const node = result.canvas.nodes[0];
+      const node = canvas.nodes[0];
       expect(node?.id).toBe('Animal');
       expect(node?.data.label).toBe('Animal');
       expect(node?.data.shape).toBe('class-box');
@@ -55,12 +60,10 @@ class Animal {
   +eat(): void
 }
 `;
-      const result = parseClass(code);
+      const canvas = parse(code);
+      expect(canvas.nodes).toHaveLength(1);
 
-      expect(result.success).toBe(true);
-      expect(result.canvas.nodes).toHaveLength(1);
-
-      const node = result.canvas.nodes[0];
+      const node = canvas.nodes[0];
       expect(node?.data.members).toHaveLength(3);
 
       // 属性 +name: String
@@ -92,10 +95,8 @@ class Shape {
   +draw(): void
 }
 `;
-      const result = parseClass(code);
-
-      expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
+      const canvas = parse(code);
+      const node = canvas.nodes[0];
       expect(node?.data.stereotype).toBe('interface');
       expect(node?.data.annotations).toContain('interface');
     });
@@ -108,10 +109,8 @@ class Animal {
   +sound(): void
 }
 `;
-      const result = parseClass(code);
-
-      expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
+      const canvas = parse(code);
+      const node = canvas.nodes[0];
       expect(node?.data.stereotype).toBe('abstract');
     });
 
@@ -124,10 +123,8 @@ class Color {
   GREEN
 }
 `;
-      const result = parseClass(code);
-
-      expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
+      const canvas = parse(code);
+      const node = canvas.nodes[0];
       expect(node?.data.stereotype).toBe('enum');
     });
 
@@ -138,10 +135,8 @@ class List~Item~ {
   +items: Item[]
 }
 `;
-      const result = parseClass(code);
-
-      expect(result.success).toBe(true);
-      const node = result.canvas.nodes[0];
+      const canvas = parse(code);
+      const node = canvas.nodes[0];
       expect(node?.id).toBe('List');
       expect(node?.data.label).toBe('List');
       expect(node?.data.generics).toBe('Item');
@@ -156,9 +151,8 @@ class A {
   +attr: Type
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.visibility).toBe('+');
     });
 
@@ -169,9 +163,8 @@ class A {
   -attr: Type
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.visibility).toBe('-');
     });
 
@@ -182,9 +175,8 @@ class A {
   #attr: Type
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.visibility).toBe('#');
     });
 
@@ -195,9 +187,8 @@ class A {
   ~attr: Type
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.visibility).toBe('~');
     });
 
@@ -208,9 +199,8 @@ class A {
   +staticAttr: Type*
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.isStatic).toBe(true);
     });
 
@@ -221,9 +211,8 @@ class A {
   +abstractMethod(): void$
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.isAbstract).toBe(true);
     });
 
@@ -234,9 +223,8 @@ class A {
   +method(param1: Type, param2: Type): ReturnType
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.isMethod).toBe(true);
       expect(member?.name).toBe('method');
       expect(member?.parameters).toBe('param1: Type, param2: Type');
@@ -250,9 +238,8 @@ class A {
   +attr
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const member = result.canvas.nodes[0]?.data.members?.[0];
+      const canvas = parse(code);
+      const member = canvas.nodes[0]?.data.members?.[0];
       expect(member?.name).toBe('attr');
       expect(member?.type).toBeUndefined();
     });
@@ -266,11 +253,10 @@ class A
 class B
 A <|-- B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      expect(result.canvas.edges).toHaveLength(1);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('extension');
+      const canvas = parse(code);
+      expect(canvas.edges).toHaveLength(1);
+      const edge = canvas.edges[0];
+      expect(edge?.data.relationType1).toBe(1);
       expect(edge?.source).toBe('A');
       expect(edge?.target).toBe('B');
     });
@@ -282,10 +268,9 @@ class A
 class B
 A *-- B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('composition');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      expect(edge?.data.relationType1).toBe(2);
     });
 
     it('should parse aggregation relation o--', () => {
@@ -295,10 +280,9 @@ class A
 class B
 A o-- B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('aggregation');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      expect(edge?.data.relationType1).toBe(0);
     });
 
     it('should parse association relation -->', () => {
@@ -308,10 +292,10 @@ class A
 class B
 A --> B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('association');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      // M3 重构：--> 是 LINE DEPENDENCY，DEPENDENCY(3) 在右端（type2）
+      expect(edge?.data.relationType2).toBe(3);
     });
 
     it('should parse dependency relation <..', () => {
@@ -321,10 +305,9 @@ class A
 class B
 A <.. B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('dependency');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      expect(edge?.data.relationType1).toBe(3);
       expect(edge?.data.lineType).toBe('dotted');
     });
 
@@ -335,24 +318,23 @@ class A
 class B
 A <|.. B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('realization');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      expect(edge?.data.relationType1).toBe(1);
       expect(edge?.data.lineType).toBe('dotted');
     });
 
-    it('should parse lollipop relation --o', () => {
+    it('should parse lollipop relation --()', () => {
       const code = `classDiagram
 
 class A
 class B
-A --o B
+A --() B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      expect(edge?.data.relationType).toBe('lollipop');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      // M3 重构：--() 是 LINE LOLLIPOP，LOLLIPOP(4) 在右端（type2）
+      expect(edge?.data.relationType2).toBe(4);
     });
   });
 
@@ -364,13 +346,10 @@ class A
 class B
 A "1" --> "0..*" B
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      const cardinality = edge?.data.classCardinality as { from: string; to: string } | undefined;
-      expect(cardinality).toBeDefined();
-      expect(cardinality?.from).toBe('1');
-      expect(cardinality?.to).toBe('0..*');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      expect(edge?.data.cardinality1).toBe('1');
+      expect(edge?.data.cardinality2).toBe('0..*');
     });
 
     it('should parse label', () => {
@@ -380,9 +359,8 @@ class A
 class B
 A --> B : label
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
       expect(edge?.data.label).toBe('label');
       expect(edge?.data.relationLabel).toBe('label');
     });
@@ -394,12 +372,10 @@ class A
 class B
 A "1" --> "0..*" B : places
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      const edge = result.canvas.edges[0];
-      const cardinality = edge?.data.classCardinality as { from: string; to: string } | undefined;
-      expect(cardinality?.from).toBe('1');
-      expect(cardinality?.to).toBe('0..*');
+      const canvas = parse(code);
+      const edge = canvas.edges[0];
+      expect(edge?.data.cardinality1).toBe('1');
+      expect(edge?.data.cardinality2).toBe('0..*');
       expect(edge?.data.label).toBe('places');
     });
   });
@@ -412,24 +388,22 @@ namespace A {
   class B {}
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
-      // 验证 namespace 节点存在
-      const namespaceNode = findNode(result.canvas.nodes, 'A');
+      // 验证 namespace 节点存在（M3 重构：type='class-namespace'，对齐 ClassBlockType 命名规范）
+      const namespaceNode = findNode(canvas.nodes, 'A');
       expect(namespaceNode).toBeDefined();
-      expect(namespaceNode?.type).toBe('namespace');
+      expect(namespaceNode?.type).toBe('class-namespace');
 
       // 验证 class 节点存在且 parentId 为 namespace
-      const classNode = findNode(result.canvas.nodes, 'B');
+      const classNode = findNode(canvas.nodes, 'B');
       expect(classNode).toBeDefined();
       expect(classNode?.parentId).toBe('A');
 
       // 验证 metadata.namespaces
-      const namespaces = result.canvas.metadata?.namespaces as ClassNamespaceInfo[] | undefined;
+      const namespaces = canvas.metadata?.namespaces as ClassNamespaceInfo[] | undefined;
       expect(namespaces).toHaveLength(1);
-      expect(namespaces?.[0]?.name).toBe('A');
-      expect(namespaces?.[0]?.classIds).toContain('B');
+      expect(namespaces?.[0]?.namespaceId).toBe('A');
     });
 
     it('should parse dotted namespace', () => {
@@ -439,18 +413,16 @@ namespace A.B {
   class C {}
 }
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
-      // 验证嵌套 namespace 节点存在
-      const namespaceA = findNode(result.canvas.nodes, 'A');
-      expect(namespaceA).toBeDefined();
-      const namespaceAB = findNode(result.canvas.nodes, 'A.B');
+      // M3 重构：dotted namespace `A.B` 是单个 namespace（mermaid 官方语法不拆分），
+      // 新路径产出单个 namespace 节点 id='A.B'（对齐 mermaid 官方语义，不拆分为 A + A.B 嵌套）
+      const namespaceAB = findNode(canvas.nodes, 'A.B');
       expect(namespaceAB).toBeDefined();
-      expect(namespaceAB?.parentId).toBe('A');
+      expect(namespaceAB?.type).toBe('class-namespace');
 
       // 验证 class 节点存在且 parentId 为 A.B
-      const classNode = findNode(result.canvas.nodes, 'C');
+      const classNode = findNode(canvas.nodes, 'C');
       expect(classNode).toBeDefined();
       expect(classNode?.parentId).toBe('A.B');
     });
@@ -463,26 +435,25 @@ namespace A.B {
 class A
 note for A "this is a note"
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
       // 验证 metadata.classNotes
-      const notes = result.canvas.metadata?.classNotes as ClassNoteInfo[] | undefined;
+      const notes = canvas.metadata?.classNotes as ClassNoteInfo[] | undefined;
       expect(notes).toBeDefined();
       expect(notes).toHaveLength(1);
       expect(notes?.[0]?.classId).toBe('A');
-      expect(notes?.[0]?.label).toBe('this is a note');
+      expect(notes?.[0]?.text).toBe('this is a note');
 
-      // 验证 note 节点存在
-      const noteNode = result.canvas.nodes.find((n) => n.type === 'note');
+      // 验证 note 节点存在（M3 重构：type='class-note'，对齐 ClassBlockType 命名规范）
+      const noteNode = canvas.nodes.find((n) => n.type === 'class-note');
       expect(noteNode).toBeDefined();
       expect(noteNode?.data.label).toBe('this is a note');
 
-      // 验证 note 边存在（note → class）
-      const noteEdge = result.canvas.edges.find((e) => e.type === 'note-edge');
+      // 验证 note 边存在（M3 重构：source=classId, target=noteId，class → note 方向）
+      const noteEdge = canvas.edges.find((e) => e.type === 'note-edge');
       expect(noteEdge).toBeDefined();
-      expect(noteEdge?.source).toBe(noteNode?.id);
-      expect(noteEdge?.target).toBe('A');
+      expect(noteEdge?.source).toBe('A');
+      expect(noteEdge?.target).toBe(noteNode?.id);
     });
   });
 
@@ -492,14 +463,14 @@ note for A "this is a note"
 
 classDef red fill:#f00
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
-      const styleClasses = result.canvas.metadata?.classStyleClasses as Array<{ id: string; styles: string[]; textStyles: string[] }> | undefined;
-      expect(styleClasses).toBeDefined();
-      expect(styleClasses).toHaveLength(1);
-      expect(styleClasses?.[0]?.id).toBe('red');
-      expect(styleClasses?.[0]?.styles).toContain('fill:#f00');
+      // M3 重构：metadata.classDefs（ClassDefInfo[]，字段 className）替代老路径 classStyleClasses
+      const classDefs = canvas.metadata?.classDefs as Array<{ className: string; styles: readonly string[]; textStyles: readonly string[] }> | undefined;
+      expect(classDefs).toBeDefined();
+      expect(classDefs).toHaveLength(1);
+      expect(classDefs?.[0]?.className).toBe('red');
+      expect(classDefs?.[0]?.styles).toContain('fill:#f00');
     });
 
     it('should parse class application with ::: separator', () => {
@@ -509,10 +480,9 @@ class A
 classDef red fill:#f00
 class A ::: red
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
-      const node = findNode(result.canvas.nodes, 'A');
+      const node = findNode(canvas.nodes, 'A');
       expect(node?.data.classNames).toContain('red');
     });
 
@@ -523,10 +493,9 @@ class A
 classDef red fill:#f00
 cssClass "A" red
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
-      const node = findNode(result.canvas.nodes, 'A');
+      const node = findNode(canvas.nodes, 'A');
       expect(node?.data.classNames).toContain('red');
     });
 
@@ -536,10 +505,9 @@ cssClass "A" red
 class A
 style A fill:#f00
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
+      const canvas = parse(code);
 
-      const node = findNode(result.canvas.nodes, 'A');
+      const node = findNode(canvas.nodes, 'A');
       const styles = node?.data.styles as string[] | undefined;
       expect(styles).toBeDefined();
       expect(styles).toContain('fill:#f00');
@@ -554,9 +522,8 @@ direction LR
 
 class A
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      expect(result.canvas.metadata?.direction).toBe('LR');
+      const canvas = parse(code);
+      expect(canvas.metadata?.direction).toBe('LR');
     });
 
     it('should parse direction TB', () => {
@@ -566,9 +533,8 @@ direction TB
 
 class A
 `;
-      const result = parseClass(code);
-      expect(result.success).toBe(true);
-      expect(result.canvas.metadata?.direction).toBe('TB');
+      const canvas = parse(code);
+      expect(canvas.metadata?.direction).toBe('TB');
     });
   });
 
@@ -578,13 +544,14 @@ class A
 
 @@@invalid@@@
 `;
-      const result = parseClass(code);
+      const result = parseMermaid(code);
 
       expect(result.success).toBe(false);
       expect(result.errors.length).toBeGreaterThan(0);
-      expect(result.canvas.diagramType).toBe('classDiagram');
-      expect(result.canvas.nodes).toHaveLength(0);
-      expect(result.canvas.edges).toHaveLength(0);
+      const canvas = result.canvas as GraphCanvasState;
+      expect(canvas.diagramType).toBe('classDiagram');
+      expect(canvas.nodes).toHaveLength(0);
+      expect(canvas.edges).toHaveLength(0);
     });
 
     it('should parse multiple classes and relations', () => {
@@ -599,17 +566,15 @@ class Cat
 Animal <|-- Dog
 Animal <|-- Cat
 `;
-      const result = parseClass(code);
+      const canvas = parse(code);
+      expect(canvas.nodes).toHaveLength(3);
+      expect(canvas.edges).toHaveLength(2);
 
-      expect(result.success).toBe(true);
-      expect(result.canvas.nodes).toHaveLength(3);
-      expect(result.canvas.edges).toHaveLength(2);
-
-      const animal = findNode(result.canvas.nodes, 'Animal');
+      const animal = findNode(canvas.nodes, 'Animal');
       expect(animal?.data.members).toHaveLength(2);
 
-      const edges = result.canvas.edges;
-      expect(edges.every((e) => e.data.relationType === 'extension')).toBe(true);
+      const edges = canvas.edges;
+      expect(edges.every((e) => e.data.relationType1 === 1)).toBe(true);
     });
   });
 });

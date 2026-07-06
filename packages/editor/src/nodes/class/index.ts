@@ -16,9 +16,9 @@ import { ClassBoxComponent } from './class-box.js';
 import { NoteNodeComponent } from './note-node.js';
 import { NamespaceNodeComponent } from './namespace-node.js';
 
-/** class 节点类型注册表 */
+/** class 节点类型注册表 — key 必须与 Converter 创建的 node.type 一致 */
 export const classNodeTypes: NodeTypes = {
   'class-box': ClassBoxComponent,
-  'note': NoteNodeComponent,
-  'namespace': NamespaceNodeComponent,
+  'class-note': NoteNodeComponent,
+  'class-namespace': NamespaceNodeComponent,
 };

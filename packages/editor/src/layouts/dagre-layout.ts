@@ -24,6 +24,8 @@ import type {
   MermaidNode,
 } from '@mermaid2aichat/serializer';
 import { computeNodeSize } from '../nodes/flowchart/shapes/node-size.js';
+import { computeClassBoxSize } from '../nodes/class/class-box-size.js';
+import { isContainerNode } from '../graph-canvas-helpers.js';
 
 // ============================================================
 // 常量
@@ -116,7 +118,7 @@ export function layoutWithDagre(
     const dagreNode = g.node(node.id);
     if (!dagreNode) continue;
     // subgraph 节点使用 dagre 计算的真实尺寸，普通节点使用输入尺寸
-    const nodeIsSubgraph = isSubgraph(node);
+    const nodeIsSubgraph = isContainerNode(node);
     const width = nodeIsSubgraph ? dagreNode.width : getNodeSize(node).width;
     const height = nodeIsSubgraph ? dagreNode.height : getNodeSize(node).height;
     absolutePositions.set(node.id, {
@@ -161,7 +163,7 @@ export function layoutWithDagre(
   }
 
   // 收集所有子图节点，按嵌套深度降序排列（最深优先，保证内层先计算）
-  const subgraphNodes = nodes.filter(isSubgraph);
+  const subgraphNodes = nodes.filter(isContainerNode);
   subgraphNodes.sort((a, b) => getNestingDepth(b.id) - getNestingDepth(a.id));
 
   const subgraphSizeMap = new Map<string, { width: number; height: number }>();
@@ -249,7 +251,7 @@ export function layoutWithDagre(
     if (!pos) return node;
 
     const baseSize = getNodeSize(node);
-    const size = isSubgraph(node)
+    const size = isContainerNode(node)
       ? (subgraphSizeMap.get(node.id) ?? baseSize)
       : baseSize;
 
@@ -301,7 +303,12 @@ function toDagreRankDir(direction: FlowchartDirection): string {
  *   - 忽略 node.width/height 旧值，避免容器尺寸与形状尺寸不一致
  *     （不一致会导致边起终点偏离形状边缘）
  *
- * subgraph 节点：始终用默认尺寸作为 dagre 初始尺寸
+ * class-box 节点（M3 修订）：调用 computeClassBoxSize 估算尺寸
+ *   - class-box 高度依赖 members 数量（动态），computeNodeSize 仅基于 shape + label
+ *   - 修复"代码初始化后布局出现类重叠"bug：dagre 收到的尺寸不含 members 导致间距过小
+ *   - 算法：标题 + annotation + N 属性 + divider + M 方法 + 空类提示
+ *
+ * subgraph/namespace 节点：始终用默认尺寸作为 dagre 初始尺寸
  *   - dagre compound 模式会自动扩张父节点以包含子节点，初始值仅作为最小下限
  *   - 不使用 node.width/height 旧值 —— 旧值是上一次布局的产物，与方向强相关
  *     （TB 方向 subgraph 窄高，LR 方向宽矮），复用旧值会导致方向切换时旧尺寸
@@ -310,12 +317,17 @@ function toDagreRankDir(direction: FlowchartDirection): string {
  *   - subgraph 最终输出尺寸由 calculateSubgraphSize 基于子节点包围盒独立计算
  */
 function getNodeSize(node: MermaidNode): { width: number; height: number } {
-  // subgraph 节点：始终用默认尺寸作为 dagre 初始尺寸（见上方 JSDoc 说明）
-  if (node.data.isSubgraph === true) {
+  // 容器型节点（subgraph + class-namespace）：默认尺寸作为 dagre 初始尺寸
+  if (isContainerNode(node)) {
     return {
       width: SUBGRAPH_DEFAULT_WIDTH,
       height: SUBGRAPH_DEFAULT_HEIGHT,
     };
+  }
+
+  // class-box 节点：根据 members/stereotype/generics 估算动态尺寸
+  if (node.type === 'class-box') {
+    return computeClassBoxSize(node);
   }
 
   // 非 subgraph 节点：始终用 computeNodeSize 重新计算
@@ -374,7 +386,7 @@ function getChildSize(
   child: MermaidNode,
   subgraphSizeMap?: Map<string, { width: number; height: number }>,
 ): { width: number; height: number } {
-  if (isSubgraph(child)) {
+  if (isContainerNode(child)) {
     // 优先使用本次循环已计算的尺寸，其次使用节点上保留的尺寸，最后用默认尺寸
     const computed = subgraphSizeMap?.get(child.id);
     if (computed) return computed;
@@ -398,10 +410,9 @@ function readEdgeLength(edge: MermaidEdge): number {
   return 1;
 }
 
-/** 判断节点是否为 subgraph */
-function isSubgraph(node: MermaidNode): boolean {
-  return node.data.isSubgraph === true;
-}
+// isSubgraph 函数已删除，统一使用 isContainerNode（来自 graph-canvas-helpers.ts）
+// 修改原因：isSubgraph 仅检查 data.isSubgraph，不包含 class-namespace（type === 'class-namespace'）
+// 统一容器判定为单一数据源（institution §1.1）
 
 // ============================================================
 // 实时子图尺寸重计算（用户拖拽节点时调用）
@@ -448,7 +459,9 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
   }
 
   // 收集所有子图节点，按嵌套深度降序排列（最深优先）
-  const subgraphNodes = nodes.filter(isSubgraph);
+  // 修改前：nodes.filter(isSubgraph) — isSubgraph 仅检查 data.isSubgraph，不包含 class-namespace
+  // 修改后：统一使用 isContainerNode（subgraph + class-namespace + data.isSubgraph）
+  const subgraphNodes = nodes.filter(isContainerNode);
   subgraphNodes.sort((a, b) => getNestingDepth(b.id) - getNestingDepth(a.id));
 
   for (const subgraphNode of subgraphNodes) {
@@ -457,7 +470,12 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
 
     const childIds = childrenMap.get(subgraphNode.id) ?? [];
     if (childIds.length === 0) {
-      // 空子图保持原尺寸和位置
+      // 空子图：确保有默认尺寸（否则 findContainerAtPosition 会因 width/height 为 0 而跳过，
+      // 导致用户无法将节点拖入空的 namespace/subgraph）
+      if (subgraph.width === undefined || subgraph.height === undefined) {
+        subgraph.width = SUBGRAPH_DEFAULT_WIDTH;
+        subgraph.height = SUBGRAPH_DEFAULT_HEIGHT;
+      }
       continue;
     }
 

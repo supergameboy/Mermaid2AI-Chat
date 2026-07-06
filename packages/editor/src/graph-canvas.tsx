@@ -29,6 +29,7 @@ import {
   type NodeChange,
   type Node,
   type Edge,
+  type OnNodeDrag,
   ReactFlowProvider,
   useEdgesState,
   useNodesState,
@@ -64,15 +65,20 @@ import { recalculateSubgraphSizes, markSelfLoopEdges, SUBGRAPH_TITLE_HEIGHT } fr
 import {
   sortNodesByParentOrder,
   mapNodeTypeForFlowchart,
+  normalizeClassDiagramNode,
   centerNodeAt,
   getViewportCenterFlowPosition,
-  isSubgraphNode,
-  getSubgraphAbsolutePosition,
+  isContainerNode,
+  getNodeAbsolutePosition,
+  collectSubtreeIds,
+  findContainerAtPosition,
   findStartNode,
 } from './graph-canvas-helpers.js';
+// M3 修订：handleNodeDragStop 计算被拖拽节点尺寸时需要 class-box 动态尺寸（修复布局重叠 bug）
+import { computeClassBoxSize } from './nodes/class/class-box-size.js';
 import { Toolbar } from './components/toolbar.js';
 import { NodeLibrary } from './components/node-library.js';
-import { getTemplate } from './components/node-templates.js';
+import { getTemplate, getTemplatesForDiagramType } from './components/node-templates.js';
 import { ConsumedBadge } from './components/consumed-badge.js';
 import { ConnectionStatus } from './components/connection-status.js';
 import { PropertyPanel, type SelectedId } from './components/property-panel.js';
@@ -330,10 +336,12 @@ function GraphCanvasInner(props: GraphCanvasProps) {
    */
   const applyCanvasChange = useCallback((options: CanvasChangeOptions) => {
     let { nodes: newNodes, edges: newEdges, metadata: newMetadata, recalculate } = options;
-    // 统一节点标准化：flowchart 节点必须设置 type='default' 和正确的 width/height
+    // 统一节点标准化：各图类型节点必须设置正确的 type 和 width/height
     // 这样新创建节点、代码解析、服务端同步的渲染路径完全一致
     if (diagramType === 'flowchart') {
       newNodes = newNodes.map(mapNodeTypeForFlowchart);
+    } else if (diagramType === 'classDiagram') {
+      newNodes = newNodes.map(normalizeClassDiagramNode);
     }
     // Bug10: parentId 变更后必须保证父节点排在子节点之前，否则 React Flow 无法识别父子关系
     newNodes = sortNodesByParentOrder(newNodes);
@@ -367,7 +375,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       }
     } else {
       // 非重布局：按标志独立执行重算子图和重算连线
-      if (rec.subgraph && diagramType === 'flowchart') {
+      // M3 修订：recalculate.subgraph 扩展到 classDiagram
+      //   - 原仅 flowchart 生效，classDiagram namespace 拖拽后尺寸不重算 → 视觉错位
+      //   - isContainerNode 已统一覆盖 subgraph + class-namespace（graph-canvas-helpers.ts）
+      //   - recalculateSubgraphSizes 已基于 isContainerNode 工作（dagre-layout.ts:464）
+      if (rec.subgraph && (diagramType === 'flowchart' || diagramType === 'classDiagram')) {
         newNodes = recalculateSubgraphSizes(newNodes);
       }
       if (rec.edges && diagramType === 'flowchart') {
@@ -402,13 +414,20 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   // 自动触发 structural 布局，避免 MCP create_view 后节点重叠。
   // 依赖 syncNodes/syncEdges 而非 syncCanvas，防止方向变更等场景误触
   //
-  // 归一化后再 setNodes：parseMermaid 直出的 subgraph 节点不带 width/height，
+  // 归一化后再 setNodes：parseMermaid 直出的容器节点不带 width/height，
   // 当 needsLayout !== true 时不触发 layout，直接 setNodes 会导致 React Flow NodeWrapper
-  // 对无尺寸节点设置 visibility:hidden，内层 subgraph 背景色不可见。
-  // 此处与 applyCanvasChange 内部 mapNodeTypeForFlowchart 保持一致（subgraph 兜底默认尺寸）。
+  // 对无尺寸节点设置 visibility:hidden，内层容器背景色不可见。
+  // 此处与 applyCanvasChange 内部保持一致（各图类型都有兜底默认尺寸）。
   // applyCanvasChange 仍传原始 syncNodes（其内部会再次归一化），避免双重归一化。
   useEffect(() => {
-    const normalized = diagramType === 'flowchart' ? syncNodes.map(mapNodeTypeForFlowchart) : syncNodes;
+    let normalized: MermaidNode[];
+    if (diagramType === 'flowchart') {
+      normalized = syncNodes.map(mapNodeTypeForFlowchart);
+    } else if (diagramType === 'classDiagram') {
+      normalized = syncNodes.map(normalizeClassDiagramNode);
+    } else {
+      normalized = syncNodes;
+    }
     setNodes(normalized);
 
     // 仅在 syncCanvas 显式需要布局时触发，防止覆盖用户手动调整的布局
@@ -442,12 +461,100 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     [onNodesChange]
   );
 
-  /** 拖拽结束后重算子图尺寸和位置，并通知外部（统一走 applyCanvasChange） */
-  const handleNodeDragStop = useCallback(
-    () => {
-      applyCanvasChange({ nodes: nodesRef.current, recalculate: { subgraph: true, edges: true } });
+  /**
+   * 移动节点到 subgraph/namespace（subgraphId 为 null 表示移出到顶层）
+   *
+   * 坐标转换说明：
+   * - React Flow Parent Node 机制下，子节点 position 是相对于父节点的坐标
+   * - 移入子图：绝对坐标 → 相对坐标（减去目标 subgraph 的绝对坐标）
+   * - 移出子图：相对坐标 → 绝对坐标（累加所有祖先 subgraph 的 position）
+   * - 不设置 extent:'parent'，允许子节点自由移动（用户要求去除移动限制）
+   *
+   * 嵌套子图处理：
+   * - 移出多层嵌套子图时，需要累加所有祖先的 position 才能得到绝对坐标
+   * - 移入嵌套子图时，需要计算目标 subgraph 的绝对坐标（累加其所有祖先）
+   *
+   * M3 修订：
+   *   - 删除局部 getAbsolutePosition 函数，统一使用公共 getNodeAbsolutePosition
+   *     （单一数据源 institution §1.1，与 findContainerAtPosition/handleNodeDragStop 共用）
+   *   - 必须定义在 handleNodeDragStop 之前（依赖数组引用，避免 TDZ）
+   */
+  const handleMoveToSubgraph = useCallback((nodeId: string, subgraphId: string | null) => {
+    const moved = nodesRef.current.map((n) => {
+      if (n.id !== nodeId) return n;
+      if (subgraphId === null) {
+        // 移出子图：相对坐标 → 绝对坐标
+        const { parentId, extent, ...rest } = n;
+        const absolutePos = getNodeAbsolutePosition(n, nodesRef.current);
+        return {
+          ...rest,
+          position: {
+            x: absolutePos.x,
+            y: absolutePos.y,
+          },
+        };
+      }
+      // 移入子图：绝对坐标 → 相对坐标
+      const subgraph = nodesRef.current.find((p) => p.id === subgraphId);
+      if (!subgraph) return n;  // 目标 subgraph 不存在，保持原状态
+      const nodeAbsPos = getNodeAbsolutePosition(n, nodesRef.current);
+      const subgraphAbsPos = getNodeAbsolutePosition(subgraph, nodesRef.current);
+      return {
+        ...n,
+        parentId: subgraphId,
+        position: {
+          x: nodeAbsPos.x - subgraphAbsPos.x,
+          y: nodeAbsPos.y - subgraphAbsPos.y + SUBGRAPH_TITLE_HEIGHT,
+        },
+      };
+    });
+
+    applyCanvasChange({ nodes: moved, recalculate: { subgraph: true, edges: true } });
+  }, [applyCanvasChange]);
+
+  /**
+   * 拖拽结束后处理容器包含 + 重算子图尺寸（M3 修订：实装拖拽进入 namespace/subgraph）
+   *
+   * 数据流：
+   *   React Flow onNodeDragStop(event, node)
+   *     → collectDescendantIds(node.id, nodes) — 排除自身+后代防循环
+   *     → getNodeAbsolutePosition(node, nodes) — 被拖拽节点绝对坐标
+   *     → findContainerAtPosition(nodes, center, excludeIds) — 找最深容器
+   *     → 与原 parentId 比较：
+   *         - 不同 → handleMoveToSubgraph（移入新容器或移出到顶层）
+   *         - 相同 → applyCanvasChange 重算 subgraph + edges
+   *
+   * 覆盖范围：flowchart subgraph + classDiagram namespace（isContainerNode 统一判定）
+   * 防循环：collectSubtreeIds 排除自身+所有后代，避免拖入自己后代形成 parentId 环
+   */
+  const handleNodeDragStop = useCallback<OnNodeDrag<MermaidNode>>(
+    (event, node) => {
+      const draggedNode = node;
+      // 1. 收集被拖拽节点 + 后代 ID（防循环：拖入自己后代会形成 parentId 环）
+      const excludeIds = collectSubtreeIds(draggedNode.id, nodesRef.current);
+      // 2. 计算被拖拽节点绝对中心点
+      const absPos = getNodeAbsolutePosition(draggedNode, nodesRef.current);
+      // class-box 节点用动态尺寸估算（含 members/stereotype/generics），其他用 node.width/height
+      const nodeSize = draggedNode.type === 'class-box'
+        ? computeClassBoxSize(draggedNode)
+        : { width: draggedNode.width ?? 0, height: draggedNode.height ?? 0 };
+      const center = {
+        x: absPos.x + nodeSize.width / 2,
+        y: absPos.y + nodeSize.height / 2,
+      };
+      // 3. 找最深容器（最深优先，排除自身+后代）
+      const targetContainer = findContainerAtPosition(nodesRef.current, center, excludeIds);
+      const targetParentId = targetContainer?.id ?? null;
+      // 4. 与原 parentId 比较，决定移入/移出/不变
+      if (targetParentId !== (draggedNode.parentId ?? null)) {
+        // parentId 变化：复用 handleMoveToSubgraph 处理坐标转换 + 父子关系更新
+        handleMoveToSubgraph(draggedNode.id, targetParentId);
+      } else {
+        // parentId 不变：仅重算 subgraph 尺寸 + 标记自环边
+        applyCanvasChange({ nodes: nodesRef.current, recalculate: { subgraph: true, edges: true } });
+      }
     },
-    [applyCanvasChange]
+    [applyCanvasChange, handleMoveToSubgraph],
   );
 
   const handleEdgesChange = useCallback(
@@ -490,6 +597,53 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
         return;
       }
+
+      // classDiagram 分支（M3 模块4 L2-7）：创建 class-relation 或 note-edge 边
+      // 对齐 NoteConverter/RelationConverter 创建的边字段，保证 serialize 往返一致
+      if (diagramType === 'classDiagram') {
+        const sourceNode = nodesRef.current.find((n) => n.id === connection.source);
+        const targetNode = nodesRef.current.find((n) => n.id === connection.target);
+
+        // note-edge 子分支：source 或 target 是 note 节点
+        // 规范化方向：class 总是 source，note 总是 target（对齐 NoteConverter 设计）
+        if (sourceNode?.type === 'class-note' || targetNode?.type === 'class-note') {
+          const isNoteSource = sourceNode?.type === 'class-note';
+          const classId = isNoteSource ? connection.target : connection.source;
+          const noteId = isNoteSource ? connection.source : connection.target;
+
+          const noteEdge: MermaidEdge = {
+            id: `note-edge-${Date.now()}`,
+            source: classId,
+            target: noteId,
+            type: 'note-edge',
+            data: { edgeStyle: 'dotted' },
+          };
+          const newEdges = addEdge(noteEdge, edgesRef.current);
+          applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+          return;
+        }
+
+        // class-relation 子分支：source/target 都是 class 节点（默认）
+        // 默认 relationType1/relationType2='none'（用户可在 property-panel 编辑）
+        const classRelationEdge: MermaidEdge = {
+          id: `class-relation-${Date.now()}`,
+          source: connection.source,
+          target: connection.target,
+          sourceHandle: connection.sourceHandle ?? null,
+          targetHandle: connection.targetHandle ?? null,
+          type: 'class-relation',
+          data: {
+            edgeStyle: 'line',
+            relationType1: 'none',
+            relationType2: 'none',
+            lineType: 'line',
+          },
+        };
+        const newEdges = addEdge(classRelationEdge, edgesRef.current);
+        applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+        return;
+      }
+
       const newEdge: MermaidEdge = {
         ...connection,
         id: `edge_${Date.now()}`,
@@ -715,12 +869,14 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         x: event.clientX,
         y: event.clientY,
       });
-      const position = centerNodeAt('rect', DEFAULT_NODE_LABEL, flowPosition);
+      // 根据图类型选择默认节点形状（取节点库第一个模板，与节点库顺序一致）
+      const defaultShape = getTemplatesForDiagramType(diagramType)[0]?.type ?? 'rect';
+      const position = centerNodeAt(defaultShape, DEFAULT_NODE_LABEL, flowPosition);
       const newNode: MermaidNode = {
         id: idGenerator.generate('node'),
-        type: 'rect',
+        type: defaultShape,
         position,
-        data: { label: DEFAULT_NODE_LABEL, shape: 'rect' },
+        data: { label: DEFAULT_NODE_LABEL, shape: defaultShape },
       };
       applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
     },
@@ -829,6 +985,11 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     const newEdges = edgesRef.current.map((e) =>
       e.id === id ? { ...e, data: { ...e.data, ...data } } : e
     );
+    applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+  }, [applyCanvasChange]);
+
+  /** 替换整个 edges 数组（classDiagram NoteEditor handleSelectNoteClassId 用：创建/更新/删除 note-edge） */
+  const handleUpdateEdges = useCallback((newEdges: MermaidEdge[]) => {
     applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
   }, [applyCanvasChange]);
 
@@ -1166,8 +1327,9 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           // 删除前捕获被删 subgraph 的绝对位置，用于子节点坐标转换
           const deletedSubgraphAbsPos = new Map<string, { x: number; y: number }>();
           for (const node of selectedNodes) {
-            if (isSubgraphNode(node)) {
-              deletedSubgraphAbsPos.set(node.id, getSubgraphAbsolutePosition(node, nodesRef.current));
+            // M3 修订：统一使用 isContainerNode（覆盖 subgraph + class-namespace）
+            if (isContainerNode(node)) {
+              deletedSubgraphAbsPos.set(node.id, getNodeAbsolutePosition(node, nodesRef.current));
             }
           }
           const deletedNodeIds = new Set(selectedNodes.map((n) => n.id));
@@ -1317,72 +1479,6 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     );
     applyCanvasChange({ nodes: newNodes, recalculate: { subgraph: true } });
   }, [contextMenu, applyCanvasChange]);
-
-
-
-
-
-  /** 移动节点到 subgraph（subgraphId 为 null 表示移出到顶层）
-   *
-   * 坐标转换说明：
-   * - React Flow Parent Node 机制下，子节点 position 是相对于父节点的坐标
-   * - 移入子图：绝对坐标 → 相对坐标（减去目标 subgraph 的绝对坐标）
-   * - 移出子图：相对坐标 → 绝对坐标（累加所有祖先 subgraph 的 position）
-   * - 不设置 extent:'parent'，允许子节点自由移动（用户要求去除移动限制）
-   *
-   * 嵌套子图处理：
-   * - 移出多层嵌套子图时，需要累加所有祖先的 position 才能得到绝对坐标
-   * - 移入嵌套子图时，需要计算目标 subgraph 的绝对坐标（累加其所有祖先）
-   */
-  const handleMoveToSubgraph = useCallback((nodeId: string, subgraphId: string | null) => {
-    // 计算节点的绝对坐标（累加所有祖先 subgraph 的 position）
-    const getAbsolutePosition = (node: MermaidNode): { x: number; y: number } => {
-      let x = node.position.x;
-      let y = node.position.y;
-      let currentParentId = node.parentId;
-      const visited = new Set<string>();
-      while (currentParentId && !visited.has(currentParentId)) {
-        visited.add(currentParentId);
-        const parent = nodesRef.current.find((p) => p.id === currentParentId);
-        if (!parent) break;
-        x += parent.position.x;
-        y += parent.position.y;
-        currentParentId = parent.parentId;
-      }
-      return { x, y };
-    };
-
-    const moved = nodesRef.current.map((n) => {
-      if (n.id !== nodeId) return n;
-      if (subgraphId === null) {
-        // 移出子图：相对坐标 → 绝对坐标
-        const { parentId, extent, ...rest } = n;
-        const absolutePos = getAbsolutePosition(n);
-        return {
-          ...rest,
-          position: {
-            x: absolutePos.x,
-            y: absolutePos.y,
-          },
-        };
-      }
-      // 移入子图：绝对坐标 → 相对坐标
-      const subgraph = nodesRef.current.find((p) => p.id === subgraphId);
-      if (!subgraph) return n;  // 目标 subgraph 不存在，保持原状态
-      const nodeAbsPos = getAbsolutePosition(n);
-      const subgraphAbsPos = getAbsolutePosition(subgraph);
-      return {
-        ...n,
-        parentId: subgraphId,
-        position: {
-          x: nodeAbsPos.x - subgraphAbsPos.x,
-          y: nodeAbsPos.y - subgraphAbsPos.y + SUBGRAPH_TITLE_HEIGHT,
-        },
-      };
-    });
-
-    applyCanvasChange({ nodes: moved, recalculate: { subgraph: true, edges: true } });
-  }, [applyCanvasChange]);
 
   /** 删除 subgraph 节点（子节点移出到顶层） */
   const handleDeleteSubgraph = useCallback((id: string) => {
@@ -1562,9 +1658,14 @@ function GraphCanvasInner(props: GraphCanvasProps) {
               {/* flowchart 边 marker（M1 新增，16 种边样式） */}
               <FlowchartEdgeMarkers color="#333333" />
 
-              {/* 旧 marker（其他图表类型使用，将在 M2-M5 替换） */}
+              {/* class 关系专用 marker（10 个 = 5 种 × Start/End）
+                  M3 模块4 L2-6：对齐官方 classDb 双端 marker
+                  - End 版本 orient='auto'（终点箭头方向）
+                  - Start 版本 orient='auto-start-reverse'（起点自动反向）
+                  颜色用 CSS 变量 var(--class-edge-stroke)，适配暗色模式 */}
+              {/* === End markers（5 个）=== */}
               <marker
-                id="mermaid-arrow-marker"
+                id="mermaid-arrow-end"
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
@@ -1572,10 +1673,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 markerHeight="6"
                 orient="auto"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#333" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--class-edge-stroke)" />
               </marker>
               <marker
-                id="mermaid-circle-marker"
+                id="mermaid-circle-end"
                 viewBox="0 0 10 10"
                 refX="5"
                 refY="5"
@@ -1583,22 +1684,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 markerHeight="6"
                 orient="auto"
               >
-                <circle cx="5" cy="5" r="4" stroke="#333" strokeWidth="1.5" fill="none" />
+                <circle cx="5" cy="5" r="4" stroke="var(--class-edge-stroke)" strokeWidth="1.5" fill="none" />
               </marker>
               <marker
-                id="mermaid-cross-marker"
-                viewBox="0 0 10 10"
-                refX="5"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto"
-              >
-                <path d="M 0 0 L 10 10 M 10 0 L 0 10" stroke="#333" strokeWidth="2" fill="none" />
-              </marker>
-              {/* class 关系专用 marker */}
-              <marker
-                id="mermaid-hollow-triangle-marker"
+                id="mermaid-hollow-triangle-end"
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
@@ -1606,10 +1695,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 markerHeight="8"
                 orient="auto"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#fff" stroke="#333" strokeWidth="1" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--class-box-bg)" stroke="var(--class-edge-stroke)" strokeWidth="1" />
               </marker>
               <marker
-                id="mermaid-filled-diamond-marker"
+                id="mermaid-filled-diamond-end"
                 viewBox="0 0 10 10"
                 refX="0"
                 refY="5"
@@ -1617,10 +1706,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 markerHeight="8"
                 orient="auto"
               >
-                <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="#333" />
+                <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="var(--class-edge-stroke)" />
               </marker>
               <marker
-                id="mermaid-hollow-diamond-marker"
+                id="mermaid-hollow-diamond-end"
                 viewBox="0 0 10 10"
                 refX="0"
                 refY="5"
@@ -1628,7 +1717,63 @@ function GraphCanvasInner(props: GraphCanvasProps) {
                 markerHeight="8"
                 orient="auto"
               >
-                <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="#fff" stroke="#333" strokeWidth="1" />
+                <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="var(--class-box-bg)" stroke="var(--class-edge-stroke)" strokeWidth="1" />
+              </marker>
+              {/* === Start markers（5 个，orient='auto-start-reverse' 自动反向）=== */}
+              <marker
+                id="mermaid-arrow-start"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--class-edge-stroke)" />
+              </marker>
+              <marker
+                id="mermaid-circle-start"
+                viewBox="0 0 10 10"
+                refX="5"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <circle cx="5" cy="5" r="4" stroke="var(--class-edge-stroke)" strokeWidth="1.5" fill="none" />
+              </marker>
+              <marker
+                id="mermaid-hollow-triangle-start"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="8"
+                markerHeight="8"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--class-box-bg)" stroke="var(--class-edge-stroke)" strokeWidth="1" />
+              </marker>
+              <marker
+                id="mermaid-filled-diamond-start"
+                viewBox="0 0 10 10"
+                refX="0"
+                refY="5"
+                markerWidth="8"
+                markerHeight="8"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="var(--class-edge-stroke)" />
+              </marker>
+              <marker
+                id="mermaid-hollow-diamond-start"
+                viewBox="0 0 10 10"
+                refX="0"
+                refY="5"
+                markerWidth="8"
+                markerHeight="8"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="var(--class-box-bg)" stroke="var(--class-edge-stroke)" strokeWidth="1" />
               </marker>
             </defs>
           </svg>
@@ -1755,6 +1900,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             onUpdateEdge={handleUpdateEdge}
             nodes={nodes}
             groups={metadata?.groups}
+            edges={edges}
+            onUpdateEdges={handleUpdateEdges}
             selectedId={archSelectedId}
             onUpdateNodeFull={handleUpdateNodeFull}
             onUpdateEdgeFull={handleUpdateEdgeFull}

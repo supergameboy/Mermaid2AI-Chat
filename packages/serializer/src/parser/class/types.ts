@@ -63,8 +63,17 @@ export interface ClassRelation {
   relationTitle2: string;
   /** 关系类型字符串（兼容官方 type 字段，通常为空） */
   type: string;
-  /** 关系标签（如 `: places` 中的 `places`） */
-  title: string;
+  /**
+   * 关系标签（如 `: places` 中的 `places`）
+   *
+   * jison grammar 行为：
+   *   - case 19（无标签关系 `A <|-- B`）：title 字段未初始化，值为 undefined
+   *   - case 20（有标签关系 `A <|-- B : label`）：jison 在 addRelation 前调用
+   *     `yy.cleanupLabel(labelToken)` 处理标签 token 后赋值，title 为非空字符串
+   *
+   * 因此 title 类型为 string | undefined，反映 jison 实际产出。
+   */
+  title: string | undefined;
   /** 显示文本（兼容官方 text 字段） */
   text: string;
   /** 内联样式列表 */

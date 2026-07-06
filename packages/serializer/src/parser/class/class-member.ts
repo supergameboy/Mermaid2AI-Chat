@@ -16,6 +16,7 @@
  */
 
 import { VISIBILITY_VALUES, type Visibility } from './constants.js';
+import type { ClassVisibility, NodeMember } from '../../types.js';
 
 /** 泛型类型占位符正则（匹配 `~Type~` 形式的泛型声明） */
 const GENERIC_TYPE_REGEX = /~([^~]+)~/g;
@@ -195,4 +196,174 @@ export class ClassMember {
  */
 function isVisibility(value: string): value is Visibility {
   return (VISIBILITY_VALUES as readonly string[]).includes(value);
+}
+
+// ============================================================
+// 独立函数：parseMember / serializeMember（供 ClassConverter 复用，验证后修订 [完-3]）
+// ============================================================
+
+/**
+ * 解析成员字符串为 NodeMember（ClassConverter.parseBlock 调用）
+ *
+ * 设计偏差修订（M3 实现期）：原设计 memberKind 包含 'annotation' | 'method' | 'attribute'，
+ * 但 'annotation' 并非真正的成员（注解通过 ClassConverter 单独处理，提取文本后累积到
+ * data.annotations[]），parseMember 仅处理 'method' | 'attribute' 两种真正的成员类型。
+ *
+ * 复用 ClassMember 类的解析逻辑，但产出 NodeMember 数据结构（而非 ClassMember 实例），
+ * 避免 Converter 层依赖 ClassMember 类实例（解耦解析逻辑与数据结构）。
+ *
+ * @param memberText 原始成员文本（如 '+publicAttr: Type' / '-privateMethod(): ReturnType'）
+ * @param memberKind 成员类型（'method' | 'attribute'，由 ClassMemberBlock.memberKind 传入）
+ * @returns NodeMember 数据结构（含 name/visibility/isStatic/isAbstract/returnType/isMethod/parameters/type）
+ */
+export function parseMember(
+  memberText: string,
+  memberKind: 'method' | 'attribute',
+): NodeMember {
+  if (memberKind === 'method') {
+    return parseMethodMember(memberText);
+  }
+  return parseAttributeMember(memberText);
+}
+
+/**
+ * 序列化 NodeMember 为成员字符串（ClassConverter.serializeBlock 调用）
+ *
+ * 反向操作：从 NodeMember 还原成员字符串，用于 serialize 方向产出 ClassBlock.members[].memberText。
+ *
+ * @param member NodeMember 数据结构
+ * @returns 成员字符串（如 '+publicAttr: Type' / '-privateMethod(): ReturnType'）
+ */
+export function serializeMember(member: NodeMember): string {
+  if (member.isMethod) {
+    return serializeMethodMember(member);
+  }
+  return serializeAttributeMember(member);
+}
+
+// ============================================================
+// 私有辅助：方法解析与序列化
+// ============================================================
+
+/** 方法正则（对齐 ClassMember.parseMember 的 methodRegEx） */
+const METHOD_REGEX = /([#+~-])?(.+)\((.*)\)([\s$*])?(.*)([$*])?/;
+
+/** 解析方法成员字符串为 NodeMember */
+function parseMethodMember(memberText: string): NodeMember {
+  const match = METHOD_REGEX.exec(memberText);
+  if (!match) {
+    // 正则失配：返回最小合法 NodeMember（name 为原始文本，对齐 ClassMember.parseMember 失配行为）
+    return {
+      name: memberText.trim(),
+      visibility: '' as ClassVisibility,
+      isStatic: false,
+      isAbstract: false,
+      isMethod: true,
+    };
+  }
+
+  const visibility = match[1] ? match[1].trim() : '';
+  const safeVisibility: ClassVisibility = isVisibility(visibility) ? visibility : ('' as ClassVisibility);
+  const name = match[2].trim();
+  const parameters = match[3] ? match[3].trim() : '';
+  let potentialClassifier = match[4] ? match[4].trim() : '';
+  let returnType = match[5] ? match[5].trim().replace(/^:\s*/, '') : '';
+
+  // classifier 可能在 returnType 末尾（对齐 ClassMember.parseMember 逻辑）
+  if (potentialClassifier === '') {
+    const lastChar = returnType.substring(returnType.length - 1);
+    if (/[$*]/.exec(lastChar)) {
+      potentialClassifier = lastChar;
+      returnType = returnType.substring(0, returnType.length - 1);
+    }
+  }
+
+  return {
+    name,
+    ...(parameters ? { parameters } : {}),
+    ...(returnType ? { returnType } : {}),
+    visibility: safeVisibility,
+    isStatic: potentialClassifier === '*',
+    isAbstract: potentialClassifier === '$',
+    isMethod: true,
+  };
+}
+
+/** 序列化方法 NodeMember 为成员字符串 */
+function serializeMethodMember(member: NodeMember): string {
+  const classifier = member.isStatic ? '*' : member.isAbstract ? '$' : '';
+  const visibility = member.visibility ?? '';
+  const params = member.parameters ?? '';
+  const returnType = member.returnType;
+  // 格式: [visibility]name(params)[: ReturnType][classifier]
+  // 对齐 mermaid 源码格式（`+eat(): void`，冒号前无空格）
+  // 官方 ClassMember.getDisplayDetails 的 ` : ` 用于显示渲染，不用于源码序列化
+  // classifier 放在 returnType 之后（正则 match[6] 位置），确保 serialize-parse 往返一致
+  let text = `${visibility}${member.name}(${params})`;
+  if (returnType) {
+    text += `: ${returnType}`;
+  }
+  if (classifier) {
+    text += classifier;
+  }
+  return text;
+}
+
+// ============================================================
+// 私有辅助：属性解析与序列化
+// ============================================================
+
+/** 解析属性成员字符串为 NodeMember（含 name:type 拆分，对齐 class-parser.ts parseAttributeNameAndType） */
+function parseAttributeMember(memberText: string): NodeMember {
+  const length = memberText.length;
+  const firstChar = memberText.substring(0, 1);
+  const lastChar = memberText.substring(length - 1);
+
+  const visibility: ClassVisibility = isVisibility(firstChar) ? firstChar : ('' as ClassVisibility);
+  const hasClassifier = /[$*]/.exec(lastChar) !== null;
+  const potentialClassifier = hasClassifier ? lastChar : '';
+
+  // 提取 id 部分（去除 visibility 前缀和 classifier 后缀）
+  const idStart = visibility === '' ? 0 : 1;
+  const idEnd = hasClassifier ? length - 1 : length;
+  const rawId = memberText.substring(idStart, idEnd).trim();
+
+  // 拆分 name: type（对齐 class-parser.ts parseAttributeNameAndType）
+  const { name, type } = parseAttributeNameAndType(rawId);
+
+  return {
+    name,
+    ...(type ? { type } : {}),
+    visibility,
+    isStatic: potentialClassifier === '*',
+    isAbstract: potentialClassifier === '$',
+    isMethod: false,
+  };
+}
+
+/** 序列化属性 NodeMember 为成员字符串 */
+function serializeAttributeMember(member: NodeMember): string {
+  const classifier = member.isStatic ? '*' : member.isAbstract ? '$' : '';
+  const visibility = member.visibility ?? '';
+  const type = member.type;
+  // 格式: [visibility]name[: type][classifier]
+  let text = `${visibility}${member.name}`;
+  if (type) {
+    text += `: ${type}`;
+  }
+  if (classifier) {
+    text += classifier;
+  }
+  return text;
+}
+
+/** 解析属性名和类型（`attrName: Type` → `{ name: 'attrName', type: 'Type' }`，对齐 class-parser.ts） */
+function parseAttributeNameAndType(id: string): { name: string; type?: string } {
+  const colonIndex = id.indexOf(':');
+  if (colonIndex < 0) {
+    return { name: id.trim() };
+  }
+  const name = id.substring(0, colonIndex).trim();
+  const type = id.substring(colonIndex + 1).trim();
+  return { name, ...(type ? { type } : {}) };
 }

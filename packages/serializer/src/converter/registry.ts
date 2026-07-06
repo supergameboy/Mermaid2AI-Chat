@@ -2,7 +2,7 @@
  * Converter Registry — BlockConverterEntry 判别联合 + ConverterRegistry 实现
  *
  * 设计文档：docs/design/modular-recognizer-converter-assembler.md
- * 阶段：Stage 4（具体 Registry 实现）
+ * 阶段：Stage 4（具体 Registry 实现）；M3 重构 L2-10（接入 classDiagram 路由 + 接口泛型化）
  *
  * 数据流：
  *   parse 方向：ConverterRegistry.parseBlocks(blocks, diagramType) → BlockConvertResult
@@ -14,15 +14,16 @@
  *     - 副作用型 block → 扫描 canvas.nodes/edges/metadata 产出 block（含 rawText）
  *
  * 实现组成：
- *   1. BlockConverterEntry 判别联合（类型定义，Stage 2 已固化）
- *   2. ConverterRegistry 接口（契约定义，Stage 2 已固化）
+ *   1. BlockConverterEntry 判别联合（类型定义，Stage 2 已固化；flowchart 专用）
+ *   2. ConverterRegistry 接口（契约定义；M3 重构 L2-10 泛型化为 RecognizedBlock<string>[]）
  *   3. DefaultConverterContext — ConverterContext 默认实现（决策17 merge + 前向引用）
  *   4. DefaultMetadataCollector — IMetadataCollector 默认实现（决策16 setLinkStyleDefault）
  *   5. FlowchartConverterRegistry — flowchart 专属 Registry 实现
  *   6. RoutingConverterRegistry + converterRegistry singleton — 按 diagramType 路由
+ *      （M3 重构 L2-10 接入 classDiagram → ClassConverterRegistry）
  *
  * 模块边界：仅依赖 ../recognizer/types.js、./types.js、../types.js、./flowchart/index.js、
- *   ./flowchart/subgraph-converter.js，不引用 React/DOM。
+ *   ./class/registry.js、./flowchart/subgraph-converter.js，不引用 React/DOM。
  */
 
 import type { FlowClickEvent } from '../ast/flowchart-ast.js';
@@ -32,6 +33,7 @@ import type {
   BlankBlock,
   ClassApplyBlock,
   ClassDefBlock,
+  ClassRecognizedBlock,
   ClickBlock,
   CommentBlock,
   DirectionBlock,
@@ -39,6 +41,7 @@ import type {
   FlowchartRecognizedBlock,
   FlowchartBlockType,
   LinkStyleBlock,
+  RecognizedBlock,
   StyleBlock,
   SubgraphCloseBlock,
   SubgraphOpenBlock,
@@ -65,6 +68,7 @@ import type {
 } from './types.js';
 import type { DiagramType } from '../types.js';
 import { flowchartConverterEntries } from './flowchart/index.js';
+import { ClassConverterRegistry } from './class/registry.js';
 import {
   SubgraphStackError,
   toBlockConvertError,
@@ -76,30 +80,32 @@ import { mergeNodeStyles } from './flowchart/style-converter.js';
 // ============================================================
 
 /**
- * ConverterRegistry 注册表 value 类型（中等-6 修订：判别 union 收窄分发）
+ * ConverterRegistry 注册表 value 类型（中等-6 修订：判别 union 收窄分发；M3 重构：泛型化 TContext）
  *
  * 分发时 switch(entry.type) + 类型收窄，编译器保证类型安全：
- *   - 'vertex' → IModelBlockConverter<VertexBlock, MermaidNode>
- *   - 'edge' → IModelBlockConverter<EdgeBlock, MermaidEdge>
- *   - 'subgraph-open' → IModelBlockConverter<SubgraphOpenBlock, MermaidNode>
- *   - 其他 12 种 → ISideEffectBlockConverter<对应 Block>
+ *   - 'vertex' → IModelBlockConverter<VertexBlock, MermaidNode, ConverterContext>
+ *   - 'edge' → IModelBlockConverter<EdgeBlock, MermaidEdge, ConverterContext>
+ *   - 'subgraph-open' → IModelBlockConverter<SubgraphOpenBlock, MermaidNode, ConverterContext>
+ *   - 其他 12 种 → ISideEffectBlockConverter<对应 Block, ConverterContext>
+ *
+ * M3 重构（验证后修订 [一-5][一-6]）：所有 converter 接口添加 TContext=ConverterContext 类型参数。
  */
 export type BlockConverterEntry =
-  | { type: 'vertex'; converter: IModelBlockConverter<VertexBlock, MermaidNode> }
-  | { type: 'edge'; converter: IModelBlockConverter<EdgeBlock, MermaidEdge> }
-  | { type: 'subgraph-open'; converter: IModelBlockConverter<SubgraphOpenBlock, MermaidNode> }
-  | { type: 'subgraph-close'; converter: ISideEffectBlockConverter<SubgraphCloseBlock> }
-  | { type: 'classDef'; converter: ISideEffectBlockConverter<ClassDefBlock> }
-  | { type: 'class-apply'; converter: ISideEffectBlockConverter<ClassApplyBlock> }
-  | { type: 'style'; converter: ISideEffectBlockConverter<StyleBlock> }
-  | { type: 'linkStyle'; converter: ISideEffectBlockConverter<LinkStyleBlock> }
-  | { type: 'click'; converter: ISideEffectBlockConverter<ClickBlock> }
-  | { type: 'direction'; converter: ISideEffectBlockConverter<DirectionBlock> }
-  | { type: 'title'; converter: ISideEffectBlockConverter<TitleBlock> }
-  | { type: 'accTitle'; converter: ISideEffectBlockConverter<AccTitleBlock> }
-  | { type: 'accDescription'; converter: ISideEffectBlockConverter<AccDescriptionBlock> }
-  | { type: 'comment'; converter: ISideEffectBlockConverter<CommentBlock> }
-  | { type: 'blank'; converter: ISideEffectBlockConverter<BlankBlock> };
+  | { type: 'vertex'; converter: IModelBlockConverter<VertexBlock, MermaidNode, ConverterContext> }
+  | { type: 'edge'; converter: IModelBlockConverter<EdgeBlock, MermaidEdge, ConverterContext> }
+  | { type: 'subgraph-open'; converter: IModelBlockConverter<SubgraphOpenBlock, MermaidNode, ConverterContext> }
+  | { type: 'subgraph-close'; converter: ISideEffectBlockConverter<SubgraphCloseBlock, ConverterContext> }
+  | { type: 'classDef'; converter: ISideEffectBlockConverter<ClassDefBlock, ConverterContext> }
+  | { type: 'class-apply'; converter: ISideEffectBlockConverter<ClassApplyBlock, ConverterContext> }
+  | { type: 'style'; converter: ISideEffectBlockConverter<StyleBlock, ConverterContext> }
+  | { type: 'linkStyle'; converter: ISideEffectBlockConverter<LinkStyleBlock, ConverterContext> }
+  | { type: 'click'; converter: ISideEffectBlockConverter<ClickBlock, ConverterContext> }
+  | { type: 'direction'; converter: ISideEffectBlockConverter<DirectionBlock, ConverterContext> }
+  | { type: 'title'; converter: ISideEffectBlockConverter<TitleBlock, ConverterContext> }
+  | { type: 'accTitle'; converter: ISideEffectBlockConverter<AccTitleBlock, ConverterContext> }
+  | { type: 'accDescription'; converter: ISideEffectBlockConverter<AccDescriptionBlock, ConverterContext> }
+  | { type: 'comment'; converter: ISideEffectBlockConverter<CommentBlock, ConverterContext> }
+  | { type: 'blank'; converter: ISideEffectBlockConverter<BlankBlock, ConverterContext> };
 
 // ============================================================
 // 2. ConverterRegistry 接口
@@ -111,28 +117,35 @@ export type BlockConverterEntry =
  * 职责（P1-3 修订：职责明确）：
  *   - parseBlocks：按 block.type 分发到对应 Converter.parseBlock，只分发不触碰栈/index（严重-2 决策）
  *   - serialize：从 canvas 产出所有 blocks，扫描 model 产出 block（含 rawText）
+ *
+ * 接口泛型化（M3 重构 L2-10）：
+ *   - parseBlocks 参数类型为 `readonly RecognizedBlock<string>[]`（基类型）
+ *   - serialize 返回类型为 `readonly RecognizedBlock<string>[]`（基类型）
+ *   - 各 diagramType 的具体 Registry 实现使用各自的窄类型（FlowchartRecognizedBlock[]/ClassRecognizedBlock[]），
+ *     子类型协变兼容（method 语法 bivariant）— FlowchartConverterRegistry/ClassConverterRegistry 均 implements 此接口
+ *   - RoutingConverterRegistry 在 switch 分支内通过 `as` 收窄到具体窄类型（路由层安全转换）
  */
 export interface ConverterRegistry {
   /**
    * parse：按 blockType 分发到对应 Converter.parseBlock（P1-3 修订：职责明确）
    *
-   * - 产出型 block（vertex/edge/subgraph-open）→ IModelBlockConverter.parseBlock → model（累加到 ctx）
+   * - 产出型 block（vertex/edge/subgraph-open/class/relation/note/namespace-open）→ IModelBlockConverter.parseBlock → model（累加到 ctx）
    * - 副作用型 block → ISideEffectBlockConverter.parseBlock → void（副作用通过 ctx 受控方法承载）
    * - ConverterRegistry.parseBlocks 只负责按 type 分发，不触碰栈/index（严重-2 决策）
    *
    * @returns BlockConvertResult { canvas, errors } — 错误不中断，由 ErrorCollector 收集
    */
   parseBlocks(
-    blocks: readonly FlowchartRecognizedBlock[],
+    blocks: readonly RecognizedBlock<string>[],
     diagramType: DiagramType,
   ): BlockConvertResult;
 
   /**
    * serialize：从 canvas 产出所有 blocks（P1-3 修订：职责明确）
    *
-   * - 产出型 block（vertex/edge/subgraph-open）→ IModelBlockConverter.serializeBlock（从 model 产出 block，含 rawText）
+   * - 产出型 block → IModelBlockConverter.serializeBlock（从 model 产出 block，含 rawText）
    * - 副作用型 block（指令型/全局）→ 扫描 canvas.nodes/edges/metadata 产出 block（含 rawText）
-   * - SubgraphOpenBlock/SubgraphCloseBlock → 按 parentId 分组深度优先遍历产出（P1-4 修订）
+   * - SubgraphOpenBlock/SubgraphCloseBlock 或 NamespaceOpenBlock/NamespaceCloseBlock → 按 parentId 分组深度优先遍历产出（P1-4 修订）
    * - 格式保留型（comment/blank）→ serialize 方向不产出（model 中转阶段丢失，preserveIndent 不承诺保留，严重-4 决策）
    *
    * @returns blocks（含 rawText，由 Converter 生成；严重-3 决策）
@@ -140,7 +153,7 @@ export interface ConverterRegistry {
   serialize(
     canvas: CanvasState,
     diagramType: DiagramType,
-  ): readonly FlowchartRecognizedBlock[];
+  ): readonly RecognizedBlock<string>[];
 }
 
 // ============================================================
@@ -1251,21 +1264,21 @@ export class FlowchartConverterRegistry implements ConverterRegistry {
    * runtime 安全由 lookup 构造保证 — flowchartConverterEntries 中
    * entry.type 与 entry.converter 的类型对应关系由 BlockConverterEntry 判别联合定义。
    */
-  private requireConverter(type: 'vertex'): IModelBlockConverter<VertexBlock, MermaidNode>;
-  private requireConverter(type: 'edge'): IModelBlockConverter<EdgeBlock, MermaidEdge>;
-  private requireConverter(type: 'subgraph-open'): IModelBlockConverter<SubgraphOpenBlock, MermaidNode>;
-  private requireConverter(type: 'subgraph-close'): ISideEffectBlockConverter<SubgraphCloseBlock>;
-  private requireConverter(type: 'classDef'): ISideEffectBlockConverter<ClassDefBlock>;
-  private requireConverter(type: 'class-apply'): ISideEffectBlockConverter<ClassApplyBlock>;
-  private requireConverter(type: 'style'): ISideEffectBlockConverter<StyleBlock>;
-  private requireConverter(type: 'linkStyle'): ISideEffectBlockConverter<LinkStyleBlock>;
-  private requireConverter(type: 'click'): ISideEffectBlockConverter<ClickBlock>;
-  private requireConverter(type: 'direction'): ISideEffectBlockConverter<DirectionBlock>;
-  private requireConverter(type: 'title'): ISideEffectBlockConverter<TitleBlock>;
-  private requireConverter(type: 'accTitle'): ISideEffectBlockConverter<AccTitleBlock>;
-  private requireConverter(type: 'accDescription'): ISideEffectBlockConverter<AccDescriptionBlock>;
-  private requireConverter(type: 'comment'): ISideEffectBlockConverter<CommentBlock>;
-  private requireConverter(type: 'blank'): ISideEffectBlockConverter<BlankBlock>;
+  private requireConverter(type: 'vertex'): IModelBlockConverter<VertexBlock, MermaidNode, ConverterContext>;
+  private requireConverter(type: 'edge'): IModelBlockConverter<EdgeBlock, MermaidEdge, ConverterContext>;
+  private requireConverter(type: 'subgraph-open'): IModelBlockConverter<SubgraphOpenBlock, MermaidNode, ConverterContext>;
+  private requireConverter(type: 'subgraph-close'): ISideEffectBlockConverter<SubgraphCloseBlock, ConverterContext>;
+  private requireConverter(type: 'classDef'): ISideEffectBlockConverter<ClassDefBlock, ConverterContext>;
+  private requireConverter(type: 'class-apply'): ISideEffectBlockConverter<ClassApplyBlock, ConverterContext>;
+  private requireConverter(type: 'style'): ISideEffectBlockConverter<StyleBlock, ConverterContext>;
+  private requireConverter(type: 'linkStyle'): ISideEffectBlockConverter<LinkStyleBlock, ConverterContext>;
+  private requireConverter(type: 'click'): ISideEffectBlockConverter<ClickBlock, ConverterContext>;
+  private requireConverter(type: 'direction'): ISideEffectBlockConverter<DirectionBlock, ConverterContext>;
+  private requireConverter(type: 'title'): ISideEffectBlockConverter<TitleBlock, ConverterContext>;
+  private requireConverter(type: 'accTitle'): ISideEffectBlockConverter<AccTitleBlock, ConverterContext>;
+  private requireConverter(type: 'accDescription'): ISideEffectBlockConverter<AccDescriptionBlock, ConverterContext>;
+  private requireConverter(type: 'comment'): ISideEffectBlockConverter<CommentBlock, ConverterContext>;
+  private requireConverter(type: 'blank'): ISideEffectBlockConverter<BlankBlock, ConverterContext>;
   private requireConverter(type: FlowchartBlockType): BlockConverterEntry['converter'] {
     const entry = this.lookup.get(type);
     if (entry === undefined) {
@@ -1282,19 +1295,36 @@ export class FlowchartConverterRegistry implements ConverterRegistry {
 /**
  * 路由型 ConverterRegistry — 按 diagramType 路由到具体 Registry
  *
- * 当前仅注册 flowchart，其他 diagramType 将在后续 Stage 接入。
+ * 当前已注册：
+ *   - 'flowchart' → FlowchartConverterRegistry（Stage 4）
+ *   - 'classDiagram' → ClassConverterRegistry（M3 重构 L2-10）
+ *
  * 路由表通过 switch 分发，未实现的 diagramType 抛出程序错误。
+ *
+ * 类型安全（M3 重构 L2-10）：
+ *   - 接口层使用 `RecognizedBlock<string>[]` 基类型（协变兼容各 diagramType 窄类型）
+ *   - switch 分支内通过 `as` 收窄到具体窄类型（FlowchartRecognizedBlock[]/ClassRecognizedBlock[]）
+ *   - 路由层转换安全：调用方按 diagramType 传入对应窄类型，路由层仅做类型断言不做值转换
  */
 class RoutingConverterRegistry implements ConverterRegistry {
   private readonly flowchartRegistry = new FlowchartConverterRegistry();
+  private readonly classRegistry = new ClassConverterRegistry();
 
   parseBlocks(
-    blocks: readonly FlowchartRecognizedBlock[],
+    blocks: readonly RecognizedBlock<string>[],
     diagramType: DiagramType,
   ): BlockConvertResult {
     switch (diagramType) {
       case 'flowchart':
-        return this.flowchartRegistry.parseBlocks(blocks, diagramType);
+        return this.flowchartRegistry.parseBlocks(
+          blocks as readonly FlowchartRecognizedBlock[],
+          diagramType,
+        );
+      case 'classDiagram':
+        return this.classRegistry.parseBlocks(
+          blocks as readonly ClassRecognizedBlock[],
+          diagramType,
+        );
       default:
         throw new Error(
           `ConverterRegistry: diagramType '${diagramType}' not yet implemented`,
@@ -1305,10 +1335,12 @@ class RoutingConverterRegistry implements ConverterRegistry {
   serialize(
     canvas: CanvasState,
     diagramType: DiagramType,
-  ): readonly FlowchartRecognizedBlock[] {
+  ): readonly RecognizedBlock<string>[] {
     switch (diagramType) {
       case 'flowchart':
         return this.flowchartRegistry.serialize(canvas, diagramType);
+      case 'classDiagram':
+        return this.classRegistry.serialize(canvas, diagramType);
       default:
         throw new Error(
           `ConverterRegistry: diagramType '${diagramType}' not yet implemented`,
@@ -1321,7 +1353,7 @@ class RoutingConverterRegistry implements ConverterRegistry {
  * 全局 ConverterRegistry singleton
  *
  * 按 diagramType 路由到具体 Registry 实现。
- * 当前已注册：flowchart。
+ * 当前已注册：flowchart、classDiagram。
  */
 export const converterRegistry: ConverterRegistry =
   new RoutingConverterRegistry();

@@ -48,7 +48,7 @@ import { serializeVertex } from '../../serializer/flowchart/vertex-serializer.js
  * （后定义的非 undefined 字段覆盖前定义的），由 ConverterContext 实现负责。
  */
 export class VertexConverter
-  implements IModelBlockConverter<VertexBlock, MermaidNode>
+  implements IModelBlockConverter<VertexBlock, MermaidNode, ConverterContext>
 {
   /** parse：VertexBlock → MermaidNode，通过 ctx.registerNode 累加 */
   parseBlock(block: VertexBlock, context: ConverterContext): MermaidNode | null {

@@ -197,17 +197,21 @@ statement
     ;
 
 subgraphHeader
-    : SUBGRAPH entityName separator
+    : subgraphStart entityName separator
       {
         yy.subgraphDepth = (yy.subgraphDepth || 0) + 1;
         $$ = { id: $2, text: $2 };
       }
 
-    | SUBGRAPH entityName SQS subgraphTitle SQE separator
+    | subgraphStart entityName SQS subgraphTitle SQE separator
       {
         yy.subgraphDepth = (yy.subgraphDepth || 0) + 1;
         $$ = { id: $2, text: $4 };
       }
+    ;
+
+subgraphStart
+    : SUBGRAPH { yy.enterScope(); }
     ;
 
 subgraphTitle

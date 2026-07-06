@@ -12,7 +12,7 @@
  *     → 得到 source/target 边界连接点与 Position
  *     → getCurvePath(interpolate) 生成 SVG path
  */
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -20,15 +20,11 @@ import {
   getSmoothStepPath,
   getStraightPath,
   Position,
-  useInternalNode,
   type EdgeProps,
 } from '@xyflow/react';
-import type { MermaidEdgeData, MermaidEdgeStyle, MermaidNode } from '@mermaid2aichat/serializer';
+import type { MermaidEdgeData, MermaidEdgeStyle } from '@mermaid2aichat/serializer';
 import { getEdgeStyleConfig, toMarkerUrl } from './edge-markers.js';
-import {
-  getBoundaryConnectionPoint,
-  getNodeCenter,
-} from '../../nodes/flowchart/shapes/shape-boundary.js';
+import { useBoundaryConnection } from '../boundary-connection.js';
 
 // ============================================================
 // 类型
@@ -115,33 +111,8 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const edgeStyle: MermaidEdgeStyle = edgeData?.edgeStyle ?? 'arrow';
   const config = getEdgeStyleConfig(edgeStyle);
 
-  const sourceNode = useInternalNode<MermaidNode>(source);
-  const targetNode = useInternalNode<MermaidNode>(target);
-
-  // 边界连接点计算
-  const edgeResult = useMemo(() => {
-    // 自环边：走 React Flow 内置自环渲染
-    if (source === target) return null;
-
-    if (!sourceNode || !targetNode) return null;
-
-    // 动态计算边界连接点（射线求交，自动选最近方向）
-    const sourceCenter = getNodeCenter(sourceNode);
-    const targetCenter = getNodeCenter(targetNode);
-    const sourceConn = getBoundaryConnectionPoint(sourceNode, targetCenter);
-    const targetConn = getBoundaryConnectionPoint(targetNode, sourceCenter);
-
-    // 使用 Bezier 曲线直连
-    return {
-      type: 'bezier' as const,
-      sourceX: sourceConn.x,
-      sourceY: sourceConn.y,
-      sourcePosition: sourceConn.position,
-      targetX: targetConn.x,
-      targetY: targetConn.y,
-      targetPosition: targetConn.position,
-    };
-  }, [source, target, sourceNode, targetNode]);
+  // 边界连接点计算（复用统一 hook，与 class/note/floating 边组件共用同一套算法）
+  const connection = useBoundaryConnection(source, target);
 
   // 不可见线 — 仅布局占位，不渲染视觉元素
   if (config.stroke === 'invisible') {
@@ -177,22 +148,14 @@ export const FlowchartEdgeComponent = memo(function FlowchartEdgeComponent({
   const markerEnd = toMarkerUrl(config.markerEnd);
   const markerStart = toMarkerUrl(config.markerStart);
 
-  // 路径生成
+  // 路径生成：优先使用边界连接点（非自环且节点已挂载），否则回退到 React Flow 默认坐标
   let edgePath: string;
   let labelX = 0;
   let labelY = 0;
 
-  if (edgeResult && edgeResult.type === 'bezier') {
-    [edgePath, labelX, labelY] = getCurvePath(interpolate, {
-      sourceX: edgeResult.sourceX,
-      sourceY: edgeResult.sourceY,
-      sourcePosition: edgeResult.sourcePosition,
-      targetX: edgeResult.targetX,
-      targetY: edgeResult.targetY,
-      targetPosition: edgeResult.targetPosition,
-    });
+  if (connection) {
+    [edgePath, labelX, labelY] = getCurvePath(interpolate, connection);
   } else {
-    // 自环边或节点未挂载：使用 React Flow 默认坐标
     [edgePath, labelX, labelY] = getCurvePath(interpolate, {
       sourceX,
       sourceY,

@@ -32,7 +32,7 @@ import type {
  * 对齐 flow-db.ts setDirection 行为：direction 语句设置图表方向（覆盖式）。
  */
 export class DirectionConverter
-  implements ISideEffectBlockConverter<DirectionBlock>
+  implements ISideEffectBlockConverter<DirectionBlock, ConverterContext>
 {
   parseBlock(block: DirectionBlock, context: ConverterContext): void {
     const dir: FlowchartDirection = block.dir;

@@ -39,7 +39,7 @@ import type {
  * parse 时调用 metadataCollector.setTitle 累积到 metadata.title（覆盖式）。
  * 对齐 flow-db.ts setDiagramTitle 行为。
  */
-export class TitleConverter implements ISideEffectBlockConverter<TitleBlock> {
+export class TitleConverter implements ISideEffectBlockConverter<TitleBlock, ConverterContext> {
   parseBlock(block: TitleBlock, context: ConverterContext): void {
     context.metadataCollector.setTitle(block.title);
   }
@@ -56,7 +56,7 @@ export class TitleConverter implements ISideEffectBlockConverter<TitleBlock> {
  * 对齐 flow-db.ts setAccTitle 行为。
  */
 export class AccTitleConverter
-  implements ISideEffectBlockConverter<AccTitleBlock>
+  implements ISideEffectBlockConverter<AccTitleBlock, ConverterContext>
 {
   parseBlock(block: AccTitleBlock, context: ConverterContext): void {
     context.metadataCollector.setAccTitle(block.accTitle);
@@ -74,7 +74,7 @@ export class AccTitleConverter
  * 对齐 flow-db.ts setAccDescription 行为。
  */
 export class AccDescriptionConverter
-  implements ISideEffectBlockConverter<AccDescriptionBlock>
+  implements ISideEffectBlockConverter<AccDescriptionBlock, ConverterContext>
 {
   parseBlock(block: AccDescriptionBlock, context: ConverterContext): void {
     context.metadataCollector.setAccDescription(block.accDescription);

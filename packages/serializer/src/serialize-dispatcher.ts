@@ -6,7 +6,7 @@
  * 数据流:
  *   serializeMermaid(canvas) → 按 canvas.diagramType 分发 → 各类型序列化器 → SerializeResult
  *
- * flowchart 新路径（Stage 6 切换）:
+ * 新路径（flowchart Stage 6 / classDiagram M3 L2-5 切换）:
  *   canvas → assemble(canvas) → AssembleResult { code, errors } → SerializeResult { mermaid, errors }
  *
  * 其他 diagramType 暂仍走专用 serializer 老路径（决策7，后续 Stage 接入）。
@@ -18,13 +18,11 @@
 
 import type {
   CanvasState,
-  DiagramType,
   ParseError,
   SerializeResult,
 } from './types.js';
 import { assemble } from './assembler/index.js';
 import { serializeSequence } from './serializer/sequence/index.js';
-import { serializeClass } from './serializer/class/class-serializer.js';
 import { serializeER } from './serializer/er/er-serializer.js';
 import { serializeState } from './serializer/state-serializer.js';
 import { serializeMindmap } from './serializer/mindmap-serializer.js';
@@ -50,8 +48,10 @@ export { detectDiagramType } from './detector/index.js';
  */
 export function serializeMermaid(canvas: CanvasState): SerializeResult {
   switch (canvas.diagramType) {
-    case 'flowchart': {
-      // Stage 6 新路径：assemble → AssembleResult → SerializeResult
+    case 'flowchart':
+    case 'classDiagram': {
+      // 新路径（flowchart Stage 6 / classDiagram M3 L2-5）：
+      // assemble → AssembleResult → SerializeResult
       // assemble 内部不 catch 程序错误（P2-2，对齐 parseBlocks throw 模式），
       // errors 仅承载"非致命错误"（目前无此场景，预留接口）
       const assembleResult = assemble(canvas);
@@ -67,8 +67,6 @@ export function serializeMermaid(canvas: CanvasState): SerializeResult {
     }
     case 'sequenceDiagram':
       return serializeSequence(canvas);
-    case 'classDiagram':
-      return serializeClass(canvas);
     case 'erDiagram':
       return serializeER(canvas);
     case 'stateDiagram':

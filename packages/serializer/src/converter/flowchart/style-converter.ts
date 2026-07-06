@@ -167,7 +167,7 @@ export function mergeNodeStyles(
  * 累积到 metadata.flowClassDefs
  */
 export class ClassDefConverter
-  implements ISideEffectBlockConverter<ClassDefBlock>
+  implements ISideEffectBlockConverter<ClassDefBlock, ConverterContext>
 {
   parseBlock(block: ClassDefBlock, context: ConverterContext): void {
     const info: FlowClassDefInfo = {
@@ -191,7 +191,7 @@ export class ClassDefConverter
  * 对齐 flow-db.ts setClass 行为：class 应用是追加而非覆盖，同一节点可应用多个 class。
  */
 export class ClassApplyConverter
-  implements ISideEffectBlockConverter<ClassApplyBlock>
+  implements ISideEffectBlockConverter<ClassApplyBlock, ConverterContext>
 {
   parseBlock(block: ClassApplyBlock, context: ConverterContext): void {
     for (const nodeId of block.nodeIds) {
@@ -218,7 +218,7 @@ export class ClassApplyConverter
  * data.style NodeStyle 对象由 buildCanvas 阶段调用 mergeNodeStyles 统一构建
  * （合并 classDef + direct styles，避免 ClassApplyConverter 顺序依赖问题）。
  */
-export class StyleConverter implements ISideEffectBlockConverter<StyleBlock> {
+export class StyleConverter implements ISideEffectBlockConverter<StyleBlock, ConverterContext> {
   parseBlock(block: StyleBlock, context: ConverterContext): void {
     for (const nodeId of block.nodeIds) {
       context.updateNode(nodeId, (node) => {
@@ -247,7 +247,7 @@ export class StyleConverter implements ISideEffectBlockConverter<StyleBlock> {
  *   - 'default' 时设置 edges.defaultStyle/defaultInterpolate
  */
 export class LinkStyleConverter
-  implements ISideEffectBlockConverter<LinkStyleBlock>
+  implements ISideEffectBlockConverter<LinkStyleBlock, ConverterContext>
 {
   parseBlock(block: LinkStyleBlock, context: ConverterContext): void {
     const { target, styles, interpolate, animate } = block;

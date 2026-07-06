@@ -3,17 +3,16 @@
     "diagramType": "flowchart",
     "nodes": [],
     "edges": [],
-    "direction": "TB",
-    "needsLayout": false
+    "direction": "TD"
   },
   "consumed": {
     "consumed": false,
-    "canvasSource": "user",
+    "canvasSource": null,
     "lastConsumedAt": null
   },
   "viewport": {
-    "x": 35.75534168325023,
-    "y": 16.395182397785383,
-    "zoom": 0.5284976880445736
+    "x": 0,
+    "y": 0,
+    "zoom": 1
   }
 }

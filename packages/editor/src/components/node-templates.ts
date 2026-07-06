@@ -88,6 +88,8 @@ export const NODE_TEMPLATES: readonly NodeTemplate[] = [
 
   // === classDiagram ===
   { type: 'class-box', label: '类', order: 10, diagramTypes: ['classDiagram'], iconMode: 'shape-preview' },
+  { type: 'class-note', label: '注释', order: 20, diagramTypes: ['classDiagram'], iconMode: 'shape-preview' },
+  { type: 'class-namespace', label: '命名空间', order: 30, diagramTypes: ['classDiagram'], iconMode: 'shape-preview' },
 
   // === erDiagram ===
   { type: 'er-box', label: '实体', order: 10, diagramTypes: ['erDiagram'], iconMode: 'shape-preview' },

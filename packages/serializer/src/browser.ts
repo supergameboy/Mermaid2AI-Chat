@@ -40,7 +40,6 @@ export type {
   ClassVisibility,
   ClassClassifier,
   ClassStereotype,
-  ClassCardinality,
   ERCardinality,
   ERIdentification,
   ERAttributeKey,
@@ -234,14 +233,14 @@ export {
 } from './parser/sequence/constants.js';
 
 // class DB + 常量
-export { ClassDB } from './parser/class/class-db.js';
+// M3 重构 L2-7：ClassDB 类已删除（新路径用 ClassRecognizerCollector 替代）
+// 保留 ClassDBYY 类型 + ClassMember 类 + 常量（被新路径 converter/recognizer 引用）
 export type { ClassDBYY } from './parser/class/types.js';
 export { ClassMember } from './parser/class/class-member.js';
 export {
   RELATION_TYPE,
   LINE_TYPE,
   VISIBILITY_VALUES,
-  resolveRelationType,
 } from './parser/class/constants.js';
 
 // er DB + 常量
@@ -304,17 +303,7 @@ export {
 // SequenceBoxInfo 已统一到 types.ts（单一数据源），直接从 types.ts 导出
 export type { SequenceBoxInfo } from './types.js';
 
-// class 序列化器
-export {
-  serializeClass,
-  serializeClassNode,
-  serializeRelation,
-  serializeNamespace,
-  serializeNotes as serializeClassNotes,
-  serializeClassStyleDefs,
-  serializeClassStyleApplications,
-  serializeClassNodeStyles,
-} from './serializer/class/index.js';
+// class 序列化器（M3 重构 L2-7：老路径 serializeClass 系列已删除，新路径用 serializeMermaid 统一入口）
 
 // er 序列化器
 export {
@@ -467,9 +456,7 @@ export type { SequenceParseResult } from './parser/sequence/sequence-parser.js';
 // sequence CanvasState → AST 逆向映射（B2 新增，供 B3 渲染层 bounds 算法消费）
 export { mapCanvasStateToAst } from './parser/sequence/sequence-parser.js';
 
-// class 专用解析器
-export { parseClass as parseClassCode } from './parser/class/class-parser.js';
-export type { ClassParseResult } from './parser/class/class-parser.js';
+// class 专用解析器（M3 重构 L2-7：老路径 parseClassCode 已删除，新路径用 parseMermaid 统一入口）
 
 // er 专用解析器
 // 注意：使用别名 parseERCode 避免与 jison-parser 的 parseER 冲突

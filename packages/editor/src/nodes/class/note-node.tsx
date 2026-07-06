@@ -1,18 +1,23 @@
 /**
- * Note 节点组件 — 渲染 classDiagram 的注释节点
+ * Note 节点组件 — 渲染 classDiagram 的注释节点（折角矩形）
  *
- * 单一职责：渲染注释节点的视觉（带折角的矩形 + 文本），管理 Handle 连接点
+ * 单一职责：调用 ShapeRenderer 渲染 class-note 形状，管理 Handle 连接点
+ *
+ * M3 重构模块4 L2-3：
+ *   - 调用 ShapeRenderer(shape='class-note')，复用 ShapeGeometry 的折角矩形几何
+ *   - CSS 变量适配暗色模式（fill/stroke/color 用 CSS 变量）
+ *   - selected 状态由 NoteNodeComponent 控制（不传给 ShapeRenderer，避免 ShapeRenderer 用全局 --node-selected-stroke 覆盖 class-note 专属色）
  *
  * 数据流:
- *   MermaidNode (type='note') → NoteNodeComponent
- *     → 折角矩形 (data.label)
- *
- * 字段约定:
- *   - label: string — 注释文本（M0 定义）
+ *   MermaidNode (type='class-note') → NoteNodeComponent
+ *     → ShapeRenderer(shape='class-note', label=data.label, style=nodeStyle)
+ *     → 折角矩形 SVG（fill=var(--class-note-bg), stroke=var(--class-note-stroke)）
  */
 
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
+import type { NodeStyle } from '@mermaid2aichat/serializer';
+import { ShapeRenderer, handleStyle } from '../flowchart/shapes/shape-component.js';
 import type { ReactFlowNodeData } from '../../types.js';
 
 // ============================================================
@@ -20,88 +25,42 @@ import type { ReactFlowNodeData } from '../../types.js';
 // ============================================================
 
 /** React Flow 节点类型，data 为 ReactFlowNodeData */
-export type NoteFlowNode = Node<ReactFlowNodeData, 'note'>;
-
-// ============================================================
-// 常量
-// ============================================================
-
-const handleStyle = { width: 8, height: 8 };
-const FOLD_SIZE = 12;
+export type NoteFlowNode = Node<ReactFlowNodeData, 'class-note'>;
 
 // ============================================================
 // 节点组件
 // ============================================================
 
-/** Note 节点组件 — 渲染带折角的矩形注释 */
+/** Note 节点组件 — 渲染 classDiagram 注释（折角矩形，接入 ShapeRenderer） */
 export const NoteNodeComponent = memo(function NoteNodeComponent({
   data,
   selected,
 }: NodeProps<NoteFlowNode>) {
-  const borderColor = selected ? '#1890ff' : '#999';
-  const borderWidth = selected ? '2px' : '1px';
+  // CSS 变量适配暗色模式 + selected 状态
+  // NoteNodeComponent 自己控制 selected（传 selected={false} 给 ShapeRenderer），
+  // 避免 ShapeRenderer 内部用全局 --node-selected-stroke 覆盖 class-note 专属 selected 色
+  const nodeStyle: NodeStyle = {
+    fill: 'var(--class-note-bg)',
+    stroke: selected ? 'var(--class-note-selected-stroke)' : 'var(--class-note-stroke)',
+    color: 'var(--class-note-text)',
+    strokeWidth: selected ? 2 : 1,
+  };
 
   return (
-    <div
-      className="class-note"
-      style={{
-        position: 'relative',
-        display: 'inline-block',
-        minWidth: 120,
-        maxWidth: 280,
-        background: '#fffce8',
-        border: `${borderWidth} solid ${borderColor}`,
-        borderRadius: 2,
-        fontSize: 13,
-        overflow: 'visible',
-        boxSizing: 'border-box',
-      }}
-    >
-      {/* 四方向 Handle */}
+    <div className="class-note" style={{ position: 'relative', display: 'inline-block' }}>
+      {/* 四方向 Handle — 支持任意方向连接 */}
       <Handle type="target" position={Position.Top} style={handleStyle} />
       <Handle type="source" position={Position.Bottom} style={handleStyle} />
       <Handle type="target" position={Position.Left} id="left" style={handleStyle} />
       <Handle type="source" position={Position.Right} id="right" style={handleStyle} />
-
-      {/* 折角效果 — 右上角折叠 */}
-      <div
-        className="note-fold"
-        style={{
-          position: 'absolute',
-          top: -1,
-          right: -1,
-          width: 0,
-          height: 0,
-          borderTop: `${FOLD_SIZE}px solid ${borderColor}`,
-          borderLeft: `${FOLD_SIZE}px solid transparent`,
-        }}
+      <ShapeRenderer
+        shape="class-note"
+        label={data.label ?? ''}
+        style={nodeStyle}
+        selected={false}
       />
-      <div
-        className="note-fold-inner"
-        style={{
-          position: 'absolute',
-          top: 0,
-          right: 0,
-          width: 0,
-          height: 0,
-          borderTop: `${FOLD_SIZE - 1}px solid #fffce8`,
-          borderLeft: `${FOLD_SIZE - 1}px solid transparent`,
-        }}
-      />
-
-      {/* 注释文本 */}
-      <div
-        className="note-text"
-        style={{
-          padding: '8px 12px',
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-        }}
-      >
-        {data.label || '（空注释）'}
-      </div>
     </div>
   );
 });
 
-NoteNodeComponent.displayName = 'NoteNode';
+NoteNodeComponent.displayName = 'ClassNote';

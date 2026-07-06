@@ -5,8 +5,10 @@
  *
  * 包含：
  * - sortNodesByParentOrder：按 parentId 拓扑排序
- * - getSubgraphAbsolutePosition：计算节点绝对坐标
- * - isSubgraphNode：判断 subgraph 节点
+ * - getNodeAbsolutePosition：计算节点绝对坐标（rename 自 getSubgraphAbsolutePosition，原函数已支持任意节点）
+ * - isContainerNode：判断容器型节点（统一 subgraph + class-namespace，单一数据源）
+ * - collectDescendantIds：收集节点自身 + 所有后代 ID（拖拽防循环用）
+ * - findContainerAtPosition：在画布上找包含指定位置的容器型节点（最深优先）
  * - mapNodeTypeForFlowchart：subgraph 节点类型映射
  * - centerNodeAt：计算节点左上角位置
  * - getViewportCenterFlowPosition：viewport 中心 flow 坐标
@@ -18,6 +20,7 @@ import type {
   MermaidShapeType,
 } from '@mermaid2aichat/serializer';
 import { computeNodeSize } from './nodes/flowchart/shapes/node-size.js';
+import { computeClassBoxSize } from './nodes/class/class-box-size.js';
 import { SUBGRAPH_DEFAULT_WIDTH, SUBGRAPH_DEFAULT_HEIGHT } from './layouts/dagre-layout.js';
 
 /**
@@ -46,13 +49,15 @@ export function sortNodesByParentOrder<T extends { id: string; parentId?: string
 }
 
 /**
- * 计算 subgraph 节点的绝对坐标（累加所有祖先 subgraph 的 position）
- * 用于将子节点从 subgraph 中移出时做坐标转换
+ * 计算节点的绝对坐标（累加所有祖先的 position）
+ * 用于将子节点从 subgraph/namespace 中移出时做坐标转换
+ *
+ * Rename 自 getSubgraphAbsolutePosition（原函数已支持任意节点，仅改名以反映语义）
  *
  * @param node 目标节点
  * @param allNodes 画布所有节点（用于查找祖先）
  */
-export function getSubgraphAbsolutePosition(
+export function getNodeAbsolutePosition(
   node: MermaidNode,
   allNodes: MermaidNode[],
 ): { x: number; y: number } {
@@ -71,9 +76,140 @@ export function getSubgraphAbsolutePosition(
   return { x, y };
 }
 
-/** 判断节点是否为 subgraph 类型 */
-export function isSubgraphNode(node: MermaidNode): boolean {
-  return node.type === 'subgraph' || node.data.isSubgraph === true;
+/**
+ * 判断节点是否为容器型节点（统一判定，单一数据源）
+ *
+ * 容器型节点 = flowchart subgraph 或 classDiagram namespace
+ *
+ * 替代原 isSubgraphNode（仅检查 type === 'subgraph' || data.isSubgraph === true）
+ * 扩展支持 classDiagram namespace（type === 'class-namespace'）
+ *
+ * 同时保留 data.isSubgraph === true 判定，因为 parse 方向直出的节点
+ * 在 mapNodeTypeForFlowchart 映射前 type 可能是 'rect' 但 data.isSubgraph 已为 true
+ *
+ * 调用点：dagre-layout.ts、property-panel.tsx、graph-canvas.tsx、handleNodeDragStop
+ */
+export function isContainerNode(node: MermaidNode): boolean {
+  return (
+    node.type === 'subgraph' ||
+    node.type === 'class-namespace' ||
+    node.data.isSubgraph === true
+  );
+}
+
+/**
+ * 收集节点自身 + 所有后代 ID（递归遍历 parentId）
+ *
+ * 用于拖拽时排除自身和后代，防止形成 parentId 环：
+ *   - 若节点 A 拖入自己的后代 namespace B，会形成 A.parentId = B 且 B 是 A 的后代 → 循环
+ *   - sortNodesByParentOrder 的 visited 集合防死循环，但拓扑排序结果会错误
+ *   - recalculateSubgraphSizes 的 getNestingDepth 会无限递归 → 栈溢出
+ *   - dagre setParent 形成环 → layout 崩溃
+ *
+ * 注：与 mindmap/components/mindmap-tree-panel.tsx 的 collectDescendantIds 是不同函数：
+ *   - 本函数（graph-canvas-helpers）接收 MermaidNode[]，BFS 遍历 parentId，返回 Set<string>
+ *   - mindmap 版本接收预构建的 childrenMap，返回 string[]
+ *   - 命名差异（collectSubtreeIds vs collectDescendantIds）避免导入冲突
+ *
+ * @param nodeId - 起始节点 ID
+ * @param allNodes - 画布所有节点
+ * @returns 包含 nodeId 和所有后代的 Set
+ */
+export function collectSubtreeIds(
+  nodeId: string,
+  allNodes: MermaidNode[],
+): Set<string> {
+  const result = new Set<string>([nodeId]);
+  // BFS 遍历：每轮收集 parentId 在 result 中的节点
+  let frontier = [nodeId];
+  while (frontier.length > 0) {
+    const nextFrontier: string[] = [];
+    for (const id of frontier) {
+      for (const node of allNodes) {
+        if (node.parentId === id && !result.has(node.id)) {
+          result.add(node.id);
+          nextFrontier.push(node.id);
+        }
+      }
+    }
+    frontier = nextFrontier;
+  }
+  return result;
+}
+
+/**
+ * 计算容器的嵌套深度（用于 findContainerAtPosition 最深优先排序）
+ *
+ * 嵌套深度 = 祖先中容器型节点的数量
+ */
+function getContainerNestingDepth(nodeId: string, allNodes: MermaidNode[]): number {
+  const nodeMap = new Map(allNodes.map((n) => [n.id, n]));
+  let depth = 0;
+  let currentId: string | undefined = nodeId;
+  const visited = new Set<string>();
+  while (currentId && !visited.has(currentId)) {
+    visited.add(currentId);
+    const node = nodeMap.get(currentId);
+    if (!node?.parentId) break;
+    const parent = nodeMap.get(node.parentId);
+    if (!parent) break;
+    if (isContainerNode(parent)) depth++;
+    currentId = parent.id;
+  }
+  return depth;
+}
+
+/**
+ * 在画布上找到包含指定位置的容器型节点（最深优先）
+ *
+ * 算法：
+ *   1. 候选容器 = nodes.filter(n => isContainerNode(n) && !excludeIds.has(n.id))
+ *   2. 按 getContainerNestingDepth 降序排序（嵌套最深的优先）
+ *   3. 遍历候选：计算容器绝对 boundingBox（绝对 position + width/height）
+ *   4. 返回第一个包含 position 的容器
+ *
+ * 最深优先原因：嵌套 namespace 场景下，position 可能同时被外层和内层 namespace 包含，
+ * 若返回外层，被拖拽节点会跨过内层直接挂到外层 → 错误
+ *
+ * @param nodes - 画布所有节点
+ * @param position - 待检测位置（绝对坐标）
+ * @param excludeIds - 排除的节点 ID 集合（拖拽节点自身+后代，防循环）
+ * @returns 包含 position 的最深容器，无则 undefined
+ */
+export function findContainerAtPosition(
+  nodes: MermaidNode[],
+  position: { x: number; y: number },
+  excludeIds: Set<string>,
+): MermaidNode | undefined {
+  // 1. 候选容器
+  const candidates = nodes.filter(
+    (n) => isContainerNode(n) && !excludeIds.has(n.id),
+  );
+
+  // 2. 按嵌套深度降序排序（最深优先）
+  candidates.sort(
+    (a, b) =>
+      getContainerNestingDepth(b.id, nodes) -
+      getContainerNestingDepth(a.id, nodes),
+  );
+
+  // 3. 遍历候选，返回第一个包含 position 的容器
+  for (const container of candidates) {
+    const absPos = getNodeAbsolutePosition(container, nodes);
+    const width = container.width ?? 0;
+    const height = container.height ?? 0;
+    if (width === 0 || height === 0) continue;
+    if (
+      position.x >= absPos.x &&
+      position.x <= absPos.x + width &&
+      position.y >= absPos.y &&
+      position.y <= absPos.y + height
+    ) {
+      return container;
+    }
+  }
+
+  return undefined;
 }
 
 /**
@@ -109,17 +245,60 @@ export function mapNodeTypeForFlowchart(node: MermaidNode): MermaidNode {
 }
 
 /**
+ * classDiagram 节点归一化（与 mapNodeTypeForFlowchart 对称）
+ *
+ * 统一确保所有 classDiagram 节点都有正确的 width/height：
+ * - class-namespace：兜底默认尺寸（空 namespace 也能被 findContainerAtPosition 命中）
+ * - class-box：调用 computeClassBoxSize 动态计算（含 members/stereotype/generics）
+ * - class-note：调用 computeNodeSize（已接入 ShapeRenderer）
+ *
+ * 与 flowchart 对称的设计动机：
+ * - 解析器输出、服务端同步、用户新创建的节点可能不带 width/height
+ * - 统一在此处归一化，保证所有进入 React Flow 的节点都有正确尺寸
+ * - 避免 findContainerAtPosition 因 width/height 为 0 而跳过容器节点
+ */
+export function normalizeClassDiagramNode(node: MermaidNode): MermaidNode {
+  if (node.type === 'class-namespace' || node.data.isSubgraph) {
+    return {
+      ...node,
+      type: 'class-namespace',
+      ...(node.width === undefined ? { width: SUBGRAPH_DEFAULT_WIDTH } : {}),
+      ...(node.height === undefined ? { height: SUBGRAPH_DEFAULT_HEIGHT } : {}),
+    };
+  }
+  if (node.type === 'class-box') {
+    const { width, height } = computeClassBoxSize(node);
+    return { ...node, width, height };
+  }
+  // class-note 及其他形状：使用 computeNodeSize
+  const { width, height } = computeNodeSize(
+    (node.data.shape ?? node.type) as MermaidShapeType,
+    node.data.label ?? node.id,
+  );
+  return { ...node, width, height };
+}
+
+/**
  * 计算新节点左上角位置，使其中心对齐给定 flow 坐标
+ *
+ * class-box 用动态尺寸估算（含 members/stereotype/generics），
+ * 其他形状用 computeNodeSize（基于 shape + label）
  */
 export function centerNodeAt(
   shape: MermaidShapeType,
   label: string,
   center: { x: number; y: number },
 ): { x: number; y: number } {
-  const { width, height } = computeNodeSize(shape, label);
+  let size: { width: number; height: number };
+  if (shape === 'class-box') {
+    // class-box 用动态尺寸估算（空类，无 members）
+    size = computeClassBoxSize({ data: { label } } as MermaidNode);
+  } else {
+    size = computeNodeSize(shape, label);
+  }
   return {
-    x: center.x - width / 2,
-    y: center.y - height / 2,
+    x: center.x - size.width / 2,
+    y: center.y - size.height / 2,
   };
 }
 

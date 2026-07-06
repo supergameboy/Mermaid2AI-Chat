@@ -7,9 +7,9 @@
  *   parseMermaid(code, options) → 检测/指定 diagramType → 各类型专用解析器 → ParseResult
  *   解析结果的 canvas.rawCode 保留原始代码（用于增量序列化保持格式）
  *
- * flowchart 新路径（Stage 6 切换）:
- *   code → recognize(code, 'flowchart') → FlowchartRecognizedBlock[]
- *       → converterRegistry.parseBlocks(blocks, 'flowchart') → BlockConvertResult
+ * 新路径（flowchart Stage 6 / classDiagram M3 重构 L2-7）:
+ *   code → recognize(code, diagramType) → RecognizedBlock[]
+ *       → converterRegistry.parseBlocks(blocks, diagramType) → BlockConvertResult
  *       → 补充 frontmatter title（jison parser 不识别 frontmatter）→ ParseResult
  *
  * 其他 diagramType 暂仍走专用 parser 老路径（决策7，后续 Stage 接入）。
@@ -36,7 +36,6 @@ import {
 } from './parser/jison-error.js';
 import { extractFrontmatterTitle } from './detector/preprocessor.js';
 import { parseSequence } from './parser/sequence/sequence-parser.js';
-import { parseClass } from './parser/class/class-parser.js';
 import { parseER } from './parser/er/er-parser.js';
 import { parseState } from './parser/state/state-parser.js';
 import { parseMindmapCode } from './parser/mindmap/mindmap-parser.js';
@@ -114,13 +113,15 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
 
   let result: ParseResult;
   switch (diagramType) {
-    case 'flowchart': {
-      // Stage 6 新路径：recognize → converterRegistry.parseBlocks → ParseResult
+    case 'flowchart':
+    case 'classDiagram': {
+      // 新路径（flowchart Stage 6 / classDiagram M3 重构 L2-7）：
+      // recognize → converterRegistry.parseBlocks → ParseResult
       // jison 语法错误（recognizer 不 catch，throw 到此）转换为 ParseFailureResult；
       // 块转换错误（converter 收集）作为非致命错误保留在 ParseSuccessResult.errors。
       try {
-        const blocks = recognize(code, 'flowchart');
-        const convertResult = converterRegistry.parseBlocks(blocks, 'flowchart');
+        const blocks = recognize(code, diagramType);
+        const convertResult = converterRegistry.parseBlocks(blocks, diagramType);
         // frontmatter title 处理：jison parser 不识别 frontmatter（preprocessCode 剥离），
         // 在 dispatch 层补充到 metadata.title（对齐老 parseFlowchartCode 的 extractFrontmatterTitle 调用）
         const frontmatterTitle = extractFrontmatterTitle(code);
@@ -154,7 +155,7 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
         };
         result = {
           success: false,
-          canvas: { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' },
+          canvas: { diagramType, nodes: [], edges: [], direction: 'TB' },
           errors: [error],
         };
       }
@@ -162,9 +163,6 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
     }
     case 'sequenceDiagram':
       result = parseSequence(code);
-      break;
-    case 'classDiagram':
-      result = parseClass(code);
       break;
     case 'erDiagram':
       result = parseER(code);

@@ -2,7 +2,31 @@
 
 ## 状态
 
-[未执行] — 设计阶段，待用户评审
+[已执行] — 模块5 L2-1~L2-11 全部完成（2026-07-06）。验证：editor typecheck + build 通过，双端 typecheck 通过，vscode-extension build 通过，443 tests 全部通过，子Agent 验证 10 个验证点全部通过。
+
+### 执行记录
+
+- L2-1（property-panel classDiagram 节点分支重构）：✅ 已完成（按 node.type 三分发到 ClassEditor+MemberEditor/NoteEditor/NamespaceEditor）
+- L2-2（property-panel classDiagram 边分支重构）：✅ 已完成（按 edge.type 分发到 RelationEditor）
+- L2-3（删除本地次品 MemberEditor）：✅ 已完成（删除原 521-624 行 function MemberEditor，复用专用 member-editor.tsx，删除 CLASS_RELATION_OPTIONS 和 ClassRelationType import）
+- L2-4（ClassEditor 接入）：✅ 已完成（class-editor.tsx 现有实现完整，property-panel 直接 import 使用）
+- L2-5（MemberEditor 接入）：✅ 已完成（专用 member-editor.tsx 直接接入，property-panel 包装 onChange → onUpdateNode(nodeId, { members })）
+- L2-6（RelationEditor 重构双端字段）：✅ 已完成（relationType1/relationType2/cardinality1/cardinality2/lineType/relationLabel + RELATION_TYPE_OPTIONS 6 选项 + LINE_TYPE_OPTIONS 2 选项）
+- L2-7（NoteEditor 重构节点编辑模式）：✅ 已完成（编辑 data.label + associatedClassId select + onSelectClassId 回调，两者都支持关联表达）
+- L2-8（NamespaceEditor 重构节点编辑模式）：✅ 已完成（编辑 data.label + 只读展示 containedClasses，无创建/删除按钮）
+- L2-9（辅助函数实现）：✅ 已完成（inferAssociatedClassId/buildClassOptions/inferContainedClasses/handleSelectNoteClassId 四个辅助函数 + PropertyPanelProps 扩展 edges/onUpdateEdges + graph-canvas handleUpdateEdges 回调）
+- L2-10（components/class/index.ts 导出 5 个专用编辑器）：✅ 已完成（index.ts 已导出 ClassEditor/MemberEditor/RelationEditor/NoteEditor/NamespaceEditor）
+- L2-11（双端代码同步）：✅ 已完成（web-editor/vscode-extension 无独立 property-panel，复用 @mermaid2aichat/editor 包，双端 typecheck + vscode-extension build 通过）
+
+### 验证结果
+
+- ✅ editor typecheck 通过
+- ✅ editor build 通过
+- ✅ web-editor typecheck 通过
+- ✅ vscode-extension typecheck 通过
+- ✅ vscode-extension build 通过
+- ✅ 443 tests 全部通过
+- ✅ 子Agent 独立验证 10 个验证点全部通过
 
 ## 模块信息
 

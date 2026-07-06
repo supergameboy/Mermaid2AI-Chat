@@ -79,8 +79,10 @@ export type MermaidShapeType =
   | 'state-group'             // 状态组
   | 'state-note'              // 便签
   | 'state-note-group'        // 便签组
-  // === class/er 专用形状（2 种）===
+  // === class/er 专用形状（4 种）===
   | 'class-box'               // 类图盒子
+  | 'class-note'              // 类图注释（折角矩形，接入 ShapeGeometry）
+  | 'class-namespace'         // 类图命名空间（容器，复合结构不接入 ShapeGeometry，仅 MermaidShapeType 合法化）
   | 'er-box'                  // ER 图盒子
   // === mindmap 专用形状（7 种）===
   | 'mindmap-default'         // 默认（无边界）
@@ -537,23 +539,75 @@ export interface SequenceCanvasState {
   rawCode?: string;
 }
 
-/** classDiagram 命名空间信息 */
+/**
+ * classDiagram 命名空间信息（M3 重构：从 {name, classIds} 改为 {namespaceId, label?, parentId?}）
+ *
+ * 单一数据源：作为 GraphMetadata.namespaces 字段类型，与 NamespaceOpenBlock 字段一一对应。
+ * - namespaceId：namespace 节点 id
+ * - label：namespace 显示名称（可选，若未设则用 namespaceId）
+ * - parentId：父 namespace 的 id（嵌套关系，顶层为 undefined）
+ */
 export interface ClassNamespaceInfo {
-  name: string;
-  classIds: string[];
+  readonly namespaceId: string;
+  readonly label?: string;
+  readonly parentId?: string;
 }
 
-/** classDiagram 注释信息 */
+/**
+ * classDiagram 注释信息（M3 重构：从 {classId, position, label} 改为 {text, classId?}）
+ *
+ * 单一数据源：作为 GraphMetadata.classNotes 字段类型，与 NoteBlock 字段一一对应。
+ * - text：note 文本内容
+ * - classId：关联的 class 节点 id（可选，独立 note 无 classId）
+ *
+ * position 字段废弃：class 文法不支持方位语法（note for X / note left of X 等已废弃），
+ * note 通过 note-edge 连线表达与 class 的关联，无方位概念。
+ */
 export interface ClassNoteInfo {
-  classId: string;
-  position: 'left' | 'right' | 'top' | 'bottom';
-  label: string;
+  readonly text: string;
+  readonly classId?: string;
 }
 
-/** classDiagram 关系基数（source 端 / target 端的基数标签，如 "1" "0..*"） */
-export interface ClassCardinality {
-  from: string;
-  to: string;
+/**
+ * classDiagram classDef 定义信息（M3 重构：对应 ClassCssDefBlock）
+ *
+ * 单一数据源：作为 GraphMetadata.classDefs 字段类型。
+ * - className：classDef 定义的样式类名（如 `classDef red fill:#f00` 中的 `red`）
+ * - styles：CSS 样式字符串数组（如 `['fill:#f00', 'stroke:#000']`）
+ * - textStyles：文本样式字符串数组（color 相关，fill 替换为 bgFill）
+ *
+ * 设计偏差修订（M3 实现期）：原设计将此类型定义在 converter/class/types.ts，
+ * 但 ClassDefInfo 是 GraphMetadata 字段类型（数据模型），按 ClassNamespaceInfo/ClassNoteInfo
+ * 同一原则（单一数据源），统一定义在 types.ts，避免 types.ts ↔ converter/class/types.ts 循环依赖。
+ */
+export interface ClassDefInfo {
+  readonly className: string;
+  readonly styles: readonly string[];
+  readonly textStyles: readonly string[];
+}
+
+/**
+ * classDiagram click 事件信息（M3 重构：对应 ClassClickBlock，13 种 jison 变体合并）
+ *
+ * 单一数据源：作为 GraphMetadata.classClickEvents 字段类型。
+ * - classId：点击事件绑定的 class 节点 id
+ * - functionName：回调函数名（click classId callback 形式）
+ * - functionArgs：回调函数参数（click classId callback "arg" 形式）
+ * - link：跳转链接 URL（click classId "link" 形式）
+ * - linkTarget：链接打开目标（_self/_blank/_parent/_top）
+ * - tooltip：tooltip 文本（click classId callback "tooltip" 形式，同步累积到 classTooltips）
+ *
+ * 设计偏差修订（M3 实现期）：原设计将此类型定义在 converter/class/types.ts，
+ * 但 ClassClickEvent 是 GraphMetadata 字段类型（数据模型），按 ClassNamespaceInfo/ClassNoteInfo
+ * 同一原则（单一数据源），统一定义在 types.ts，避免循环依赖。
+ */
+export interface ClassClickEvent {
+  readonly classId: string;
+  readonly functionName?: string;
+  readonly functionArgs?: string;
+  readonly link?: string;
+  readonly linkTarget?: string;
+  readonly tooltip?: string;
 }
 
 /** sequenceDiagram Box 信息（box 语句定义的参与者分组，单一数据源） */
@@ -799,15 +853,30 @@ export type MermaidEdgeData = {
   edgeStyle: MermaidEdgeStyle;
   label?: string;
   // === 类型专用字段（可选，通过 diagramType 约束）===
-  /** classDiagram: 关系类型 */
-  relationType?: ClassRelationType;
-  /** classDiagram: 线型 */
+  /**
+   * classDiagram: 起点关系类型（M3 重构：与 RelationBlock.relationType1 一一对应，双端对称无信息丢失）
+   *
+   * 数值型（对齐 jison ClassDB type1）：
+   *   - 0: AGGREGATION（空心菱形 ◇）
+   *   - 1: EXTENSION（空心三角 △，继承）
+   *   - 2: COMPOSITION（实心菱形 ◆）
+   *   - 3: DEPENDENCY（箭头 →，依赖）
+   *   - 4: LOLLIPOP（圆圈 ○，接口实现）
+   *   - 'none': 无 marker
+   *
+   * 渲染层（模块4）按数值查 markerStart，5 种 Start marker。
+   */
+  relationType1?: number | 'none';
+  /**
+   * classDiagram: 终点关系类型（M3 重构：与 RelationBlock.relationType2 一一对应，双端对称无信息丢失）
+   *
+   * 数值型（对齐 jison ClassDB type2），同 relationType1 的取值范围。
+   * 渲染层（模块4）按数值查 markerEnd，5 种 End marker。
+   */
+  relationType2?: number | 'none';
+  /** classDiagram: 线型（'line'=实线 / 'dotted'=虚线，对应 RelationBlock.lineType 数值，Converter 做映射） */
   lineType?: ClassLineType;
-  /** classDiagram: 起始端关系类型（双端关系） */
-  startRelationType?: ClassRelationType;
-  /** classDiagram: 结束端关系类型（双端关系） */
-  endRelationType?: ClassRelationType;
-  /** classDiagram: 关系标签 */
+  /** classDiagram: 关系标签（对应 RelationBlock.label） */
   relationLabel?: string;
   /** erDiagram: 基数 */
   cardinality?: { from: ERCardinality; to: ERCardinality };
@@ -856,9 +925,11 @@ export type MermaidEdgeData = {
   subgraphId?: string;
   /** 原始行号（0-based，决策10 方案B 适配器下可能为 undefined；保留用于调试和日志，不参与核心数据流） */
   _sourceLine?: number;
-  // === classDiagram 扩展字段 ===
-  /** classDiagram: 关系基数（与 ER 的 cardinality 区分，专用字段） */
-  classCardinality?: ClassCardinality;
+  // === classDiagram 扩展字段（M3 重构：双端对称，与 RelationBlock 字段一一对应）===
+  /** classDiagram: 左基数（对应 RelationBlock.cardinality1，如 "1" "0..*" "1..1"） */
+  cardinality1?: string;
+  /** classDiagram: 右基数（对应 RelationBlock.cardinality2） */
+  cardinality2?: string;
 };
 
 // ============================================================
@@ -935,8 +1006,15 @@ export interface Viewport {
 export interface GraphMetadata {
   /** classDiagram 专用: 命名空间信息 */
   namespaces?: ClassNamespaceInfo[];
-  /** classDiagram 专用: classDef 定义 */
-  classDefs?: StateClassDefInfo[];
+  /**
+   * classDiagram 专用: classDef 定义（M3 重构：类型从 StateClassDefInfo[] 改为 ClassDefInfo[]）
+   *
+   * 历史问题：原字段类型为 StateClassDefInfo[]，但 class 解析器实际使用 classStyleClasses
+   * （StyleClass[]），此字段在 GraphMetadata 上为 dead code，仅 QuadrantCanvasState /
+   * XYChartCanvasState 各自的 classDefs 字段使用 StateClassDefInfo[]（独立字段，非 GraphMetadata）。
+   * M3 重构复用此字段名，类型改为 ClassDefInfo[]（class 专用 classDef 定义）。
+   */
+  classDefs?: ClassDefInfo[];
   /** stateDiagram 专用: 复合状态信息 */
   composites?: StateCompositeInfo[];
   /** stateDiagram 专用: Note 信息 */
@@ -981,8 +1059,17 @@ export interface GraphMetadata {
   // === classDiagram 扩展字段 ===
   /** classDiagram: 注释信息（与 stateNotes 区分，class 专用） */
   classNotes?: ClassNoteInfo[];
-  /** classDiagram: 样式类定义（classDef 定义的样式类） */
+  /**
+   * classDiagram: 样式类定义（classDef 定义的样式类）
+   *
+   * M3 重构后此字段供老 parser 使用，新 converter 路径使用 classDefs（ClassDefInfo[]）。
+   * 模块3 删除老 parser 路径时一并清理此字段。
+   */
   classStyleClasses?: StyleClass[];
+  /** classDiagram: click 事件列表（M3 重构新增，对应 ClassClickBlock） */
+  classClickEvents?: ClassClickEvent[];
+  /** classDiagram: tooltip 映射（nodeId → tooltip，M3 重构新增，从 click event 提取） */
+  classTooltips?: Record<string, string>;
 }
 
 // ============================================================

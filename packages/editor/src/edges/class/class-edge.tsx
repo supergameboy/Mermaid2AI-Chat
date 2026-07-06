@@ -1,114 +1,138 @@
 /**
  * Class 关系边组件 — 渲染 classDiagram 的关系边
  *
- * 单一职责：根据 relationType 渲染对应线型和端点 marker，显示基数和关系标签
+ * 单一职责：根据双端关系类型渲染对应线型和 marker，显示基数和关系标签
+ *
+ * M3 重构模块4 L2-5：
+ *   - 双端关系类型：读取 relationType1（起点）+ relationType2（终点），分别映射 markerStart/markerEnd
+ *   - 10 marker 映射：5 种关系类型 × Start/End（对齐官方 classDb 双端 marker）
+ *   - 基数标签：cardinality1（source 端）+ cardinality2（target 端）
+ *   - 线型：lineType='dotted' → strokeDasharray='5,5'，'line' → 实线
+ *   - CSS 变量适配暗色模式（stroke/label-bg/label-text 用 CSS 变量）
  *
  * 数据流:
- *   MermaidEdgeData.relationType → getClassRelationStyle → stroke/marker
- *   MermaidEdgeData.classCardinality → 基数标签（from/to）
- *   MermaidEdgeData.relationLabel → 关系标签
+ *   MermaidEdgeData.relationType1 → RELATION_TYPE_TO_MARKER_START → markerStart
+ *   MermaidEdgeData.relationType2 → RELATION_TYPE_TO_MARKER_END → markerEnd
+ *   MermaidEdgeData.lineType → strokeDasharray
+ *   MermaidEdgeData.cardinality1/cardinality2 → 基数标签（source/target 端）
+ *   MermaidEdgeData.relationLabel → 关系标签（居中）
  *
- * 支持 7 种关系类型:
- *   - extension: <|-- 实线空心三角（继承）
- *   - realization: <|.. 虚线空心三角（实现）
- *   - composition: *-- 实线实心菱形（组合）
- *   - aggregation: o-- 实线空心菱形（聚合）
- *   - dependency: <.. 虚线箭头（依赖）
- *   - lollipop: --o 实线圆圈（棒棒糖）
- *   - association: --> 实线箭头（关联）
+ * relationType 数值映射（对齐 jison ClassDB）:
+ *   0=AGGREGATION（空心菱形）, 1=EXTENSION（空心三角）, 2=COMPOSITION（实心菱形）,
+ *   3=DEPENDENCY（箭头）, 4=LOLLIPOP（圆圈），'none'=无 marker
  *
- * Marker 定义位于 graph-canvas.tsx 的 <defs> 中
+ * Marker 定义位于 graph-canvas.tsx 的 <defs> 中（10 个 = 5 种 × Start/End）
  */
 
 import { memo } from 'react';
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getSmoothStepPath,
+  getBezierPath,
+  Position,
   type EdgeProps,
 } from '@xyflow/react';
-import type { MermaidEdgeData, ClassRelationType, ClassCardinality } from '@mermaid2aichat/serializer';
+import type { MermaidEdgeData } from '@mermaid2aichat/serializer';
+import { useBoundaryConnection } from '../boundary-connection.js';
 
 // ============================================================
-// 关系类型 → 样式映射
+// 关系类型 → marker 映射（10 个 marker = 5 种 × Start/End）
 // ============================================================
 
-/** 映射 ClassRelationType 到边样式和 marker */
-function getClassRelationStyle(relationType: ClassRelationType | undefined): {
-  stroke: string;
-  strokeWidth: number;
-  strokeDasharray?: string;
-  markerEnd?: string;
-  markerStart?: string;
-} {
-  switch (relationType) {
-    case 'extension':
-      // 继承：<|-- 实线空心三角
-      return { stroke: '#333', strokeWidth: 2, markerEnd: 'url(#mermaid-hollow-triangle-marker)' };
-    case 'realization':
-      // 实现：<|.. 虚线空心三角
-      return { stroke: '#333', strokeWidth: 2, strokeDasharray: '5,5', markerEnd: 'url(#mermaid-hollow-triangle-marker)' };
-    case 'composition':
-      // 组合：*-- 实线实心菱形
-      return { stroke: '#333', strokeWidth: 2, markerStart: 'url(#mermaid-filled-diamond-marker)' };
-    case 'aggregation':
-      // 聚合：o-- 实线空心菱形
-      return { stroke: '#333', strokeWidth: 2, markerStart: 'url(#mermaid-hollow-diamond-marker)' };
-    case 'dependency':
-      // 依赖：<.. 虚线箭头
-      return { stroke: '#333', strokeWidth: 2, strokeDasharray: '5,5', markerEnd: 'url(#mermaid-arrow-marker)' };
-    case 'lollipop':
-      // 棒棒糖：--o 实线圆圈
-      return { stroke: '#333', strokeWidth: 2, markerEnd: 'url(#mermaid-circle-marker)' };
-    case 'association':
-      // 关联：--> 实线箭头
-      return { stroke: '#333', strokeWidth: 2, markerEnd: 'url(#mermaid-arrow-marker)' };
-    default:
-      // 默认：关联
-      return { stroke: '#333', strokeWidth: 2, markerEnd: 'url(#mermaid-arrow-marker)' };
-  }
+/** relationType 数值 → markerStart id 映射（起点 marker） */
+export const RELATION_TYPE_TO_MARKER_START: Record<number | 'none', string | undefined> = {
+  0: 'mermaid-hollow-diamond-start',  // AGGREGATION → 空心菱形
+  1: 'mermaid-hollow-triangle-start', // EXTENSION → 空心三角
+  2: 'mermaid-filled-diamond-start',  // COMPOSITION → 实心菱形
+  3: 'mermaid-arrow-start',           // DEPENDENCY → 箭头
+  4: 'mermaid-circle-start',          // LOLLIPOP → 圆圈
+  'none': undefined,                  // 无 marker
+};
+
+/** relationType 数值 → markerEnd id 映射（终点 marker） */
+export const RELATION_TYPE_TO_MARKER_END: Record<number | 'none', string | undefined> = {
+  0: 'mermaid-hollow-diamond-end',
+  1: 'mermaid-hollow-triangle-end',
+  2: 'mermaid-filled-diamond-end',
+  3: 'mermaid-arrow-end',
+  4: 'mermaid-circle-end',
+  'none': undefined,
+};
+
+/** 将 relationType 转为 marker url（兼容 number | 'none' | undefined） */
+function toMarkerUrl(
+  relationType: number | 'none' | undefined,
+  markerMap: Record<number | 'none', string | undefined>,
+): string | undefined {
+  if (relationType === undefined) return undefined;
+  const markerId = markerMap[relationType];
+  return markerId !== undefined ? `url(#${markerId})` : undefined;
 }
 
 // ============================================================
 // 边组件
 // ============================================================
 
-/** Class 关系边组件 */
+/** Class 关系边组件 — 双端关系类型 + 10 marker + 基数标签 + CSS 变量 */
 export const ClassEdgeComponent = memo(function ClassEdgeComponent({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
+  sourcePosition,
   targetX,
   targetY,
-  sourcePosition,
   targetPosition,
   data,
   selected,
 }: EdgeProps) {
   const edgeData = data as MermaidEdgeData | undefined;
-  const relationType = edgeData?.relationType as ClassRelationType | undefined;
-  const style = getClassRelationStyle(relationType);
 
-  const cardinality = edgeData?.classCardinality;
+  // 边界连接点计算（复用流程图统一算法：射线求交，自动选最近方向）
+  const connection = useBoundaryConnection(source, target);
+
+  // 双端关系类型 → markerStart/markerEnd
+  const markerStart = toMarkerUrl(edgeData?.relationType1, RELATION_TYPE_TO_MARKER_START);
+  const markerEnd = toMarkerUrl(edgeData?.relationType2, RELATION_TYPE_TO_MARKER_END);
+
+  // 线型：dotted → 虚线，line → 实线
+  const lineType = edgeData?.lineType ?? 'line';
+  const strokeDasharray = lineType === 'dotted' ? '5,5' : undefined;
+
+  // 基数标签（双端）
+  const cardinality1 = edgeData?.cardinality1;
+  const cardinality2 = edgeData?.cardinality2;
+
+  // 关系标签
   const relationLabel = edgeData?.relationLabel ?? edgeData?.label;
 
-  const [edgePath, labelX, labelY] = getSmoothStepPath({
+  const strokeColor = selected
+    ? 'var(--class-edge-selected-stroke)'
+    : 'var(--class-edge-stroke)';
+  const labelBg = 'var(--class-edge-label-bg)';
+  const labelText = 'var(--class-edge-label-text)';
+  const labelBorder = selected
+    ? 'var(--class-edge-selected-stroke)'
+    : 'var(--class-edge-stroke)';
+
+  // 路径生成：优先使用边界连接点（非自环且节点已挂载），否则回退到 React Flow 默认坐标
+  const pathParams = connection ?? {
     sourceX,
     sourceY,
-    sourcePosition,
+    sourcePosition: sourcePosition as Position,
     targetX,
     targetY,
-    targetPosition,
-  });
+    targetPosition: targetPosition as Position,
+  };
+  const [edgePath, labelX, labelY] = getBezierPath(pathParams);
 
-  // 基数标签位置：from 在 source 端，to 在 target 端
-  // 使用路径的 1/4 和 3/4 位置近似
-  const fromLabelX = sourceX + (labelX - sourceX) * 0.5;
-  const fromLabelY = sourceY + (labelY - sourceY) * 0.5;
-  const toLabelX = targetX + (labelX - targetX) * 0.5;
-  const toLabelY = targetY + (labelY - targetY) * 0.5;
-
-  const labelBorderStyle = selected ? '#1890ff' : '#d9d9d9';
+  // 基数标签位置：cardinality1 在 source 端，cardinality2 在 target 端
+  // 基于实际路径起终点计算，确保标签紧贴边界连接点
+  const fromLabelX = pathParams.sourceX + (labelX - pathParams.sourceX) * 0.5;
+  const fromLabelY = pathParams.sourceY + (labelY - pathParams.sourceY) * 0.5;
+  const toLabelX = pathParams.targetX + (labelX - pathParams.targetX) * 0.5;
+  const toLabelY = pathParams.targetY + (labelY - pathParams.targetY) * 0.5;
 
   return (
     <>
@@ -116,53 +140,56 @@ export const ClassEdgeComponent = memo(function ClassEdgeComponent({
         id={id}
         path={edgePath}
         style={{
-          ...style,
-          ...(selected ? { stroke: '#1890ff', strokeWidth: style.strokeWidth + 1 } : {}),
+          stroke: strokeColor,
+          strokeWidth: selected ? 3 : 2,
+          ...(strokeDasharray !== undefined ? { strokeDasharray } : {}),
         }}
-        markerEnd={style.markerEnd}
-        markerStart={style.markerStart}
+        markerStart={markerStart}
+        markerEnd={markerEnd}
       />
 
-      {/* 基数标签 — from 端 */}
-      {cardinality?.from && (
+      {/* 基数标签 — source 端（cardinality1） */}
+      {cardinality1 && (
         <EdgeLabelRenderer>
           <div
             className="edge-cardinality-from"
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${fromLabelX}px, ${fromLabelY}px)`,
-              background: '#fff',
+              background: labelBg,
+              color: labelText,
               padding: '1px 6px',
               borderRadius: 3,
               fontSize: 11,
-              border: `1px solid ${labelBorderStyle}`,
+              border: `1px solid ${labelBorder}`,
               pointerEvents: 'all',
               fontFamily: 'monospace',
             }}
           >
-            {cardinality.from}
+            {cardinality1}
           </div>
         </EdgeLabelRenderer>
       )}
 
-      {/* 基数标签 — to 端 */}
-      {cardinality?.to && (
+      {/* 基数标签 — target 端（cardinality2） */}
+      {cardinality2 && (
         <EdgeLabelRenderer>
           <div
             className="edge-cardinality-to"
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${toLabelX}px, ${toLabelY}px)`,
-              background: '#fff',
+              background: labelBg,
+              color: labelText,
               padding: '1px 6px',
               borderRadius: 3,
               fontSize: 11,
-              border: `1px solid ${labelBorderStyle}`,
+              border: `1px solid ${labelBorder}`,
               pointerEvents: 'all',
               fontFamily: 'monospace',
             }}
           >
-            {cardinality.to}
+            {cardinality2}
           </div>
         </EdgeLabelRenderer>
       )}
@@ -175,11 +202,12 @@ export const ClassEdgeComponent = memo(function ClassEdgeComponent({
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-              background: '#fff',
+              background: labelBg,
+              color: labelText,
               padding: '2px 8px',
               borderRadius: 4,
               fontSize: 12,
-              border: `1px solid ${labelBorderStyle}`,
+              border: `1px solid ${labelBorder}`,
               pointerEvents: 'all',
             }}
           >

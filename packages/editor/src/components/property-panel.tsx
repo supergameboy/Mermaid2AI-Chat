@@ -18,11 +18,9 @@
  *   ParticipantEditor/MessageEditor/NoteEditor/BlockEditor/BoxEditor（专用编辑器）
  */
 import type {
-  ClassRelationType,
   DiagramType,
   MermaidEdge,
   MermaidNode,
-  NodeMember,
   NodeStyle,
   ArchitectureGroupInfo,
 } from '@mermaid2aichat/serializer';
@@ -36,6 +34,15 @@ import {
   ArchitectureEdgePanel,
 } from './architecture/index.js';
 import { ShapeSwitcher, EdgeStyleEditor, SubgraphEditor } from './flowchart/index.js';
+import {
+  ClassEditor,
+  MemberEditor,
+  RelationEditor,
+  NoteEditor,
+  NamespaceEditor,
+} from './class/index.js';
+// 容器判定统一数据源（替代本地 isSubgraphNode，单一数据源 institution §1.1）
+import { isContainerNode } from '../graph-canvas-helpers.js';
 
 /** v4：选中状态联合类型（替代 selectedNodeId + selectedGroupId） */
 export type SelectedId =
@@ -46,42 +53,36 @@ export type SelectedId =
 
 interface PropertyPanelProps {
   /** 当前图表类型（决定显示哪些字段） */
-  diagramType: DiagramType;
-  selectedNode: MermaidNode | null;
-  selectedEdge: MermaidEdge | null;
-  onUpdateNode: (id: string, data: Partial<MermaidNode['data']>) => void;
-  onUpdateEdge: (id: string, data: Partial<MermaidEdge['data']>) => void;
+  readonly diagramType: DiagramType;
+  readonly selectedNode: MermaidNode | null;
+  readonly selectedEdge: MermaidEdge | null;
+  readonly onUpdateNode: (id: string, data: Partial<MermaidNode['data']>) => void;
+  readonly onUpdateEdge: (id: string, data: Partial<MermaidEdge['data']>) => void;
   /** architecture: 所有节点（供 Group 面板显示成员详情） */
-  nodes?: MermaidNode[];
+  readonly nodes?: MermaidNode[];
   /** architecture: 所有 groups（供 Service 面板选择所属 group） */
-  groups?: ArchitectureGroupInfo[];
+  readonly groups?: ArchitectureGroupInfo[];
+  /** classDiagram: 所有边（供 NoteEditor 推断关联 class + handleSelectNoteClassId 创建/更新/删除 note-edge） */
+  readonly edges?: MermaidEdge[];
+  /** classDiagram: 替换整个 edges 数组（handleSelectNoteClassId 用） */
+  readonly onUpdateEdges?: (edges: MermaidEdge[]) => void;
   /** v4：选中状态联合类型（architecture 专用，替代 selectedGroup） */
-  selectedId?: SelectedId;
+  readonly selectedId?: SelectedId;
   /** architecture: 节点更新回调（完整 MermaidNode 更新，含 parentId 等） */
-  onUpdateNodeFull?: (id: string, updates: Partial<MermaidNode>) => void;
+  readonly onUpdateNodeFull?: (id: string, updates: Partial<MermaidNode>) => void;
   /** architecture: 边更新回调（完整 MermaidEdge 更新，含 sourceHandle 等） */
-  onUpdateEdgeFull?: (id: string, updates: Partial<MermaidEdge>) => void;
+  readonly onUpdateEdgeFull?: (id: string, updates: Partial<MermaidEdge>) => void;
   /** architecture: 节点删除回调（v4：支持 options.recursive） */
-  onDeleteNode?: (id: string, options?: { recursive?: boolean }) => void;
+  readonly onDeleteNode?: (id: string, options?: { recursive?: boolean }) => void;
   /** architecture: 边删除回调 */
-  onDeleteEdge?: (id: string) => void;
+  readonly onDeleteEdge?: (id: string) => void;
   /** v4：移动节点到其他 group（targetGroupId 为 null 表示移出 group） */
-  onMoveToGroup?: (nodeId: string, targetGroupId: string | null) => void;
+  readonly onMoveToGroup?: (nodeId: string, targetGroupId: string | null) => void;
   /** flowchart: 移动节点到 subgraph（subgraphId 为 null 表示移出到顶层） */
-  onMoveToSubgraph?: (nodeId: string, subgraphId: string | null) => void;
+  readonly onMoveToSubgraph?: (nodeId: string, subgraphId: string | null) => void;
   /** flowchart: 删除 subgraph 节点 */
-  onDeleteSubgraph?: (id: string) => void;
+  readonly onDeleteSubgraph?: (id: string) => void;
 }
-
-const CLASS_RELATION_OPTIONS: { value: ClassRelationType; label: string }[] = [
-  { value: 'extension', label: '继承 (<|--)' },
-  { value: 'composition', label: '组合 (*--)' },
-  { value: 'aggregation', label: '聚合 (o--)' },
-  { value: 'association', label: '关联 (-->)' },
-  { value: 'dependency', label: '依赖 (<..)' },
-  { value: 'realization', label: '实现 (<|..)' },
-  { value: 'lollipop', label: '棒棒糖 (--o)' },
-];
 
 export function PropertyPanel({
   diagramType,
@@ -91,6 +92,8 @@ export function PropertyPanel({
   onUpdateEdge,
   nodes,
   groups,
+  edges,
+  onUpdateEdges,
   selectedId,
   onUpdateNodeFull,
   onUpdateEdgeFull,
@@ -138,6 +141,8 @@ export function PropertyPanel({
         onUpdate={onUpdateNode}
         nodes={nodes}
         groups={groups}
+        edges={edges}
+        onUpdateEdges={onUpdateEdges}
         onUpdateNodeFull={onUpdateNodeFull}
         onDeleteNode={onDeleteNode}
         onMoveToSubgraph={onMoveToSubgraph}
@@ -172,6 +177,10 @@ interface NodePropertyEditorProps {
   nodes?: MermaidNode[];
   /** architecture: 所有 groups */
   groups?: ArchitectureGroupInfo[];
+  /** classDiagram: 所有边（NoteEditor 推断关联 + handleSelectNoteClassId 创建/更新/删除 note-edge） */
+  edges?: MermaidEdge[];
+  /** classDiagram: 替换整个 edges 数组（handleSelectNoteClassId 用） */
+  onUpdateEdges?: (edges: MermaidEdge[]) => void;
   /** architecture: 完整节点更新回调 */
   onUpdateNodeFull?: (id: string, updates: Partial<MermaidNode>) => void;
   /** architecture: 节点删除回调（v4：支持 options.recursive） */
@@ -188,6 +197,8 @@ function NodePropertyEditor({
   onUpdate,
   nodes,
   groups,
+  edges,
+  onUpdateEdges,
   onUpdateNodeFull,
   onDeleteNode,
   onMoveToSubgraph,
@@ -222,6 +233,51 @@ function NodePropertyEditor({
     );
   }
 
+  // classDiagram: 按 node.type 三分发到 ClassEditor+MemberEditor / NoteEditor / NamespaceEditor
+  if (diagramType === 'classDiagram') {
+    if (node.type === 'class-box') {
+      return (
+        <div className="property-panel">
+          <h3 className="panel-title">类属性</h3>
+          <ClassEditor classNode={node} onUpdate={(data) => onUpdate(node.id, data)} />
+          <MemberEditor
+            members={node.data.members ?? []}
+            onChange={(members) => onUpdate(node.id, { members })}
+          />
+        </div>
+      );
+    }
+    if (node.type === 'class-note') {
+      const associatedClassId = inferAssociatedClassId(node.id, edges);
+      const classOptions = buildClassOptions(nodes);
+      return (
+        <div className="property-panel">
+          <h3 className="panel-title">注释属性</h3>
+          <NoteEditor
+            noteNode={node}
+            associatedClassId={associatedClassId}
+            classOptions={classOptions}
+            onUpdate={(data) => onUpdate(node.id, data)}
+            onSelectClassId={(classId) => handleSelectNoteClassId(node.id, classId, edges, onUpdateEdges)}
+          />
+        </div>
+      );
+    }
+    if (node.type === 'class-namespace') {
+      const containedClasses = inferContainedClasses(node.id, nodes);
+      return (
+        <div className="property-panel">
+          <h3 className="panel-title">命名空间属性</h3>
+          <NamespaceEditor
+            namespaceNode={node}
+            containedClasses={containedClasses}
+            onUpdate={(data) => onUpdate(node.id, data)}
+          />
+        </div>
+      );
+    }
+  }
+
   // architecture: 根据节点类型使用专用面板
   if (diagramType === 'architecture' && onUpdateNodeFull && onDeleteNode) {
     const isJunction = node.data.archIsJunction === true;
@@ -249,7 +305,8 @@ function NodePropertyEditor({
   }
 
   // flowchart: subgraph 节点使用专用 SubgraphEditor
-  if (diagramType === 'flowchart' && isSubgraphNode(node) && onDeleteSubgraph) {
+  // 注：isContainerNode 在 flowchart 上下文中仅匹配 subgraph 节点（class-namespace 不会出现在 flowchart）
+  if (diagramType === 'flowchart' && isContainerNode(node) && onDeleteSubgraph) {
     return (
       <div className="property-panel">
         <SubgraphEditor
@@ -294,13 +351,7 @@ function NodePropertyEditor({
 
         {/* stateDiagram 已在 NodePropertyEditor 入口处由 StatePropertyEditor 完整承载，此处不再处理 */}
 
-        {/* classDiagram: 成员编辑 */}
-        {diagramType === 'classDiagram' && (
-          <MemberEditor
-            members={node.data.members ?? []}
-            onChange={(members) => onUpdate(node.id, { members })}
-          />
-        )}
+        {/* classDiagram 已在 NodePropertyEditor 入口处按 node.type 三分发到专用编辑器，此处不再处理 */}
 
         {/* erDiagram: 实体编辑（名称+别名） + 属性编辑 */}
         {diagramType === 'erDiagram' && (
@@ -351,6 +402,19 @@ interface EdgePropertyEditorProps {
 function EdgePropertyEditor({ edge, diagramType, onUpdate, nodes, onUpdateEdgeFull, onDeleteEdge }: EdgePropertyEditorProps) {
   // erDiagram 使用专用 RelationshipEditor（含基数+关系类型+角色），跳过通用标签字段
   const skipGenericLabel = diagramType === 'erDiagram';
+
+  // classDiagram 使用专用 RelationEditor（双端关系类型+基数+线型+标签），完整替代通用编辑
+  if (diagramType === 'classDiagram') {
+    return (
+      <div className="property-panel">
+        <h3 className="panel-title">关系属性</h3>
+        <RelationEditor
+          relation={edge}
+          onUpdate={(data) => onUpdate(edge.id, data)}
+        />
+      </div>
+    );
+  }
 
   // stateDiagram 使用专用 StateRelationEditor（含转换标签 event[guard]/action），完整替代通用编辑
   if (diagramType === 'stateDiagram') {
@@ -409,25 +473,7 @@ function EdgePropertyEditor({ edge, diagramType, onUpdate, nodes, onUpdateEdgeFu
           </label>
         )}
 
-        {/* classDiagram: 关系类型 */}
-        {diagramType === 'classDiagram' && (
-          <label className="panel-label">
-            关系类型
-            <select
-              className="panel-select"
-              value={edge.data.relationType ?? 'extension'}
-              onChange={(e) =>
-                onUpdate(edge.id, {
-                  relationType: e.target.value as ClassRelationType,
-                })
-              }
-            >
-              {CLASS_RELATION_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        {/* classDiagram 已在 EdgePropertyEditor 入口处由 RelationEditor 完整承载，此处不再处理 */}
 
         {/* erDiagram: 关系编辑（基数+关系类型+角色） */}
         {diagramType === 'erDiagram' && (
@@ -511,121 +557,107 @@ function NodeStyleEditor({ node, onUpdate }: NodeStyleEditorProps) {
   );
 }
 
-// === classDiagram 成员编辑器 ===
+// === classDiagram 辅助函数 ===
 
-interface MemberEditorProps {
-  members: NodeMember[];
-  onChange: (members: NodeMember[]) => void;
+/**
+ * 从 note-edge 连线推断关联的 classId（NoteEditor 表单 select 当前值）
+ *
+ * 查找 edges 中 type='note-edge' 且 source===noteNodeId 的边，返回其 target（关联 classId）
+ * 对齐模块4 onConnect note-edge 规范化方向（class=source/note=target）
+ */
+function inferAssociatedClassId(
+  noteNodeId: string,
+  edges: readonly MermaidEdge[] | undefined,
+): string | undefined {
+  if (!edges) return undefined;
+  const noteEdge = edges.find(
+    (e) => e.type === 'note-edge' && e.source === noteNodeId,
+  );
+  return noteEdge?.target;
 }
 
-function MemberEditor({ members, onChange }: MemberEditorProps) {
-  const updateMember = (index: number, patch: Partial<NodeMember>) => {
-    const next = members.map((m, i) => (i === index ? { ...m, ...patch } : m));
-    onChange(next);
-  };
+/**
+ * 从 nodes 过滤 class-box 节点构建 classOptions（NoteEditor 表单 select 选项）
+ */
+function buildClassOptions(
+  nodes: readonly MermaidNode[] | undefined,
+): readonly { id: string; label: string }[] {
+  if (!nodes) return [];
+  return nodes
+    .filter((n) => n.type === 'class-box')
+    .map((n) => ({ id: n.id, label: (n.data.label as string | undefined) ?? n.id }));
+}
 
-  const addMember = () => {
-    onChange([
-      ...members,
-      {
-        name: 'newMember',
-        visibility: '+',
-        isStatic: false,
-        isAbstract: false,
-        isMethod: false,
-      },
-    ]);
-  };
-
-  const removeMember = (index: number) => {
-    onChange(members.filter((_, i) => i !== index));
-  };
-
-  return (
-    <>
-      <div className="panel-section-title">类成员</div>
-      {members.map((member, index) => (
-        <div key={index} className="panel-member">
-          <label className="panel-label">
-            可见性
-            <select
-              className="panel-select"
-              value={member.visibility}
-              onChange={(e) =>
-                updateMember(index, {
-                  visibility: e.target.value as NodeMember['visibility'],
-                })
-              }
-            >
-              <option value="+">+ public</option>
-              <option value="-">- private</option>
-              <option value="#"># protected</option>
-              <option value="~">~ package</option>
-              <option value="">（无）</option>
-            </select>
-          </label>
-          <label className="panel-label">
-            名称
-            <input
-              className="panel-input"
-              type="text"
-              value={member.name}
-              onChange={(e) => updateMember(index, { name: e.target.value })}
-            />
-          </label>
-          <label className="panel-label">
-            类型
-            <input
-              className="panel-input"
-              type="text"
-              value={member.type ?? ''}
-              placeholder="（属性类型 / 方法返回类型）"
-              onChange={(e) => updateMember(index, { type: e.target.value })}
-            />
-          </label>
-          <label className="panel-label panel-checkbox-row">
-            <input
-              type="checkbox"
-              checked={member.isMethod}
-              onChange={(e) => updateMember(index, { isMethod: e.target.checked })}
-            />
-            方法
-          </label>
-          <label className="panel-label panel-checkbox-row">
-            <input
-              type="checkbox"
-              checked={member.isStatic}
-              onChange={(e) => updateMember(index, { isStatic: e.target.checked })}
-            />
-            静态
-          </label>
-          <label className="panel-label panel-checkbox-row">
-            <input
-              type="checkbox"
-              checked={member.isAbstract}
-              onChange={(e) => updateMember(index, { isAbstract: e.target.checked })}
-            />
-            抽象
-          </label>
-          <button
-            type="button"
-            className="panel-reset-btn"
-            onClick={() => removeMember(index)}
-          >
-            删除成员
-          </button>
-        </div>
-      ))}
-      <button type="button" className="panel-reset-btn" onClick={addMember}>
-        添加成员
-      </button>
-    </>
+/**
+ * 从 parentId 嵌套推断包含的类（NamespaceEditor 只读展示用）
+ *
+ * 过滤 nodes 中 parentId===namespaceNodeId 且 type==='class-box' 的节点
+ */
+function inferContainedClasses(
+  namespaceNodeId: string,
+  nodes: readonly MermaidNode[] | undefined,
+): readonly MermaidNode[] {
+  if (!nodes) return [];
+  return nodes.filter(
+    (n) => n.parentId === namespaceNodeId && n.type === 'class-box',
   );
 }
 
-// === 辅助函数 ===
+/**
+ * 用户在 NoteEditor 选择 classId 时，创建/更新/删除 note-edge（两者都支持的核心处理器）
+ *
+ * 实现逻辑（对齐设计文档接口签名）:
+ *   - 查找现有 note-edge（source===noteNodeId && type==='note-edge'）
+ *   - classId === undefined：删除现有 note-edge（如有）
+ *   - classId !== undefined && 现有 note-edge 存在：更新 note-edge.target = classId
+ *   - classId !== undefined && 无现有 note-edge：创建新 note-edge
+ *
+ * 数据源统一为 note-edge 连线（单一数据源），表单选择是编辑 note-edge 的一种方式
+ */
+function handleSelectNoteClassId(
+  noteNodeId: string,
+  classId: string | undefined,
+  edges: readonly MermaidEdge[] | undefined,
+  onUpdateEdges: ((edges: MermaidEdge[]) => void) | undefined,
+): void {
+  if (!edges || !onUpdateEdges) return;
 
-/** 判断节点是否为 subgraph 节点 */
-function isSubgraphNode(node: MermaidNode): boolean {
-  return node.data.isSubgraph === true;
+  const existingIndex = edges.findIndex(
+    (e) => e.type === 'note-edge' && e.source === noteNodeId,
+  );
+  const hasExisting = existingIndex >= 0;
+
+  // classId === undefined：删除现有 note-edge（如有）
+  if (classId === undefined) {
+    if (hasExisting) {
+      const newEdges = edges.filter((_, i) => i !== existingIndex);
+      onUpdateEdges(newEdges);
+    }
+    return;
+  }
+
+  // classId !== undefined && 现有 note-edge 存在：更新 note-edge.target = classId
+  if (hasExisting) {
+    const newEdges = edges.map((e, i) =>
+      i === existingIndex ? { ...e, target: classId } : e,
+    );
+    onUpdateEdges(newEdges);
+    return;
+  }
+
+  // classId !== undefined && 无现有 note-edge：创建新 note-edge
+  // 对齐模块4 onConnect note-edge 分支：edgeStyle='dotted', type='note-edge'
+  const newNoteEdge: MermaidEdge = {
+    id: `note-edge-${Date.now()}`,
+    source: noteNodeId,
+    target: classId,
+    type: 'note-edge',
+    data: { edgeStyle: 'dotted' },
+  };
+  onUpdateEdges([...edges, newNoteEdge]);
 }
+
+// === 通用辅助函数 ===
+
+// 注：原本地 isSubgraphNode 函数已删除，统一使用 graph-canvas-helpers.ts 的 isContainerNode
+// （单一数据源 institution §1.1，覆盖 subgraph + class-namespace + data.isSubgraph 三种判定）

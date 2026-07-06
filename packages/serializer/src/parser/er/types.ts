@@ -100,10 +100,54 @@ export type EntityMap = Map<string, EntityNode>;
 /** ER 样式类映射类型 */
 export type EntityClassMap = Map<string, EntityClass>;
 
-/** jison parser 调用的 yy 对象接口（用于类型约束） */
+/**
+ * jison 语法中 attribute 的输入类型（keys/comment 可选，由 addAttributes 初始化）
+ *
+ * jison 语法动作传入的 attribute 可能不含 keys/comment 字段，
+ * addAttributes 内部规范化为 Attribute（keys/comment 必填）。
+ */
+export interface InputAttribute {
+  type: string;
+  name: string;
+  keys?: string[];
+  comment?: string;
+}
+
+/**
+ * jison 语法中 subgraph document 的列表项
+ *
+ * 可能是：
+ *   - 字符串（节点 ID，如 "CUSTOMER"）
+ *   - 方向对象（如 { stmt: 'dir', value: 'LR' }）
+ */
+export type SubGraphListItem = string | { stmt: string; value: string };
+
+/** jison 语法中 addSubGraph 的 title 参数类型 */
+export interface SubGraphTitle {
+  text: string;
+  type?: string;
+}
+
+/**
+ * ErDB yy 适配器契约，作为 ErRecognizerCollector / ErDB 实现的接口。
+ *
+ * 参考 FlowDBYY / ClassDBYY 模式，jison 通过 yy.xxx 调用这些方法/属性。
+ *
+ * 10 个 yy 方法（jison grammar 引用）+ 1 个 enterScope 方法（subgraphStart 显式调用）
+ * + 3 个公共属性（jison 引用）。
+ *
+ * jison yy 浅拷贝约束：
+ * jison parser 在 parse 开始时浅拷贝 this.yy 到 sharedState.yy（for...in + hasOwnProperty），
+ * getter/setter 属性会被调用 getter 读取值后作为普通值属性赋值到 sharedState.yy，accessor 失效。
+ * 因此 subgraphDepth 必须是普通数字属性（jison 直接 ++/--），不能通过 getter/setter 拦截触发 enterScope。
+ * enterScope 由 er.jison 的 subgraphStart 非终结符显式调用（对齐 flow.jison line 394-396 模式）。
+ *
+ * 设计文档：docs/design/fractal-design-20260707-erDiagram重构/...-模块1-识别器.md
+ */
 export interface ErDBYY {
+  // 10 个 yy 方法
   addEntity: (name: string, alias?: string) => EntityNode;
-  addAttributes: (entityName: string, attribs: Attribute[]) => void;
+  addAttributes: (entityName: string, attribs: InputAttribute[]) => void;
   addRelationship: (entA: string, rolA: string, entB: string, rSpec: RelSpec) => void;
   setDirection: (dir: string) => void;
   addCssStyles: (ids: string[], styles: string[]) => void;
@@ -111,13 +155,22 @@ export interface ErDBYY {
   setClass: (ids: string[], classNames: string[]) => void;
   addSubGraph: (
     _id: { text: string },
-    list: string[],
-    _title: { text: string; type?: string },
+    list: SubGraphListItem[],
+    _title: SubGraphTitle,
   ) => string;
   setAccTitle: (title: string) => void;
   setAccDescription: (desc: string) => void;
+
+  // subgraph 嵌套管理（jison subgraphStart 显式调用）
+  // ErRecognizerCollector 实现：push 新空 scope 到 pendingStack
+  // ErDB 实现：no-op（subgraph 嵌套通过 document list 参数管理，不依赖 scope 栈）
+  enterScope: () => void;
+
+  // 3 个公共属性（jison 引用）
+  // subgraphDepth：普通数字属性，jison 直接 ++/--，用于 direction 双路径判断
+  // （subgraphDepth=0 时 direction 走 yy.setDirection，>0 时作为 list 一部分传给 addSubGraph）
+  // 不用于触发 enterScope（由 subgraphStart 显式调用），与 pendingStack 并行维护
+  subgraphDepth: number;
   Cardinality: typeof import('./constants.js').CARDINALITY;
   Identification: typeof import('./constants.js').IDENTIFICATION;
-  /** jison 语法中读写 subgraphDepth 用于跟踪嵌套深度 */
-  subgraphDepth: number;
 }

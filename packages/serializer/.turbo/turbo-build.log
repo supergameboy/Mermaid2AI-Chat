@@ -27,13 +27,13 @@
 [34mCJS[39m Build start
 [32mCJS[39m [1mdist\browser.cjs [22m[32m863.22 KB[39m
 [32mCJS[39m [1mdist\index.cjs   [22m[32m863.21 KB[39m
-[32mCJS[39m ⚡️ Build success in 142ms
+[32mCJS[39m ⚡️ Build success in 130ms
 [32mESM[39m [1mdist\index.js          [22m[32m5.92 KB[39m
 [32mESM[39m [1mdist\browser.js        [22m[32m5.92 KB[39m
 [32mESM[39m [1mdist\chunk-5QSJZOS4.js [22m[32m854.88 KB[39m
-[32mESM[39m ⚡️ Build success in 143ms
+[32mESM[39m ⚡️ Build success in 131ms
 [34mDTS[39m Build start
-[32mDTS[39m ⚡️ Build success in 3716ms
+[32mDTS[39m ⚡️ Build success in 3876ms
 [32mDTS[39m [1mdist\browser.d.ts  [22m[32m175.68 KB[39m
 [32mDTS[39m [1mdist\index.d.ts    [22m[32m5.32 KB[39m
 [32mDTS[39m [1mdist\browser.d.cts [22m[32m175.68 KB[39m

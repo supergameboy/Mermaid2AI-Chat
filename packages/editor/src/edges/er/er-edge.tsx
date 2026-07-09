@@ -1,5 +1,5 @@
 /**
- * ER 关系边组件 — 渲染 erDiagram 的关系边（curveBasis + 10 marker + relationshipLabelBox）
+ * ER 关系边组件 — 渲染 erDiagram 的关系边（Bezier 曲线 + 10 marker + relationshipLabelBox）
  *
  * 单一职责：根据双端基数渲染对应 marker，显示角色标签和关系线型
  *
@@ -7,7 +7,7 @@
  *   - useBoundaryConnection 计算边界连接点（复用流程图统一算法）
  *   - CSS 变量适配暗色模式（var(--er-edge-stroke) 等）
  *   - 10 marker 映射：5 种基数 × Start/End（对齐官方 erRenderer 双端 marker）
- *   - curveBasis 曲线路径（D3 line().curve(curveBasis)，决策2方案A，对齐官方 erRenderer.js）
+ *   - Bezier 曲线路径（React Flow getBezierPath，对齐项目其他边组件）
  *   - relationshipLabelBox（rect 背景 + text 标签，对齐官方 erRenderer）
  *   - 线型：erIdentification='non-identifying' → strokeDasharray='8,8'（对齐官方，实线/虚线）
  *
@@ -34,12 +34,12 @@ import { memo } from 'react';
 import {
   BaseEdge,
   EdgeLabelRenderer,
+  getBezierPath,
   Position,
   type EdgeProps,
 } from '@xyflow/react';
 import type { MermaidEdgeData, ERCardinality } from '@mermaid2aichat/serializer';
 import { useBoundaryConnection } from '../boundary-connection.js';
-import { getErCurvePath } from './er-curve-path.js';
 import {
   ER_CARDINALITY_TO_MARKER_START,
   ER_CARDINALITY_TO_MARKER_END,
@@ -91,7 +91,7 @@ function toMarkerEndUrl(card: ERCardinality | undefined): string | undefined {
 // ============================================================
 
 /**
- * ER 关系边组件 — curveBasis + 10 marker + relationshipLabelBox + CSS 变量
+ * ER 关系边组件 — Bezier 曲线 + 10 marker + relationshipLabelBox + CSS 变量
  *
  * 套用 ClassEdgeComponent 模式：
  *   - useBoundaryConnection 计算边界连接点
@@ -100,7 +100,7 @@ function toMarkerEndUrl(card: ERCardinality | undefined): string | undefined {
  *   - 中点 relationshipLabelBox（角色标签 erRoleA）
  *
  * ER 特化：
- *   - curveBasis 曲线路径（D3 line().curve(curveBasis)，对齐官方 erRenderer.js）
+ *   - Bezier 曲线路径（React Flow getBezierPath，对齐项目其他边组件）
  *   - 线型：erIdentification='non-identifying' → strokeDasharray='8,8'（对齐官方）
  *   - md-parent B 端校验（程序错误抛错，不 fallback）
  */
@@ -152,7 +152,7 @@ export const ErEdgeComponent = memo(function ErEdgeComponent({
     targetY,
     targetPosition: targetPosition as Position,
   };
-  const [edgePath, labelX, labelY] = getErCurvePath(pathParams);
+  const [edgePath, labelX, labelY] = getBezierPath(pathParams);
 
   return (
     <>
@@ -161,7 +161,7 @@ export const ErEdgeComponent = memo(function ErEdgeComponent({
         path={edgePath}
         style={{
           stroke: strokeColor,
-          strokeWidth: selected ? 3 : 2,
+          strokeWidth: 2,
           ...(strokeDasharray !== undefined ? { strokeDasharray } : {}),
         }}
         markerStart={markerStart}

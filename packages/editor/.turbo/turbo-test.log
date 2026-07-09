@@ -1,0 +1,89 @@
+
+> @mermaid2aichat/editor@1.0.0 test C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/editor[39m
+
+ [32m✓[39m test/sequence/b3-cleanup-verify.test.ts [2m([22m[2m46 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m test/sequence/svg-coords.test.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m test/sequence/validate-activation-pairing.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m test/sequence/use-sequence-reorder.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 37[2mms[22m[39m
+ [32m✓[39m test/sequence/use-sequence-connect.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 36[2mms[22m[39m
+[90mstderr[2m | test/sequence/central-connection-render.test.tsx[2m > [22m[2mCentralConnectionRender[2m > [22m[2mforward 类型（在 toX 位置渲染 1 个圆形）[2m > [22m[2m应在 toX 位置渲染 1 个 circle
+[22m[39mWarning: The tag <circle> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at circle
+    at g
+    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
+Warning: The tag <g> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at g
+    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
+
+[90mstderr[2m | test/sequence/arrow-markers.test.tsx[2m > [22m[2mSequenceArrowMarkers[2m > [22m[2m应渲染 9 个 marker（5 现有 + 4 新增）
+[22m[39mWarning: The tag <path> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at path
+    at marker
+    at SequenceArrowMarkers
+Warning: The tag <marker> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at marker
+    at SequenceArrowMarkers
+Warning: The tag <circle> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at circle
+    at marker
+    at SequenceArrowMarkers
+
+ [32m✓[39m test/sequence/central-connection-render.test.tsx [2m([22m[2m46 tests[22m[2m)[22m[90m 46[2mms[22m[39m
+ [32m✓[39m test/sequence/arrow-markers.test.tsx [2m([22m[2m39 tests[22m[2m)[22m[90m 50[2mms[22m[39m
+ [32m✓[39m test/sequence/bounds-activations.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m test/sequence/sequence-bounds.test.ts [2m([22m[2m33 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+ [32m✓[39m test/sequence/use-sequence-viewport.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 51[2mms[22m[39m
+ [32m✓[39m test/sequence/dangling-activate-filter.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m test/sequence/sequence-layout.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32m✓[39m test/layouts/dagre-layout.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 111[2mms[22m[39m
+ [32m✓[39m test/helpers/find-start-node.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 3[2mms[22m[39m
+[90mstderr[2m | test/sequence/components.test.tsx[2m > [22m[2mParticipantRow[2m > [22m[2m应接收 layout prop 渲染顶部 actor（transform=translate(layout.x, layout.y)）
+[22m[39mWarning: The tag <rect> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at rect
+    at g
+    at ParticipantRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\participant-row.tsx:123:3)
+Warning: The tag <tspan> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at tspan
+    at text
+    at g
+    at ParticipantRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\participant-row.tsx:123:3)
+Warning: The tag <text> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at text
+    at g
+    at ParticipantRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\participant-row.tsx:123:3)
+Warning: The tag <g> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at g
+    at ParticipantRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\participant-row.tsx:123:3)
+
+[90mstderr[2m | test/sequence/components.test.tsx[2m > [22m[2mLifeline[2m > [22m[2m应接收 layout prop + bottomY 渲染生命线（x1=x2=layout.centerX, y2=bottomY）
+[22m[39mWarning: The tag <line> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at line
+    at Lifeline2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\lifeline.tsx:5:66)
+
+[90mstderr[2m | test/sequence/components.test.tsx[2m > [22m[2mMessageRow[2m > [22m[2mcentral-connection 三种类型渲染圆形节点[2m > [22m[2mcentral-connection（forward）应渲染 1 个 circle 在 toX 位置
+[22m[39mWarning: The tag <circle> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at circle
+    at g
+    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
+    at g
+    at MessageRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\message-row.tsx:65:3)
+
+[90mstderr[2m | test/sequence/components.test.tsx[2m > [22m[2mMessageRow[2m > [22m[2mcentral-connection 自环走 isSelfCall 半圆分支[2m > [22m[2mcentral-connection 自环（source === target）应渲染 path 元素（半圆）+ circle 元素
+[22m[39mWarning: The tag <path> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at path
+    at g
+    at MessageRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\message-row.tsx:65:3)
+
+ [32m✓[39m test/sequence/components.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[90m 55[2mms[22m[39m
+ [32m✓[39m test/integration/edit-test.test.tsx [2m([22m[2m79 tests[22m[2m)[22m[90m 229[2mms[22m[39m
+ [32m✓[39m test/integration/render-test.test.tsx [2m([22m[2m32 tests[22m[2m)[22m[90m 42[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m17 passed[39m[22m[90m (17)[39m
+[2m      Tests [22m [1m[32m443 passed[39m[22m[90m (443)[39m
+[2m   Start at [22m 08:47:17
+[2m   Duration [22m 7.14s[2m (transform 5.05s, setup 24.28s, collect 12.43s, tests 732ms, environment 27.72s, prepare 6.13s)[22m
+

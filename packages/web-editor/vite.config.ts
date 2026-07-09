@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  base: '/Mermaid2AI-Chat/',
   plugins: [react()],
   resolve: {
     alias: [

@@ -11,6 +11,8 @@
  * 关键设计:
  *   - compound: true 支持 subgraph 嵌套（parentId → dagre parent）
  *   - 动态节点尺寸（非 subgraph 用 computeNodeSize 重算；subgraph 用默认值作为 dagre 初始尺寸，由 calculateSubgraphSize 独立计算输出尺寸）
+ *   - 两阶段布局（第一阶段 compound 图算子节点相对位置与实际子图尺寸；
+ *     第二阶段用扁平图按实际尺寸重跑 dagre 确保 sibling 非重叠，保留第一阶段子节点相对位置）
  *   - 边 minlen 支持（edge.data.length → dagre minlen）
  *   - 自环边特殊处理（source === target，不参与 dagre 排名，绕节点一圈）
  *   - ranksep=120, nodesep=60（增大间距减少交叉）
@@ -62,7 +64,7 @@ const SUBGRAPH_VERTICAL_PADDING = 60;
 export function layoutWithDagre(
   nodes: MermaidNode[],
   edges: MermaidEdge[],
-  direction: FlowchartDirection = 'TD',
+  direction: FlowchartDirection = 'TB',
   metadata?: GraphMetadata,
 ): { nodes: MermaidNode[]; edges: MermaidEdge[] } {
   // 空画布直接返回
@@ -108,17 +110,38 @@ export function layoutWithDagre(
     }
   }
 
-  // 计算布局
+  // 计算布局（第一阶段：用默认/估算尺寸）
   dagre.layout(g);
 
+  // 构建 parentId → 直接子节点 映射（两阶段共用，不依赖 dagre 结果）
+  const childrenMap = new Map<string, MermaidNode[]>();
+  for (const node of nodes) {
+    if (!node.parentId) continue;
+    const siblings = childrenMap.get(node.parentId) ?? [];
+    siblings.push(node);
+    childrenMap.set(node.parentId, siblings);
+  }
+
+  // 计算子图嵌套深度，用于自底向上处理
+  function getNestingDepth(nodeId: string): number {
+    const node = nodes.find((n) => n.id === nodeId);
+    if (!node?.parentId) return 0;
+    return 1 + getNestingDepth(node.parentId);
+  }
+
+  // 收集所有子图节点，按嵌套深度降序排列（最深优先，保证内层先计算）
+  const subgraphNodes = nodes.filter(isContainerNode);
+  subgraphNodes.sort((a, b) => getNestingDepth(b.id) - getNestingDepth(a.id));
+
+  // 第一阶段：dagre 用默认尺寸布局 → 收集相对位置 → 计算实际子图尺寸 → 居中子节点
+
   // 1. 收集 dagre 输出的绝对位置（节点中心 → 左上角）和尺寸
-  // Bug2 修复：对 subgraph 节点使用 dagre 输出尺寸（dagre compound 模式会自动扩展父节点尺寸以包含所有子节点），
-  // 而非输入尺寸（默认 300x200），确保一次布局即得到正确的子节点相对位置和 subgraph 包围盒
+  // subgraph 节点使用 dagre 计算的真实尺寸（compound 模式自动扩展父节点以包含子节点），
+  // 普通节点使用 getNodeSize 输入尺寸
   const absolutePositions = new Map<string, { x: number; y: number; width: number; height: number }>();
   for (const node of nodes) {
     const dagreNode = g.node(node.id);
     if (!dagreNode) continue;
-    // subgraph 节点使用 dagre 计算的真实尺寸，普通节点使用输入尺寸
     const nodeIsSubgraph = isContainerNode(node);
     const width = nodeIsSubgraph ? dagreNode.width : getNodeSize(node).width;
     const height = nodeIsSubgraph ? dagreNode.height : getNodeSize(node).height;
@@ -146,29 +169,8 @@ export function layoutWithDagre(
     }
   }
 
-  // 3. 计算子图真实尺寸：递归包含所有后代节点
-  // 构建 parentId → 直接子节点 映射
-  const childrenMap = new Map<string, MermaidNode[]>();
-  for (const node of nodes) {
-    if (!node.parentId) continue;
-    const siblings = childrenMap.get(node.parentId) ?? [];
-    siblings.push(node);
-    childrenMap.set(node.parentId, siblings);
-  }
-
-  // 计算子图嵌套深度，用于自底向上处理
-  function getNestingDepth(nodeId: string): number {
-    const node = nodes.find((n) => n.id === nodeId);
-    if (!node?.parentId) return 0;
-    return 1 + getNestingDepth(node.parentId);
-  }
-
-  // 收集所有子图节点，按嵌套深度降序排列（最深优先，保证内层先计算）
-  const subgraphNodes = nodes.filter(isContainerNode);
-  subgraphNodes.sort((a, b) => getNestingDepth(b.id) - getNestingDepth(a.id));
-
+  // 3. 计算子图真实尺寸：基于直接子节点包围盒 + padding，并居中子节点
   const subgraphSizeMap = new Map<string, { width: number; height: number }>();
-
   for (const node of subgraphNodes) {
     // 仅遍历存在于 dagre 图中的子图节点（防止孤儿 parentId 导致崩溃）
     if (!g.hasNode(node.id)) continue;
@@ -213,33 +215,101 @@ export function layoutWithDagre(
 
     subgraphSizeMap.set(node.id, { width, height });
 
-    // 调整子图位置和子节点相对位置（与 recalculateSubgraphSizes 统一）
-    // dagre 算的子节点位置基于 dagreNode.height 居中分布，与 calculateSubgraphSize 算出的子图尺寸不匹配
-    // 通过平移子图原点和反向平移子节点相对坐标，使子节点在子图内按 padding 对称分布
-    // 子节点绝对位置（subgraph.position + child.position）保持不变
+    // 调整子节点相对坐标使内容在子图内按 padding 居中
+    // 子图位置保持 dagre 分配值，不独立偏移——独立偏移会破坏 dagre 的 sibling 非重叠布局
     if (!Number.isFinite(minX) || !Number.isFinite(minY)) continue;
 
-    const offsetX = minX - SUBGRAPH_HORIZONTAL_PADDING;
-    const offsetY = minY - SUBGRAPH_TITLE_HEIGHT - SUBGRAPH_VERTICAL_PADDING;
+    const adjustX = SUBGRAPH_HORIZONTAL_PADDING - minX;
+    const adjustY = SUBGRAPH_TITLE_HEIGHT + SUBGRAPH_VERTICAL_PADDING - minY;
 
-    // 更新子图位置（相对父 subgraph 或绝对位置）
-    const subgraphPos = relativePositions.get(node.id);
-    if (subgraphPos) {
-      relativePositions.set(node.id, {
-        ...subgraphPos,
-        x: subgraphPos.x + offsetX,
-        y: subgraphPos.y + offsetY,
-      });
-    }
-
-    // 同步反向调整所有直接子节点的相对坐标
     for (const child of directChildren) {
       const childPos = relativePositions.get(child.id);
       if (!childPos) continue;
       relativePositions.set(child.id, {
         ...childPos,
-        x: childPos.x - offsetX,
-        y: childPos.y - offsetY,
+        x: childPos.x + adjustX,
+        y: childPos.y + adjustY,
+      });
+    }
+  }
+
+  // 第二阶段：用实际子图尺寸构建扁平图（无 compound 关系）重跑 dagre，确保 sibling 间距
+  //
+  // 根因：dagre compound 模式有两个问题：
+  //   1. 根据子节点包围盒重新计算父节点尺寸，忽略通过 setNode 设置的 width/height
+  //   2. compound 模式下 sibling 间距基于 dagre 内部计算的尺寸（含 compound padding），
+  //      与我们渲染用的实际尺寸不一致 → 即使 dagre 尺寸 > 我们的尺寸，仍可能出现 sibling 重叠
+  //
+  // 解决方案：**始终**构建扁平图（compound: false），只包含根级节点（无 parentId）。
+  //   - subgraph 用第一阶段计算的实际尺寸（subgraphSizeMap）
+  //   - 普通根节点用 getNodeSize
+  //   - 跨子图边映射为根节点之间的边（child → root ancestor）
+  // dagre 对扁平节点直接使用我们设置的尺寸做 sibling 间距，无 compound 重新计算。
+  //
+  // 子节点相对位置保持第一阶段值（含居中调整），不受第二阶段影响——子节点 position 是相对
+  // 父 subgraph 左上角的偏移，不随父 subgraph 绝对位置变化而变化。
+  //
+  // 注意：只要存在 ≥2 个根级节点就运行第二阶段。单个根节点时跳过（无 sibling 无需重排）。
+  const rootNodes = nodes.filter((n) => !n.parentId);
+  if (rootNodes.length >= 2) {
+    // 构建 childId → rootId 映射（沿 parentId 链回溯到根）
+    const rootOf = new Map<string, string>();
+    for (const node of nodes) {
+      let currentId: string = node.id;
+      let currentParentId: string | undefined = node.parentId;
+      while (currentParentId) {
+        const parent = nodes.find((n) => n.id === currentParentId);
+        if (!parent) break;
+        currentId = parent.id;
+        currentParentId = parent.parentId;
+      }
+      rootOf.set(node.id, currentId);
+    }
+
+    // 扁平图：只含根级节点
+    const flatGraph = new dagre.graphlib.Graph({ compound: false });
+    flatGraph.setGraph({
+      rankdir: toDagreRankDir(direction),
+      ranksep: RANK_SEP,
+      nodesep: NODE_SEP,
+      marginx: 20,
+      marginy: 20,
+      edgesep: 20,
+      acyclicer: 'greedy',
+    });
+    flatGraph.setDefaultEdgeLabel(() => ({}));
+
+    for (const node of rootNodes) {
+      const size = isContainerNode(node)
+        ? (subgraphSizeMap.get(node.id) ?? getNodeSize(node))
+        : getNodeSize(node);
+      flatGraph.setNode(node.id, { width: size.width, height: size.height });
+    }
+
+    // 跨根边：child → root 映射后，跳过同根边（子图内部边不影响根级布局）
+    for (const edge of edges) {
+      if (edge.source === edge.target) continue; // 跳过自环
+      const sourceRoot = rootOf.get(edge.source);
+      const targetRoot = rootOf.get(edge.target);
+      if (!sourceRoot || !targetRoot) continue;
+      if (sourceRoot === targetRoot) continue; // 同子图内部边
+      if (flatGraph.hasNode(sourceRoot) && flatGraph.hasNode(targetRoot)) {
+        flatGraph.setEdge(sourceRoot, targetRoot, {});
+      }
+    }
+
+    dagre.layout(flatGraph);
+
+    // 只更新根级节点位置（无 parentId 的节点）
+    for (const node of rootNodes) {
+      const dn = flatGraph.node(node.id);
+      if (!dn) continue;
+      const size = isContainerNode(node)
+        ? (subgraphSizeMap.get(node.id) ?? getNodeSize(node))
+        : getNodeSize(node);
+      relativePositions.set(node.id, {
+        x: dn.x - size.width / 2,
+        y: dn.y - size.height / 2,
       });
     }
   }
@@ -536,24 +606,17 @@ export function recalculateSubgraphSizes(nodes: MermaidNode[]): MermaidNode[] {
     const contentWidth = maxX - minX;
     const contentHeight = maxY - minY;
 
-    // 计算子图原点应如何移动，使子节点包围盒紧贴内容区内边界
-    // 四周留出与 dagre 布局一致的安全距离
-    const offsetX = minX - SUBGRAPH_HORIZONTAL_PADDING;
-    const offsetY = minY - SUBGRAPH_TITLE_HEIGHT - SUBGRAPH_VERTICAL_PADDING;
+    // 仅调整子节点相对坐标使内容在子图内按 padding 居中
+    // 子图位置保持不变，不独立偏移——与 layoutWithDagre 保持一致
+    const adjustX = SUBGRAPH_HORIZONTAL_PADDING - minX;
+    const adjustY = SUBGRAPH_TITLE_HEIGHT + SUBGRAPH_VERTICAL_PADDING - minY;
 
-    // 更新子图位置（视觉绝对位置不变，子节点相对坐标同步反向调整）
-    subgraph.position = {
-      x: subgraph.position.x + offsetX,
-      y: subgraph.position.y + offsetY,
-    };
-
-    // 同步调整所有直接子节点的相对坐标
     for (const childId of childIds) {
       const child = nodeMap.get(childId);
       if (!child) continue;
       child.position = {
-        x: child.position.x - offsetX,
-        y: child.position.y - offsetY,
+        x: child.position.x + adjustX,
+        y: child.position.y + adjustY,
       };
     }
 

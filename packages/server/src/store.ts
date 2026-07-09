@@ -134,7 +134,7 @@ export interface EditorStore {
 
 /** 创建空白画布（flowchart 类型） */
 function createEmptyCanvas(): CanvasState {
-  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TD' };
+  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' };
 }
 
 /** 创建默认消费状态 */

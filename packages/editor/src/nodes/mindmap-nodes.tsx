@@ -108,7 +108,7 @@ function MindmapNodeBase({ data, selected, mindmapType }: MindmapNodeBaseProps) 
 /** MindmapDefault 节点组件 — 渲染默认形状（无边框，仅底线） */
 export const MindmapDefaultComponent = memo(function MindmapDefaultComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapDefaultFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="default" />;
 });
@@ -117,7 +117,7 @@ MindmapDefaultComponent.displayName = 'MindmapDefault';
 /** MindmapRect 节点组件 — 渲染矩形形状 */
 export const MindmapRectComponent = memo(function MindmapRectComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapRectFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="rect" />;
 });
@@ -126,7 +126,7 @@ MindmapRectComponent.displayName = 'MindmapRect';
 /** MindmapRounded 节点组件 — 渲染圆角矩形形状 */
 export const MindmapRoundedComponent = memo(function MindmapRoundedComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapRoundedFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="rounded" />;
 });
@@ -135,7 +135,7 @@ MindmapRoundedComponent.displayName = 'MindmapRounded';
 /** MindmapCircle 节点组件 — 渲染圆形形状 */
 export const MindmapCircleComponent = memo(function MindmapCircleComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapCircleFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="circle" />;
 });
@@ -144,7 +144,7 @@ MindmapCircleComponent.displayName = 'MindmapCircle';
 /** MindmapCloud 节点组件 — 渲染云形形状 */
 export const MindmapCloudComponent = memo(function MindmapCloudComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapCloudFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="cloud" />;
 });
@@ -153,7 +153,7 @@ MindmapCloudComponent.displayName = 'MindmapCloud';
 /** MindmapBang 节点组件 — 渲染爆炸形形状 */
 export const MindmapBangComponent = memo(function MindmapBangComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapBangFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="bang" />;
 });
@@ -162,7 +162,7 @@ MindmapBangComponent.displayName = 'MindmapBang';
 /** MindmapHexagon 节点组件 — 渲染六边形形状 */
 export const MindmapHexagonComponent = memo(function MindmapHexagonComponent({
   data,
-  selected,
+  selected = false,
 }: NodeProps<MindmapHexagonFlowNode>) {
   return <MindmapNodeBase data={data} selected={selected} mindmapType="hexagon" />;
 });

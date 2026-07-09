@@ -82,7 +82,7 @@ export function SpecializedShell(props: SpecializedShellProps) {
   const [codeError, setCodeError] = useState<string | null>(null);
   // 数据图表不使用方向/连线模式，提供默认值满足 Toolbar 接口
   const [connectionMode] = useState<ConnectionMode>('direction');
-  const [localDirection] = useState<FlowchartDirection>('TD');
+  const [localDirection] = useState<FlowchartDirection>('TB');
 
   // ============================================================
   // Stage 7：CodeConverter + CanvasEmitter 服务实例（通过 useCanvasServices 统一管理）

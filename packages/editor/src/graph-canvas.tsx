@@ -948,7 +948,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         // 同类型更新：应用解析结果到当前画布
         if (isGraphCanvasState(newCanvas)) {
           const { nodes, edges, direction, metadata: newMetadata } = newCanvas;
-          const safeDirection = direction ?? 'TD';
+          const safeDirection = direction ?? 'TB';
 
           // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 emitCanvasChange
           setLocalDirection(safeDirection);

@@ -183,7 +183,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [connectionMode] = useState<ConnectionMode>('direction');
-  const [localDirection] = useState<FlowchartDirection>('TD');
+  const [localDirection] = useState<FlowchartDirection>('TB');
 
   // refs 用于回调中读取最新值
   const participantsRef = useRef(participants);

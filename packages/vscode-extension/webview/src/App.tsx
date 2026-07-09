@@ -70,15 +70,15 @@ function deriveGraphFields(canvas: CanvasState): {
     return {
       nodes: canvas.nodes,
       edges: canvas.edges,
-      direction: canvas.direction ?? 'TD',
+      direction: canvas.direction ?? 'TB',
       metadata: canvas.metadata,
     };
   }
-  return { nodes: [], edges: [], direction: 'TD', metadata: undefined };
+  return { nodes: [], edges: [], direction: 'TB', metadata: undefined };
 }
 
 function createDefaultCanvas(): CanvasState {
-  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TD' };
+  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' };
 }
 
 export default function App() {
@@ -90,7 +90,7 @@ export default function App() {
   // 图结构类型派生字段
   const [nodes, setNodes] = useState<MermaidNode[]>([]);
   const [edges, setEdges] = useState<MermaidEdge[]>([]);
-  const [direction, setDirection] = useState<FlowchartDirection>('TD');
+  const [direction, setDirection] = useState<FlowchartDirection>('TB');
   const [metadata, setMetadata] = useState<GraphMetadata | undefined>(undefined);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [consumed, setConsumed] = useState(false);

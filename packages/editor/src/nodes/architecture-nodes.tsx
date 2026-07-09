@@ -61,7 +61,7 @@ function FourDirectionHandles() {
 
 interface ArchServiceNodeProps {
   data: MermaidNodeData;
-  selected: boolean;
+  selected?: boolean;
 }
 
 /**
@@ -122,7 +122,7 @@ ArchServiceComponent.displayName = 'ArchServiceComponent';
 
 interface ArchJunctionNodeProps {
   data: MermaidNodeData;
-  selected: boolean;
+  selected?: boolean;
 }
 
 /**
@@ -158,7 +158,7 @@ ArchJunctionComponent.displayName = 'ArchJunctionComponent';
 
 interface ArchGroupNodeProps {
   data: MermaidNodeData;
-  selected: boolean;
+  selected?: boolean;
 }
 
 /**

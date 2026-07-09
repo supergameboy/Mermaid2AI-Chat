@@ -1,12 +1,157 @@
 
 > @mermaid2aichat/editor@1.0.0 build C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor
-> tsc && vite build
+> vite build && tsc --emitDeclarationOnly
 
-[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+[36mvite v5.4.10 [32mbuilding for production...[36m[39m
 transforming...
 [32m✓[39m 497 modules transformed.
 rendering chunks...
 computing gzip size...
-[2mdist/[22m[35mstyle.css  [39m[1m[2m 54.75 kB[22m[1m[22m[2m │ gzip:   8.91 kB[22m
-[2mdist/[22m[36mindex.js   [39m[1m[33m646.84 kB[39m[22m[2m │ gzip: 137.93 kB[22m
-[32m✓ built in 1.26s[39m
+[2mdist/[22m[35mstyle.css  [39m[1m[2m 53.98 kB[22m[1m[22m[2m │ gzip:   8.81 kB[22m
+[2mdist/[22m[36mindex.js   [39m[1m[33m647.65 kB[39m[22m[2m │ gzip: 138.17 kB[22m
+[32m✓ built in 1.19s[39m
+src/graph-canvas.tsx(139,58): error TS2344: Type 'MermaidEdge' does not satisfy the constraint 'Edge'.
+  Type 'MermaidEdge' is not assignable to type 'EdgeBase<Record<string, unknown>, string | undefined>'.
+    Types of property 'markerStart' are incompatible.
+      Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+            Types of property 'type' are incompatible.
+              Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(566,26): error TS2344: Type 'MermaidEdge' does not satisfy the constraint 'EdgeBase'.
+  Types of property 'markerStart' are incompatible.
+    Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+      Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+          Types of property 'type' are incompatible.
+            Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+              Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(601,34): error TS2345: Argument of type 'MermaidEdge' is not assignable to parameter of type 'EdgeBase | Connection'.
+  Type 'MermaidEdge' is not assignable to type 'EdgeBase'.
+    Types of property 'markerStart' are incompatible.
+      Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+            Types of property 'type' are incompatible.
+              Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(602,54): error TS2322: Type 'EdgeBase[]' is not assignable to type 'MermaidEdge[]'.
+  Type 'EdgeBase' is not assignable to type 'MermaidEdge'.
+    Types of property 'data' are incompatible.
+      Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
+        Type 'undefined' is not assignable to type 'MermaidEdgeData'.
+src/graph-canvas.tsx(626,36): error TS2345: Argument of type 'MermaidEdge' is not assignable to parameter of type 'EdgeBase | Connection'.
+  Type 'MermaidEdge' is not assignable to type 'EdgeBase'.
+    Types of property 'markerStart' are incompatible.
+      Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+            Types of property 'type' are incompatible.
+              Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(627,56): error TS2322: Type 'EdgeBase[]' is not assignable to type 'MermaidEdge[]'.
+  Type 'EdgeBase' is not assignable to type 'MermaidEdge'.
+    Types of property 'data' are incompatible.
+      Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
+        Type 'undefined' is not assignable to type 'MermaidEdgeData'.
+src/graph-canvas.tsx(647,34): error TS2345: Argument of type 'MermaidEdge' is not assignable to parameter of type 'EdgeBase | Connection'.
+  Type 'MermaidEdge' is not assignable to type 'EdgeBase'.
+    Types of property 'markerStart' are incompatible.
+      Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+            Types of property 'type' are incompatible.
+              Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(648,54): error TS2322: Type 'EdgeBase[]' is not assignable to type 'MermaidEdge[]'.
+  Type 'EdgeBase' is not assignable to type 'MermaidEdge'.
+    Types of property 'data' are incompatible.
+      Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
+        Type 'undefined' is not assignable to type 'MermaidEdgeData'.
+src/graph-canvas.tsx(670,34): error TS2345: Argument of type 'MermaidEdge' is not assignable to parameter of type 'EdgeBase | Connection'.
+  Type 'MermaidEdge' is not assignable to type 'EdgeBase'.
+    Types of property 'markerStart' are incompatible.
+      Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+            Types of property 'type' are incompatible.
+              Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(671,54): error TS2322: Type 'EdgeBase[]' is not assignable to type 'MermaidEdge[]'.
+  Type 'EdgeBase' is not assignable to type 'MermaidEdge'.
+    Types of property 'data' are incompatible.
+      Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
+        Type 'undefined' is not assignable to type 'MermaidEdgeData'.
+src/graph-canvas.tsx(681,32): error TS2345: Argument of type 'MermaidEdge' is not assignable to parameter of type 'EdgeBase | Connection'.
+  Type 'MermaidEdge' is not assignable to type 'EdgeBase'.
+    Types of property 'markerStart' are incompatible.
+      Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+        Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+            Types of property 'type' are incompatible.
+              Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(682,52): error TS2322: Type 'EdgeBase[]' is not assignable to type 'MermaidEdge[]'.
+  Type 'EdgeBase' is not assignable to type 'MermaidEdge'.
+    Types of property 'data' are incompatible.
+      Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
+        Type 'undefined' is not assignable to type 'MermaidEdgeData'.
+src/graph-canvas.tsx(1837,17): error TS2322: Type 'MermaidEdge[]' is not assignable to type 'Edge[]'.
+  Type 'MermaidEdge' is not assignable to type 'Edge'.
+    Type 'MermaidEdge' is not assignable to type 'EdgeBase<Record<string, unknown>, string | undefined>'.
+      Types of property 'markerStart' are incompatible.
+        Type 'EdgeMarker | undefined' is not assignable to type 'EdgeMarkerType | undefined'.
+          Type 'EdgeMarker' is not assignable to type 'EdgeMarkerType | undefined'.
+            Type 'import("C:/Users/super/Documents/trae_projects/mermaid\u53CD\u5411\u7F16\u8F91\u5668/packages/serializer/dist/browser").EdgeMarker' is not assignable to type 'import("C:/Users/super/Documents/trae_projects/VIBE_CODING_teaching/app/node_modules/.pnpm/@xyflow+system@0.0.42/node_modules/@xyflow/system/dist/esm/types/edges").EdgeMarker'.
+              Types of property 'type' are incompatible.
+                Type '"arrow" | "arrowclosed"' is not assignable to type 'MarkerType'.
+                  Type '"arrow"' is not assignable to type 'MarkerType'.
+src/graph-canvas.tsx(1839,17): error TS2322: Type '(changes: EdgeChange<MermaidEdge>[]) => void' is not assignable to type 'OnEdgesChange<Edge>'.
+  Types of parameters 'changes' and 'changes' are incompatible.
+    Type 'EdgeChange<Edge>[]' is not assignable to type 'EdgeChange<MermaidEdge>[]'.
+      Type 'EdgeChange<Edge>' is not assignable to type 'EdgeChange<MermaidEdge>'.
+        Type 'EdgeAddChange<Edge>' is not assignable to type 'EdgeChange<MermaidEdge>'.
+          Type 'EdgeAddChange<Edge>' is not assignable to type 'EdgeAddChange<MermaidEdge>'.
+            Type 'Edge' is not assignable to type 'MermaidEdge'.
+              Types of property 'data' are incompatible.
+                Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
+                  Type 'undefined' is not assignable to type 'MermaidEdgeData'.
+src/nodes/flowchart/flowchart-node.tsx(137,9): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/index.ts(149,3): error TS2322: Type 'MemoExoticComponent<({ data, selected }: ArchServiceNodeProps) => Element>' is not assignable to type 'ComponentType<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
+  Type 'MemoExoticComponent<({ data, selected }: ArchServiceNodeProps) => Element>' is not assignable to type 'FunctionComponent<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
+    Types of parameters 'props' and 'props' are incompatible.
+      Type 'Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }' is not assignable to type 'ArchServiceNodeProps'.
+        Types of property 'selected' are incompatible.
+          Type 'boolean | undefined' is not assignable to type 'boolean'.
+            Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/index.ts(150,3): error TS2322: Type 'MemoExoticComponent<({ data, selected }: ArchJunctionNodeProps) => Element>' is not assignable to type 'ComponentType<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
+  Type 'MemoExoticComponent<({ data, selected }: ArchJunctionNodeProps) => Element>' is not assignable to type 'FunctionComponent<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
+    Types of parameters 'props' and 'props' are incompatible.
+      Type 'Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }' is not assignable to type 'ArchJunctionNodeProps'.
+        Types of property 'selected' are incompatible.
+          Type 'boolean | undefined' is not assignable to type 'boolean'.
+            Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/index.ts(151,3): error TS2322: Type 'MemoExoticComponent<({ data, selected }: ArchGroupNodeProps) => Element>' is not assignable to type 'ComponentType<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
+  Type 'MemoExoticComponent<({ data, selected }: ArchGroupNodeProps) => Element>' is not assignable to type 'FunctionComponent<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
+    Types of parameters 'props' and 'props' are incompatible.
+      Type 'Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }' is not assignable to type 'ArchGroupNodeProps'.
+        Types of property 'selected' are incompatible.
+          Type 'boolean | undefined' is not assignable to type 'boolean'.
+            Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(113,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(122,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(131,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(140,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(149,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(158,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+src/nodes/mindmap-nodes.tsx(167,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+ ELIFECYCLE  Command failed with exit code 2.

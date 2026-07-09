@@ -40,7 +40,7 @@ export type FlowchartFlowNode = Node<ReactFlowNodeData, MermaidShapeType>;
 export type ConnectionMode = 'direction' | 'nearest';
 
 /** 画布方向 Context — 由 Canvas 提供，节点组件消费，用于动态设置 Handle 位置 */
-export const DirectionContext = createContext<FlowchartDirection>('TD');
+export const DirectionContext = createContext<FlowchartDirection>('TB');
 
 /** 连接模式 Context — 由 Canvas 提供，节点组件消费，用于根据模式渲染 Handle */
 export const ConnectionModeContext = createContext<ConnectionMode>('direction');
@@ -83,7 +83,7 @@ const POSITION_TO_OFFSET_KEY: Record<Position, keyof HandleOffsets> = {
 export const FlowchartNodeComponent = memo(function FlowchartNodeComponent({
   id,
   data,
-  selected,
+  selected = false,
   width: nodeWidth,
   height: nodeHeight,
 }: NodeProps<FlowchartFlowNode>) {

@@ -42,11 +42,11 @@ function deriveGraphFields(canvas: CanvasState): {
     return {
       nodes: canvas.nodes,
       edges: canvas.edges,
-      direction: canvas.direction ?? 'TD',
+      direction: canvas.direction ?? 'TB',
       metadata: canvas.metadata,
     };
   }
-  return { nodes: [], edges: [], direction: 'TD', metadata: undefined };
+  return { nodes: [], edges: [], direction: 'TB', metadata: undefined };
 }
 
 interface ClientEditorStore {
@@ -112,7 +112,7 @@ interface ClientEditorStore {
 
 /** 创建默认画布（flowchart） */
 function createDefaultCanvas(): CanvasState {
-  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TD' };
+  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' };
 }
 
 export const useEditorStore = create<ClientEditorStore>((set, get) => ({
@@ -124,7 +124,7 @@ export const useEditorStore = create<ClientEditorStore>((set, get) => ({
   activeCanvas: createDefaultCanvas(),
   nodes: [],
   edges: [],
-  direction: 'TD',
+  direction: 'TB',
   metadata: undefined,
   viewport: null,
   consumed: false,

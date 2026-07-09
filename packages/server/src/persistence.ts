@@ -237,7 +237,7 @@ export function createPersistenceService(viewsDir: string): PersistenceService {
         }
         return {
           ...v,
-          canvas: { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TD' },
+          canvas: { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' },
           consumed: { consumed: false, lastConsumedAt: null, canvasSource: null },
           viewport: { x: 0, y: 0, zoom: 1 },
         };

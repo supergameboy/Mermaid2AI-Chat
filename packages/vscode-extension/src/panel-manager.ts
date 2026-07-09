@@ -68,14 +68,14 @@ function deriveGraphFields(canvas: CanvasState): {
     return {
       nodes: canvas.nodes,
       edges: canvas.edges,
-      direction: canvas.direction ?? 'TD',
+      direction: canvas.direction ?? 'TB',
     };
   }
-  return { nodes: [], edges: [], direction: 'TD' };
+  return { nodes: [], edges: [], direction: 'TB' };
 }
 
 function createDefaultCanvas(): CanvasState {
-  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TD' };
+  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' };
 }
 
 const initialState: PanelState = {
@@ -84,7 +84,7 @@ const initialState: PanelState = {
   activeCanvas: createDefaultCanvas(),
   nodes: [],
   edges: [],
-  direction: 'TD',
+  direction: 'TB',
   viewport: null,
   consumed: false,
   lastConsumedAt: null,

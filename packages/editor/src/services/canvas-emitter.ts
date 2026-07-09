@@ -129,13 +129,19 @@ export function createCanvasEmitter(
       const serializeResult = codeConverter.canvasToCode(canvas);
       const mermaid = serializeResult.mermaid;
 
+      // 将序列化代码写入 canvas.rawCode，使服务端同步更新 rawCode
+      // 不写入则服务端保留旧 rawCode（含旧方向等），广播回客户端覆盖本地新代码
+      const canvasWithCode: CanvasState = isGraphCanvasState(canvas)
+        ? { ...canvas, rawCode: mermaid }
+        : canvas;
+
       // 从 GraphCanvasState 提取 snapshot（仅图结构类型有 snapshot）
-      const snapshot = extractSnapshot(canvas);
+      const snapshot = extractSnapshot(canvasWithCode);
 
       // 组装 payload 调用 onCanvasChange
       const payload: CanvasChangePayload = {
         snapshot,
-        fullState: canvas,
+        fullState: canvasWithCode,
         mermaid,
       };
       onCanvasChange(payload);
@@ -157,7 +163,7 @@ export function createCanvasEmitter(
  * CanvasSnapshot 字段：nodes/edges/direction（必填）/metadata?/rawCode?/needsLayout?
  *
  * direction 在 GraphCanvasState 是可选，在 CanvasSnapshot 是必填。
- * 提取时使用默认值 'TD'（与 graph-canvas 的 safeDirection 逻辑一致）。
+ * 提取时使用默认值 'TB'（与 graph-canvas 的 safeDirection 逻辑一致）。
  *
  * 非 GraphCanvasState 类型返回 undefined（数据图表类型无 snapshot 概念）。
  */
@@ -170,7 +176,7 @@ function extractSnapshot(canvas: CanvasState): CanvasSnapshot | undefined {
   const snapshot: CanvasSnapshot = {
     nodes: graphCanvas.nodes,
     edges: graphCanvas.edges,
-    direction: graphCanvas.direction ?? 'TD',
+    direction: graphCanvas.direction ?? 'TB',
     ...(graphCanvas.metadata !== undefined ? { metadata: graphCanvas.metadata } : {}),
     ...(graphCanvas.rawCode !== undefined ? { rawCode: graphCanvas.rawCode } : {}),
     ...(graphCanvas.needsLayout !== undefined ? { needsLayout: graphCanvas.needsLayout } : {}),

@@ -285,3 +285,174 @@ describe('layoutWithDagre - 方向切换 subgraph 尺寸', () => {
     expect(sg.height).toBeLessThan(tbSg.height!);
   });
 });
+
+// ============================================================
+// sibling subgraph 非重叠测试
+// ============================================================
+
+/**
+ * 计算节点的绝对边界框（递归累加父级 position）
+ * React Flow 子节点 position 是相对于父节点左上角的偏移
+ */
+function getAbsoluteBounds(
+  nodes: MermaidNode[],
+  id: string,
+): { x: number; y: number; right: number; bottom: number } {
+  const node = nodes.find((n) => n.id === id);
+  if (!node) throw new Error(`node ${id} not found`);
+
+  let x = node.position.x;
+  let y = node.position.y;
+  let currentParent = node.parentId;
+  while (currentParent) {
+    const parent = nodes.find((n) => n.id === currentParent);
+    if (!parent) break;
+    x += parent.position.x;
+    y += parent.position.y;
+    currentParent = parent.parentId;
+  }
+
+  const width = node.width ?? 0;
+  const height = node.height ?? 0;
+  return { x, y, right: x + width, bottom: y + height };
+}
+
+/**
+ * 检查两个边界框是否重叠（允许 1px 容差应对浮点误差）
+ */
+function boundsOverlap(
+  a: { x: number; y: number; right: number; bottom: number },
+  b: { x: number; y: number; right: number; bottom: number },
+  tolerance = 1,
+): boolean {
+  const overlapX = a.x < b.right - tolerance && b.x < a.right - tolerance;
+  const overlapY = a.y < b.bottom - tolerance && b.y < a.bottom - tolerance;
+  return overlapX && overlapY;
+}
+
+describe('layoutWithDagre - sibling subgraph 非重叠', () => {
+  /** 构造类似默认图的场景：多个 sibling subgraph，各含多个子节点 */
+  function makeMultiSubgraphScene(): { nodes: MermaidNode[]; edges: MermaidEdge[] } {
+    const nodes: MermaidNode[] = [
+      makeSubgraphNode('sg1', 'SG1'),
+      makeRectNode('A1', 'AAAA', 'sg1'),
+      makeRectNode('A2', 'BBBB', 'sg1'),
+      makeRectNode('A3', 'CCCC', 'sg1'),
+      makeRectNode('A4', 'DDDD', 'sg1'),
+      makeRectNode('A5', 'EEEE', 'sg1'),
+
+      makeSubgraphNode('sg2', 'SG2'),
+      makeRectNode('B1', 'FFFF', 'sg2'),
+      makeRectNode('B2', 'GGGG', 'sg2'),
+      makeRectNode('B3', 'HHHH', 'sg2'),
+      makeRectNode('B4', 'IIII', 'sg2'),
+      makeRectNode('B5', 'JJJJ', 'sg2'),
+
+      makeSubgraphNode('sg3', 'SG3'),
+      makeRectNode('C1', 'KKKK', 'sg3'),
+      makeRectNode('C2', 'LLLL', 'sg3'),
+      makeRectNode('C3', 'MMMM', 'sg3'),
+      makeRectNode('C4', 'NNNN', 'sg3'),
+      makeRectNode('C5', 'OOOO', 'sg3'),
+    ];
+    // 无跨子图边（与默认图一致），仅子图内部有边
+    const edges: MermaidEdge[] = [
+      makeEdge('A1', 'A2'),
+      makeEdge('A2', 'A3'),
+      makeEdge('B1', 'B2'),
+      makeEdge('B2', 'B3'),
+      makeEdge('C1', 'C2'),
+      makeEdge('C2', 'C3'),
+    ];
+    return { nodes, edges };
+  }
+
+  it('TB 方向：3 个 sibling subgraph（各 5 子节点）不应重叠', () => {
+    const { nodes, edges } = makeMultiSubgraphScene();
+    const result = layoutWithDagre(nodes, edges, 'TB');
+
+    const sg1 = getAbsoluteBounds(result.nodes, 'sg1');
+    const sg2 = getAbsoluteBounds(result.nodes, 'sg2');
+    const sg3 = getAbsoluteBounds(result.nodes, 'sg3');
+
+    expect(boundsOverlap(sg1, sg2)).toBe(false);
+    expect(boundsOverlap(sg1, sg3)).toBe(false);
+    expect(boundsOverlap(sg2, sg3)).toBe(false);
+  });
+
+  it('LR 方向：3 个 sibling subgraph（各 5 子节点）不应重叠', () => {
+    const { nodes, edges } = makeMultiSubgraphScene();
+    const result = layoutWithDagre(nodes, edges, 'LR');
+
+    const sg1 = getAbsoluteBounds(result.nodes, 'sg1');
+    const sg2 = getAbsoluteBounds(result.nodes, 'sg2');
+    const sg3 = getAbsoluteBounds(result.nodes, 'sg3');
+
+    expect(boundsOverlap(sg1, sg2)).toBe(false);
+    expect(boundsOverlap(sg1, sg3)).toBe(false);
+    expect(boundsOverlap(sg2, sg3)).toBe(false);
+  });
+
+  it('BT 方向：3 个 sibling subgraph 不应重叠', () => {
+    const { nodes, edges } = makeMultiSubgraphScene();
+    const result = layoutWithDagre(nodes, edges, 'BT');
+
+    const sg1 = getAbsoluteBounds(result.nodes, 'sg1');
+    const sg2 = getAbsoluteBounds(result.nodes, 'sg2');
+    const sg3 = getAbsoluteBounds(result.nodes, 'sg3');
+
+    expect(boundsOverlap(sg1, sg2)).toBe(false);
+    expect(boundsOverlap(sg1, sg3)).toBe(false);
+    expect(boundsOverlap(sg2, sg3)).toBe(false);
+  });
+
+  it('RL 方向：3 个 sibling subgraph 不应重叠', () => {
+    const { nodes, edges } = makeMultiSubgraphScene();
+    const result = layoutWithDagre(nodes, edges, 'RL');
+
+    const sg1 = getAbsoluteBounds(result.nodes, 'sg1');
+    const sg2 = getAbsoluteBounds(result.nodes, 'sg2');
+    const sg3 = getAbsoluteBounds(result.nodes, 'sg3');
+
+    expect(boundsOverlap(sg1, sg2)).toBe(false);
+    expect(boundsOverlap(sg1, sg3)).toBe(false);
+    expect(boundsOverlap(sg2, sg3)).toBe(false);
+  });
+
+  it('嵌套 subgraph：外层 sibling 不应因内层尺寸导致重叠', () => {
+    // sg_outer1 含 sg_inner1（5 子节点），sg_outer2 含 sg_inner2（5 子节点）
+    const nodes: MermaidNode[] = [
+      makeSubgraphNode('sg_outer1', 'Outer1'),
+      makeSubgraphNode('sg_inner1', 'Inner1', { parentId: 'sg_outer1' }),
+      makeRectNode('A1', 'AAAA', 'sg_inner1'),
+      makeRectNode('A2', 'BBBB', 'sg_inner1'),
+      makeRectNode('A3', 'CCCC', 'sg_inner1'),
+      makeRectNode('A4', 'DDDD', 'sg_inner1'),
+      makeRectNode('A5', 'EEEE', 'sg_inner1'),
+
+      makeSubgraphNode('sg_outer2', 'Outer2'),
+      makeSubgraphNode('sg_inner2', 'Inner2', { parentId: 'sg_outer2' }),
+      makeRectNode('B1', 'FFFF', 'sg_inner2'),
+      makeRectNode('B2', 'GGGG', 'sg_inner2'),
+      makeRectNode('B3', 'HHHH', 'sg_inner2'),
+      makeRectNode('B4', 'IIII', 'sg_inner2'),
+      makeRectNode('B5', 'JJJJ', 'sg_inner2'),
+    ];
+    const edges: MermaidEdge[] = [
+      makeEdge('A1', 'A2'),
+      makeEdge('A2', 'A3'),
+      makeEdge('B1', 'B2'),
+      makeEdge('B2', 'B3'),
+    ];
+
+    const tbResult = layoutWithDagre(nodes, edges, 'TB');
+    const outer1Tb = getAbsoluteBounds(tbResult.nodes, 'sg_outer1');
+    const outer2Tb = getAbsoluteBounds(tbResult.nodes, 'sg_outer2');
+    expect(boundsOverlap(outer1Tb, outer2Tb)).toBe(false);
+
+    const lrResult = layoutWithDagre(nodes, edges, 'LR');
+    const outer1Lr = getAbsoluteBounds(lrResult.nodes, 'sg_outer1');
+    const outer2Lr = getAbsoluteBounds(lrResult.nodes, 'sg_outer2');
+    expect(boundsOverlap(outer1Lr, outer2Lr)).toBe(false);
+  });
+});

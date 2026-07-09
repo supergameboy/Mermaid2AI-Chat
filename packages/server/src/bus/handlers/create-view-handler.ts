@@ -33,7 +33,7 @@ export interface CreateViewResult {
 
 /** 默认空画布（flowchart 类型，WS create_view 消息使用） */
 function createEmptyCanvas(): CanvasState {
-  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TD' };
+  return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' };
 }
 
 export class CreateViewHandler implements IOperationHandler<CreateViewOperation> {

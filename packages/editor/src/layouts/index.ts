@@ -44,7 +44,7 @@ export function getLayoutFn(diagramType: GraphDiagramType): LayoutFn {
     case 'architecture':
       // 这些类型使用 dagre 布局
       return (nodes, edges, direction, metadata) =>
-        layoutWithDagre(nodes, edges, direction ?? 'TD', metadata);
+        layoutWithDagre(nodes, edges, direction ?? 'TB', metadata);
     case 'mindmap':
       // 树布局：根据 parentId 构建树（mindmap 无边参与布局，edges 原样返回）
       return (nodes, edges) => ({ nodes: layoutMindmap(nodes), edges });

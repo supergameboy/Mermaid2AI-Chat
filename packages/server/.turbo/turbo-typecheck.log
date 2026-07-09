@@ -1,0 +1,17 @@
+
+> @mermaid2aichat/server@1.0.0 typecheck C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\server
+> tsc --noEmit
+
+src/tools/create-view.ts(35,5): error TS2769: No overload matches this call.
+  Overload 2 of 6, '(name: string, paramsSchema: ZodRawShapeCompat, annotations: { title?: string | undefined; readOnlyHint?: boolean | undefined; destructiveHint?: boolean | undefined; idempotentHint?: boolean | undefined; openWorldHint?: boolean | undefined; }, cb: (args: ShapeOutput<...>, extra: RequestHandlerExtra<...>) => { ...; } | Promise<...>): RegisteredTool', gave the following error.
+    Argument of type 'string' is not assignable to parameter of type 'ZodRawShapeCompat'.
+src/tools/get-input.ts(31,5): error TS2769: No overload matches this call.
+  Overload 2 of 6, '(name: string, paramsSchema: ZodRawShapeCompat, annotations: { title?: string | undefined; readOnlyHint?: boolean | undefined; destructiveHint?: boolean | undefined; idempotentHint?: boolean | undefined; openWorldHint?: boolean | undefined; }, cb: (args: ShapeOutput<...>, extra: RequestHandlerExtra<...>) => { ...; } | Promise<...>): RegisteredTool', gave the following error.
+    Argument of type 'string' is not assignable to parameter of type 'ZodRawShapeCompat'.
+src/tools/list-views.ts(19,10): error TS2769: No overload matches this call.
+  Overload 1 of 6, '(name: string, description: string, paramsSchemaOrAnnotations: ZodRawShapeCompat | { title?: string | undefined; readOnlyHint?: boolean | undefined; destructiveHint?: boolean | undefined; idempotentHint?: boolean | undefined; openWorldHint?: boolean | undefined; }, cb: (args: ShapeOutput<...>, extra: RequestHandlerExtra<...>) => { ...; } | Promise<...>): RegisteredTool', gave the following error.
+    Type 'ZodOptional<ZodString>' is not assignable to type 'AnySchema'.
+      Type 'ZodOptional<ZodString>' is missing the following properties from type 'ZodType<any, any, any>': "~standard", "~validate"
+  Overload 2 of 6, '(name: string, paramsSchema: ZodRawShapeCompat, annotations: { title?: string | undefined; readOnlyHint?: boolean | undefined; destructiveHint?: boolean | undefined; idempotentHint?: boolean | undefined; openWorldHint?: boolean | undefined; }, cb: (args: ShapeOutput<...>, extra: RequestHandlerExtra<...>) => { ...; } | Promise<...>): RegisteredTool', gave the following error.
+    Argument of type 'string' is not assignable to parameter of type 'ZodRawShapeCompat'.
+ ELIFECYCLE  Command failed with exit code 2.

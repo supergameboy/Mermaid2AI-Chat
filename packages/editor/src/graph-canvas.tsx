@@ -60,6 +60,7 @@ import { useSyncedViewport } from './hooks/use-synced-viewport.js';
 import { getNodeTypes, DirectionContext, ConnectionModeContext, type ConnectionMode } from './nodes/index.js';
 import { getEdgeTypes } from './edges/index.js';
 import { FlowchartEdgeMarkers } from './edges/flowchart/index.js';
+import { ErEdgeMarkers } from './edges/er/index.js';
 import { getLayoutFn } from './layouts/index.js';
 import { recalculateSubgraphSizes, markSelfLoopEdges, SUBGRAPH_TITLE_HEIGHT } from './layouts/dagre-layout.js';
 import {
@@ -76,6 +77,8 @@ import {
 } from './graph-canvas-helpers.js';
 // M3 修订：handleNodeDragStop 计算被拖拽节点尺寸时需要 class-box 动态尺寸（修复布局重叠 bug）
 import { computeClassBoxSize } from './nodes/class/class-box-size.js';
+// M4 修订：er-box 同样需要动态尺寸估算（attributes/alias 影响高度）
+import { computeErBoxSize } from './nodes/er/er-box-size.js';
 import { Toolbar } from './components/toolbar.js';
 import { NodeLibrary } from './components/node-library.js';
 import { getTemplate, getTemplatesForDiagramType } from './components/node-templates.js';
@@ -534,10 +537,12 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const excludeIds = collectSubtreeIds(draggedNode.id, nodesRef.current);
       // 2. 计算被拖拽节点绝对中心点
       const absPos = getNodeAbsolutePosition(draggedNode, nodesRef.current);
-      // class-box 节点用动态尺寸估算（含 members/stereotype/generics），其他用 node.width/height
+      // class-box / er-box 节点用动态尺寸估算（含 members/attributes），其他用 node.width/height
       const nodeSize = draggedNode.type === 'class-box'
         ? computeClassBoxSize(draggedNode)
-        : { width: draggedNode.width ?? 0, height: draggedNode.height ?? 0 };
+        : draggedNode.type === 'er-box'
+          ? computeErBoxSize(draggedNode)
+          : { width: draggedNode.width ?? 0, height: draggedNode.height ?? 0 };
       const center = {
         x: absPos.x + nodeSize.width / 2,
         y: absPos.y + nodeSize.height / 2,
@@ -640,6 +645,29 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           },
         };
         const newEdges = addEdge(classRelationEdge, edgesRef.current);
+        applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+        return;
+      }
+
+      // erDiagram 分支（M4 模块5 L2-5）：创建 er-relation 边
+      // 对齐 RelationshipConverter 创建的边字段，默认 erCardA/erCardB='only-one' / erIdentification='identifying'
+      // erRoleA 默认 undefined（用户可在 property-panel 编辑）
+      if (diagramType === 'erDiagram') {
+        const erRelationEdge: MermaidEdge = {
+          id: `er-relation-${Date.now()}`,
+          source: connection.source,
+          target: connection.target,
+          sourceHandle: connection.sourceHandle ?? null,
+          targetHandle: connection.targetHandle ?? null,
+          type: 'er-relation',
+          data: {
+            edgeStyle: 'line',
+            erCardA: 'only-one',
+            erCardB: 'only-one',
+            erIdentification: 'identifying',
+          },
+        };
+        const newEdges = addEdge(erRelationEdge, edgesRef.current);
         applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
         return;
       }
@@ -925,18 +953,22 @@ function GraphCanvasInner(props: GraphCanvasProps) {
           // 统一走画布渲染管线：structural 变更会调用 layoutFn 并触发 emitCanvasChange
           setLocalDirection(safeDirection);
           directionRef.current = safeDirection;
-          if (newMetadata) {
-            setMetadata(newMetadata);
-          }
           setCodeError(null);
 
-          applyCanvasChange({ nodes, edges, recalculate: { layout: true } });
+          // 传 metadata 给 applyCanvasChange：同步更新 metadataRef.current + setMetadata + buildCanvasState
+          // 避免 setMetadata 异步导致 applyCanvasChange 读到旧 metadataRef.current（模块5 偏差修复 2026-07-07）
+          applyCanvasChange({
+            nodes,
+            edges,
+            ...(newMetadata !== undefined ? { metadata: newMetadata } : {}),
+            recalculate: { layout: true },
+          });
         } else {
           setCodeError('内部错误：类型守卫不匹配');
         }
       },
     }),
-    [codeConverter, canvasEmitter, setMermaidCode, setCodeError, syncCanvas, setLocalDirection, setMetadata, applyCanvasChange],
+    [codeConverter, canvasEmitter, setMermaidCode, setCodeError, syncCanvas, setLocalDirection, applyCanvasChange],
   );
 
   const onSelectionChange = useCallback(({ nodes: selNodes, edges: selEdges }: { nodes: Node[]; edges: Edge[] }) => {
@@ -970,6 +1002,19 @@ function GraphCanvasInner(props: GraphCanvasProps) {
     },
     [onViewportChange]
   );
+
+  /**
+   * 更新元数据（erDiagram ClassDefEditor 用：更新 erClasses/erClassApplyClasses）
+   *
+   * 数据流：ClassDefEditor → onUpdateClassDefs/onUpdateClassApplies → onUpdateMetadata
+   *   → applyCanvasChange({ nodes, metadata }) → serialize → recognize → convert 往返
+   *   → cssCompiledStyles 在新一轮 parse 中由 Recognizer 重新计算
+   *
+   * 不需要 recalculate（metadata 变更不需要重布局，节点位置不变）
+   */
+  const handleUpdateMetadata = useCallback((newMetadata: GraphMetadata) => {
+    applyCanvasChange({ nodes: nodesRef.current, metadata: newMetadata });
+  }, [applyCanvasChange]);
 
   const handleUpdateNode = useCallback((id: string, data: Partial<MermaidNode['data']>) => {
     const newNodes = nodesRef.current.map((n) => {
@@ -1775,6 +1820,14 @@ function GraphCanvasInner(props: GraphCanvasProps) {
               >
                 <path d="M 0 5 L 5 0 L 10 5 L 5 10 z" fill="var(--class-box-bg)" stroke="var(--class-edge-stroke)" strokeWidth="1" />
               </marker>
+
+              {/* ER 关系专用 marker（10 个 = 5 种基数 × Start/End）
+                  M4 模块4 L2-8：对齐官方 erMarkers.js
+                  - 所有 marker orient='auto'（与官方一致，图形已按 Start/End 分别设计）
+                  - 不设 viewBox（与官方一致，用默认 "0 0 markerWidth markerHeight"）
+                  - circle fill 用 var(--er-box-bg)，path stroke 用 color 参数
+                  颜色用 CSS 变量 var(--er-edge-stroke)，适配暗色模式 */}
+              <ErEdgeMarkers color="var(--er-edge-stroke)" />
             </defs>
           </svg>
           <DirectionContext.Provider value={localDirection}>
@@ -1910,6 +1963,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
             onMoveToGroup={handleMoveToGroup}
             onMoveToSubgraph={handleMoveToSubgraph}
             onDeleteSubgraph={handleDeleteSubgraph}
+            metadata={metadata}
+            onUpdateMetadata={handleUpdateMetadata}
           />
         </div>
 

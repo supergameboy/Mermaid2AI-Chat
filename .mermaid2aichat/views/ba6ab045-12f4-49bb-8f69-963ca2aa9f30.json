@@ -1,0 +1,117 @@
+{
+  "canvas": {
+    "diagramType": "sequenceDiagram",
+    "participants": [
+      {
+        "id": "seq_part_1783420964876_3",
+        "label": "路径",
+        "actorType": "participant",
+        "explicitlyDeclared": true
+      },
+      {
+        "id": "seq_part_1783420965108_4",
+        "label": "预处理程序和hook等",
+        "actorType": "entity",
+        "explicitlyDeclared": true
+      },
+      {
+        "id": "seq_part_1783420969718_5",
+        "label": "GM",
+        "actorType": "actor",
+        "explicitlyDeclared": true
+      },
+      {
+        "id": "seq_part_1783421025650_8",
+        "label": "预处理程序和hook等",
+        "actorType": "entity",
+        "explicitlyDeclared": true
+      },
+      {
+        "id": "seq_part_1783421290705_10",
+        "label": "子agent",
+        "actorType": "actor",
+        "explicitlyDeclared": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "seq_msg_1783420981845_6",
+        "from": "seq_part_1783420964876_3",
+        "to": "seq_part_1783420965108_4",
+        "label": "派发任务",
+        "messageType": "solid-arrow",
+        "sequence": 0
+      },
+      {
+        "id": "seq_msg_1783421004695_7",
+        "from": "seq_part_1783420965108_4",
+        "to": "seq_part_1783420969718_5",
+        "label": "预注入数据、技能等信息",
+        "messageType": "solid-arrow",
+        "sequence": 1
+      },
+      {
+        "id": "seq_msg_1783421145617_9",
+        "from": "seq_part_1783420969718_5",
+        "to": "seq_part_1783421025650_8",
+        "label": "根据技能，使用工具派发子任务，需要注入数据的清单",
+        "messageType": "solid-arrow",
+        "sequence": 2
+      },
+      {
+        "id": "seq_msg_1783421300304_11",
+        "from": "seq_part_1783421025650_8",
+        "to": "seq_part_1783421290705_10",
+        "label": "进行预处理工作，将清单转化为实际数据",
+        "messageType": "solid-arrow",
+        "sequence": 3
+      },
+      {
+        "id": "seq_msg_1783421386034_12",
+        "from": "seq_part_1783421290705_10",
+        "to": "seq_part_1783420969718_5",
+        "label": "内审，返回数据",
+        "messageType": "solid-arrow",
+        "sequence": 4
+      },
+      {
+        "id": "seq_msg_1783421412807_13",
+        "from": "seq_part_1783420969718_5",
+        "to": "seq_part_1783421290705_10",
+        "label": "审查数据，二次派发",
+        "messageType": "dotted-arrow",
+        "sequence": 5
+      },
+      {
+        "id": "seq_msg_1783421460010_14",
+        "from": "seq_part_1783421290705_10",
+        "to": "seq_part_1783420969718_5",
+        "label": "返回数据",
+        "messageType": "dotted-arrow",
+        "sequence": 6
+      },
+      {
+        "id": "seq_msg_1783421478809_15",
+        "from": "seq_part_1783420969718_5",
+        "to": "seq_part_1783420964876_3",
+        "label": "返回数据",
+        "messageType": "solid-arrow",
+        "sequence": 7
+      }
+    ],
+    "notes": [],
+    "blocks": [],
+    "boxes": [],
+    "autonumber": false
+  },
+  "consumed": {
+    "consumed": false,
+    "canvasSource": "user",
+    "lastConsumedAt": null
+  },
+  "viewport": {
+    "x": -611.4776698484936,
+    "y": -254.5690185918558,
+    "zoom": 1.6231564637704925
+  }
+}

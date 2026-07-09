@@ -79,11 +79,12 @@ export type MermaidShapeType =
   | 'state-group'             // 状态组
   | 'state-note'              // 便签
   | 'state-note-group'        // 便签组
-  // === class/er 专用形状（4 种）===
+  // === class/er 专用形状（5 种）===
   | 'class-box'               // 类图盒子
   | 'class-note'              // 类图注释（折角矩形，接入 ShapeGeometry）
   | 'class-namespace'         // 类图命名空间（容器，复合结构不接入 ShapeGeometry，仅 MermaidShapeType 合法化）
   | 'er-box'                  // ER 图盒子
+  | 'er-subgraph'             // ER 图子图（容器，复合结构不接入 ShapeGeometry，仅 MermaidShapeType 合法化）
   // === mindmap 专用形状（7 种）===
   | 'mindmap-default'         // 默认（无边界）
   | 'mindmap-rounded'         // 圆角矩形
@@ -680,7 +681,14 @@ export interface FlowClassDefInfo {
   textStyles: string[];
 }
 
-/** erDiagram 子图信息（对应 metadata.erSubgraphs） */
+/**
+ * erDiagram 子图信息（对应 metadata.erSubgraphs）
+ *
+ * 模块2 方案B 重构：
+ *   - 删除 classes 字段（class-apply 信息由 metadata.erClassApplyClasses 统一管理，单一数据源）
+ *   - 新增 parentId 字段（支持嵌套 subgraph 的 serialize 还原）
+ *   - dir 类型从 string 收窄为 FlowchartDirection（与 ErDirectionBlock.dir 一致）
+ */
 export interface ErSubGraphInfo {
   /** 子图 ID */
   id: string;
@@ -688,10 +696,10 @@ export interface ErSubGraphInfo {
   title: string;
   /** 子图包含的节点 ID 列表 */
   nodes: string[];
-  /** 子图应用的 CSS 类名列表 */
-  classes: string[];
-  /** 子图方向（TB/BT/RL/LR，可选） */
-  dir?: string;
+  /** 子图方向（TB/BT/RL/LR，可选，与 ErDirectionBlock.dir 类型一致） */
+  dir?: FlowchartDirection;
+  /** 父 subgraph ID（嵌套 subgraph 场景，用于 serialize 还原嵌套结构） */
+  parentId?: string;
 }
 
 /** erDiagram 样式类信息（对应 metadata.erClasses） */
@@ -702,6 +710,20 @@ export interface ErClassInfo {
   styles: string[];
   /** 文本样式列表 */
   textStyles: string[];
+}
+
+/**
+ * erDiagram class 应用信息（对应 metadata.erClassApplyClasses）
+ *
+ * 模块2 方案B 新增：从 ErClassApplyBlock 累积，serialize 还原 class 语句用。
+ * 单一数据源：与 ErSubGraphInfo/ErClassInfo 同在 types.ts 定义，
+ * converter/er/types.ts 通过 import 引用（避免循环依赖）。
+ */
+export interface ErClassApplyInfo {
+  /** 目标实体/subgraph ID 列表（对应 ErClassApplyBlock.ids） */
+  ids: string[];
+  /** CSS 类名列表（对应 ErClassApplyBlock.classNames） */
+  classNames: string[];
 }
 
 /** mindmap 节点装饰信息 */
@@ -834,6 +856,14 @@ export type MermaidNodeData = {
   // === erDiagram 扩展字段 ===
   /** erDiagram: 实体颜色索引（用于 ER 渲染器分配颜色） */
   colorIndex?: number;
+  /**
+   * erDiagram: classDef 编译后的样式列表（模块1 方案B 前置逻辑的存储位置）
+   *
+   * 由模块1 getCompiledStyles 计算（classes Map 累积），Converter parse 时直接拷贝
+   * ErEntityBlock.cssCompiledStyles 到此字段。serialize 时直接读取（无需重新查表）。
+   * 渲染层（模块4）通过 parseStylesToNodeStyle 独立消费，与 data.styles 双路径消费。
+   */
+  cssCompiledStyles?: string[];
 };
 
 // ============================================================
@@ -878,12 +908,30 @@ export type MermaidEdgeData = {
   lineType?: ClassLineType;
   /** classDiagram: 关系标签（对应 RelationBlock.label） */
   relationLabel?: string;
-  /** erDiagram: 基数 */
-  cardinality?: { from: ERCardinality; to: ERCardinality };
-  /** erDiagram: 关系类型（标识/非标识） */
+  // === erDiagram 扩展字段（模块2 方案B：双端基数对称，与 ErRelationshipBlock 一一对应）===
+  /**
+   * erDiagram: A 端基数（对应 ErRelationshipBlock.cardA）
+   *
+   * CARDINALITY 常量值经 ErRelationshipConverter 映射到 ERCardinality 字面量：
+   *   - ZERO_OR_ONE → 'zero-or-one'（符号 |o / o|）
+   *   - ZERO_OR_MORE → 'zero-or-more'（符号 }o / o{）
+   *   - ONE_OR_MORE → 'one-or-more'（符号 }| / |{）
+   *   - ONLY_ONE → 'only-one'（符号 ||）
+   *   - MD_PARENT → 'md-parent'（符号 }+ / +{）
+   */
+  erCardA?: ERCardinality;
+  /** erDiagram: B 端基数（对应 ErRelationshipBlock.cardB，同 erCardA 取值范围） */
+  erCardB?: ERCardinality;
+  /**
+   * erDiagram: 关系类型（对应 ErRelationshipBlock.relType）
+   *
+   * IDENTIFICATION 常量值经 ErRelationshipConverter 映射到 ERIdentification 字面量：
+   *   - IDENTIFYING → 'identifying'（实线 --）
+   *   - NON_IDENTIFYING → 'non-identifying'（虚线 ..）
+   */
   erIdentification?: ERIdentification;
-  /** erDiagram: 角色标签 */
-  erRole?: string;
+  /** erDiagram: A 端角色（对应 ErRelationshipBlock.roleA，关系标签） */
+  erRoleA?: string;
   /** stateDiagram: 转换标签 */
   transitionLabel?: string;
   /** architecture: 边方向信息 */
@@ -1035,6 +1083,8 @@ export interface GraphMetadata {
   erSubgraphs?: ErSubGraphInfo[];
   /** erDiagram 专用: 样式类定义 */
   erClasses?: ErClassInfo[];
+  /** erDiagram 专用: class 应用信息（模块2 方案B 新增，serialize 还原 class 语句用） */
+  erClassApplyClasses?: ErClassApplyInfo[];
   /** 通用: classDef 定义（flowchart 等） */
   flowClassDefs?: FlowClassDefInfo[];
   /** 通用: title */

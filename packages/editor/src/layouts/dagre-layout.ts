@@ -25,6 +25,7 @@ import type {
 } from '@mermaid2aichat/serializer';
 import { computeNodeSize } from '../nodes/flowchart/shapes/node-size.js';
 import { computeClassBoxSize } from '../nodes/class/class-box-size.js';
+import { computeErBoxSize } from '../nodes/er/er-box-size.js';
 import { isContainerNode } from '../graph-canvas-helpers.js';
 
 // ============================================================
@@ -255,6 +256,29 @@ export function layoutWithDagre(
       ? (subgraphSizeMap.get(node.id) ?? baseSize)
       : baseSize;
 
+    // 内容自适应节点（er-box）：不回写 width/height，让 React Flow 通过 ResizeObserver
+    // 测量实际 DOM 尺寸，确保 Handle 位置（DOM 边缘）与边锚点（React Flow 内部尺寸）一致。
+    //
+    // 原因：er-box 使用 display: inline-block + CSS grid minmax 自适应列宽，DOM 宽度由
+    // 内容决定。估算值（per-column 字宽 × 字符数）与实际 DOM 宽度可能不一致（中文字宽
+    // 偏差、proportional 字体不等宽），若回写 node.width 会导致：
+    //   - React Flow NodeWrapper 设置 CSS width = 估算值（≠ DOM 宽度）
+    //   - Handle 定位在 DOM 边缘（实际宽度）
+    //   - 边锚点基于 node.width（估算值）计算
+    //   - 两者不匹配 → 边锚点偏离 Handle
+    //
+    // dagre 布局仍用 getNodeSize 估算值计算间距（g.setNode 已用估算值），仅不回写到节点
+    // state，保证 DOM 是节点尺寸的唯一数据源（institution §1.1 单一数据源）。
+    // React Flow 测量 DOM 后会通过 dimensions change（set:true）设置 node.width = 实际值。
+    if (node.type === 'er-box') {
+      return {
+        ...node,
+        position: { x: pos.x, y: pos.y },
+        width: undefined,
+        height: undefined,
+      };
+    }
+
     return {
       ...node,
       position: { x: pos.x, y: pos.y },
@@ -328,6 +352,13 @@ function getNodeSize(node: MermaidNode): { width: number; height: number } {
   // class-box 节点：根据 members/stereotype/generics 估算动态尺寸
   if (node.type === 'class-box') {
     return computeClassBoxSize(node);
+  }
+
+  // er-box 节点：根据 attributes/alias 估算动态尺寸（M4 模块4 L2-8）
+  //   - 与 class-box 同模式：动态尺寸避免 dagre 布局重叠
+  //   - er-subgraph 走 isContainerNode 分支（已在上方处理）
+  if (node.type === 'er-box') {
+    return computeErBoxSize(node);
   }
 
   // 非 subgraph 节点：始终用 computeNodeSize 重新计算

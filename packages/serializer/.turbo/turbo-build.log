@@ -1,0 +1,40 @@
+
+> @mermaid2aichat/serializer@1.0.0 build C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer
+> pnpm compile:jison && tsup
+
+
+> @mermaid2aichat/serializer@1.0.0 compile:jison C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer
+> tsx scripts/compile-jison.mts
+
+✓ Compiled flow.jison → ESM
+✓ Compiled sequence.jison → ESM
+✓ Compiled class.jison → ESM
+✓ Compiled er.jison → ESM
+✓ Compiled state.jison → ESM
+✓ Compiled mindmap.jison → ESM
+✓ Compiled gantt.jison → ESM
+✓ Compiled timeline.jison → ESM
+✓ Compiled quadrant.jison → ESM
+✓ Compiled xychart.jison → ESM
+✓ Compiled 10 jison files.
+[34mCLI[39m Building entry: {"browser":"src/browser.ts","index":"src/index.ts"}
+[34mCLI[39m Using tsconfig: tsconfig.json
+[34mCLI[39m tsup v8.5.1
+[34mCLI[39m Using tsup config: C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\serializer\tsup.config.ts
+[34mCLI[39m Target: es2022
+[34mCLI[39m Cleaning output folder
+[34mESM[39m Build start
+[34mCJS[39m Build start
+[32mCJS[39m [1mdist\browser.cjs [22m[32m863.22 KB[39m
+[32mCJS[39m [1mdist\index.cjs   [22m[32m863.21 KB[39m
+[32mCJS[39m ⚡️ Build success in 142ms
+[32mESM[39m [1mdist\index.js          [22m[32m5.92 KB[39m
+[32mESM[39m [1mdist\browser.js        [22m[32m5.92 KB[39m
+[32mESM[39m [1mdist\chunk-5QSJZOS4.js [22m[32m854.88 KB[39m
+[32mESM[39m ⚡️ Build success in 143ms
+[34mDTS[39m Build start
+[32mDTS[39m ⚡️ Build success in 3716ms
+[32mDTS[39m [1mdist\browser.d.ts  [22m[32m175.68 KB[39m
+[32mDTS[39m [1mdist\index.d.ts    [22m[32m5.32 KB[39m
+[32mDTS[39m [1mdist\browser.d.cts [22m[32m175.68 KB[39m
+[32mDTS[39m [1mdist\index.d.cts   [22m[32m5.32 KB[39m

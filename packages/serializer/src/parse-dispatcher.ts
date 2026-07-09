@@ -7,7 +7,7 @@
  *   parseMermaid(code, options) → 检测/指定 diagramType → 各类型专用解析器 → ParseResult
  *   解析结果的 canvas.rawCode 保留原始代码（用于增量序列化保持格式）
  *
- * 新路径（flowchart Stage 6 / classDiagram M3 重构 L2-7）:
+ * 新路径（flowchart Stage 6 / classDiagram M3 重构 L2-7 / erDiagram 重构 模块3 L2-3）:
  *   code → recognize(code, diagramType) → RecognizedBlock[]
  *       → converterRegistry.parseBlocks(blocks, diagramType) → BlockConvertResult
  *       → 补充 frontmatter title（jison parser 不识别 frontmatter）→ ParseResult
@@ -36,7 +36,6 @@ import {
 } from './parser/jison-error.js';
 import { extractFrontmatterTitle } from './detector/preprocessor.js';
 import { parseSequence } from './parser/sequence/sequence-parser.js';
-import { parseER } from './parser/er/er-parser.js';
 import { parseState } from './parser/state/state-parser.js';
 import { parseMindmapCode } from './parser/mindmap/mindmap-parser.js';
 import { parseArchitectureCode } from './parser/architecture/architecture-parser.js';
@@ -114,8 +113,9 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
   let result: ParseResult;
   switch (diagramType) {
     case 'flowchart':
-    case 'classDiagram': {
-      // 新路径（flowchart Stage 6 / classDiagram M3 重构 L2-7）：
+    case 'classDiagram':
+    case 'erDiagram': {
+      // 新路径（flowchart Stage 6 / classDiagram M3 重构 L2-7 / erDiagram 重构 模块3 L2-3）：
       // recognize → converterRegistry.parseBlocks → ParseResult
       // jison 语法错误（recognizer 不 catch，throw 到此）转换为 ParseFailureResult；
       // 块转换错误（converter 收集）作为非致命错误保留在 ParseSuccessResult.errors。
@@ -163,9 +163,6 @@ export function parseMermaid(code: string, options?: ParseMermaidOptions): Parse
     }
     case 'sequenceDiagram':
       result = parseSequence(code);
-      break;
-    case 'erDiagram':
-      result = parseER(code);
       break;
     case 'stateDiagram':
       result = parseState(code);

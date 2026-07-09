@@ -1,7 +1,14 @@
 # erDiagram 重构 — 模块5 编辑器 L2 细化设计文档
 
 ## 状态
-[未执行] — 设计阶段，L2 关键决策已确认（决策1方案A property-panel未选中 / 决策2方案A mini ErBox / 决策3方案A 树形结构）
+[已执行] — L2 决策已实现并验证（决策1方案A property-panel未选中 / 决策2方案A mini ErBox / 决策3方案A 树形结构）
+
+## 实现验证记录（2026-07-07）
+- ✅ editor 包 typecheck 通过
+- ✅ editor 包测试 443/443 通过
+- ✅ web-editor typecheck 通过
+- ✅ vscode-extension typecheck 通过
+- ✅ serializer 包测试 1036/1036 通过
 
 ---
 
@@ -389,6 +396,8 @@ ClassDefPreview（L2-7）直接读取 `classDef.styles`（ErClassInfo.styles）�
 两者互补：cssCompiledStyles 表达 classDef 的编译样式，data.style 表达直接内联样式。
 
 > **注**：`parseStylesToNodeStyle` 复用 flowchart 已有定义（`packages/serializer/src/converter/flowchart/style-converter.ts:62`），模块4 ErBoxComponent 与模块5 ClassDefPreview 均通过 import 复用同一函数（string[] → NodeStyle 转换），确保样式解析逻辑单一数据源，非任何模块独立定义。
+>
+> **import 路径**（设计偏差修复，2026-07-07）：`parseStylesToNodeStyle` 从 `@mermaid2aichat/serializer` 包导出（修改 `packages/serializer/src/browser.ts` 增加 `export { parseStylesToNodeStyle } from './converter/flowchart/style-converter.js'`）。模块5 ClassDefPreview 通过 `import { parseStylesToNodeStyle } from '@mermaid2aichat/serializer'` 复用。
 
 ---
 

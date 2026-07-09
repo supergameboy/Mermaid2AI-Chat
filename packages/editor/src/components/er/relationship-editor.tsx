@@ -3,13 +3,22 @@
  *
  * 单一职责：编辑关系边的基数、关系类型、角色标签
  *
+ * M4 重构模块5 L2-1：
+ *   - 从旧字段（cardinality.from/to + erRole）迁移到模块2 新字段
+ *   - 对齐模块2 MermaidEdgeData：erCardA/erCardB/erRoleA/erIdentification
+ *   - erCardA → A 端基数（source 端，5 种含 md-parent）
+ *   - erCardB → B 端基数（target 端，4 种排除 md-parent）
+ *   - erRoleA → 角色标签（关系标签）
+ *   - erIdentification → 关系类型（identifying/non-identifying）
+ *
  * 数据流:
  *   MermaidEdge → RelationshipEditor → onUpdate(Partial<MermaidEdgeData>) → 更新 CanvasState
  *
- * 字段约定:
- *   - cardinality?: { from: ERCardinality; to: ERCardinality }  — 基数（M0 定义）
- *   - erIdentification?: ERIdentification                       — 关系类型（er 专用）
- *   - erRole?: string                                           — 角色标签（er 专用）
+ * 字段约定（模块2 重构后新字段）:
+ *   - erCardA?: ERCardinality          — A 端基数（source 端）
+ *   - erCardB?: ERCardinality          — B 端基数（target 端）
+ *   - erRoleA?: string                 — A 端角色标签
+ *   - erIdentification?: ERIdentification — 关系类型
  */
 
 import { memo } from 'react';
@@ -22,47 +31,47 @@ export interface RelationshipEditorProps {
   onUpdate: (data: Partial<MermaidEdge['data']>) => void;
 }
 
-/** 基数选项（5 种，source 端）
+/** A 端基数选项（5 种，source 端，含 md-parent）
  *
- * 注意：MD_PARENT 使用 'u' 符号，仅 source 端（from）有效
+ * md-parent 仅 A 端有效：jison 语法 u(?=[.\-|]) 仅在 source 端匹配
  */
-const CARDINALITY_OPTIONS: { value: ERCardinality; label: string }[] = [
+const CARDINALITY_A_OPTIONS: readonly { value: ERCardinality; label: string }[] = [
   { value: 'zero-or-one', label: '|o 零或一' },
   { value: 'zero-or-more', label: 'o{ 零或多' },
   { value: 'one-or-more', label: '|{ 一或多' },
   { value: 'only-one', label: '|| 仅一' },
-  { value: 'md-parent', label: 'u 多对多父节点 (仅 from 端)' },
+  { value: 'md-parent', label: 'u 多对多父节点 (仅 A 端)' },
 ];
 
-/** target 端基数选项（4 种，排除 md-parent）
+/** B 端基数选项（4 种，排除 md-parent）
  *
- * md-parent 在 target 端无效：jison 语法 u(?=[.\\-|]) 只匹配后跟 -/./| 的 u，
- * 在 target 端 u 后跟空格，会被解析为 UNICODE_TEXT 而非 MD_PARENT。
+ * md-parent 在 B 端无效：jison 语法 u(?=[.\-|]) 只匹配后跟 -/./| 的 u，
+ * 在 B 端 u 后跟空格，会被解析为 UNICODE_TEXT 而非 MD_PARENT。
+ * 对齐 er-edge.tsx toMarkerEndUrl 的 md-parent B 端校验（抛程序错误）。
  */
-const TARGET_CARDINALITY_OPTIONS: { value: ERCardinality; label: string }[] = [
+const CARDINALITY_B_OPTIONS: readonly { value: ERCardinality; label: string }[] = [
   { value: 'zero-or-one', label: '|o 零或一' },
   { value: 'zero-or-more', label: 'o{ 零或多' },
   { value: 'one-or-more', label: '|{ 一或多' },
   { value: 'only-one', label: '|| 仅一' },
 ];
 
-/** 关系类型选项（2 种） */
-const IDENTIFICATION_OPTIONS: { value: ERIdentification; label: string }[] = [
+/** 关系类型选项（2 种，对齐模块2 ERIdentification） */
+const IDENTIFICATION_OPTIONS: readonly { value: ERIdentification; label: string }[] = [
   { value: 'identifying', label: '标识关系 (-- 实线)' },
   { value: 'non-identifying', label: '非标识关系 (.. 虚线)' },
 ];
 
-/** 关系编辑面板组件 */
+/** 关系编辑面板组件 — 消费模块2 新字段 erCardA/erCardB/erRoleA/erIdentification */
 export const RelationshipEditor = memo(function RelationshipEditor({
   relationshipEdge,
   onUpdate,
 }: RelationshipEditorProps) {
   const data = relationshipEdge.data;
-  const cardinality = data.cardinality ?? { from: 'only-one' as ERCardinality, to: 'only-one' as ERCardinality };
-  const fromCardinality = cardinality.from;
-  const toCardinality = cardinality.to;
+  const cardA = data.erCardA ?? 'only-one';
+  const cardB = data.erCardB ?? 'only-one';
   const identification = data.erIdentification ?? 'identifying';
-  const role = data.erRole ?? '';
+  const roleA = data.erRoleA ?? '';
 
   return (
     <div className="panel-content">
@@ -78,35 +87,35 @@ export const RelationshipEditor = memo(function RelationshipEditor({
         <span className="info-value">{relationshipEdge.target}</span>
       </div>
 
-      {/* from 基数 */}
+      {/* A 端基数（source 端，含 md-parent） */}
       <label className="panel-label">
-        基数（起始端）
+        基数（A 端 / 起始端）
         <select
           className="panel-select"
-          value={fromCardinality}
+          value={cardA}
           onChange={(e) => {
-            const from = e.target.value as ERCardinality;
-            onUpdate({ cardinality: { from, to: toCardinality } });
+            const value = e.target.value as ERCardinality;
+            onUpdate({ erCardA: value });
           }}
         >
-          {CARDINALITY_OPTIONS.map((opt) => (
+          {CARDINALITY_A_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
       </label>
 
-      {/* to 基数（排除 md-parent，target 端无效） */}
+      {/* B 端基数（target 端，排除 md-parent） */}
       <label className="panel-label">
-        基数（目标端）
+        基数（B 端 / 目标端）
         <select
           className="panel-select"
-          value={toCardinality}
+          value={cardB}
           onChange={(e) => {
-            const to = e.target.value as ERCardinality;
-            onUpdate({ cardinality: { from: fromCardinality, to } });
+            const value = e.target.value as ERCardinality;
+            onUpdate({ erCardB: value });
           }}
         >
-          {TARGET_CARDINALITY_OPTIONS.map((opt) => (
+          {CARDINALITY_B_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
@@ -129,18 +138,19 @@ export const RelationshipEditor = memo(function RelationshipEditor({
         </select>
       </label>
 
-      {/* 角色标签 */}
+      {/* 角色标签（erRoleA，对齐官方 erRenderer 的 relationshipLabelBox） */}
       <label className="panel-label">
         角色标签
         <input
           className="panel-input"
           type="text"
-          value={role}
+          value={roleA}
           placeholder="如: contains, owns"
           onChange={(e) => {
             const value = e.target.value;
+            // erRoleA 是角色标签，同时更新 edge.label 供 EdgeLabelRenderer 渲染
             onUpdate({
-              erRole: value || undefined,
+              erRoleA: value || undefined,
               label: value || undefined,
             });
           }}

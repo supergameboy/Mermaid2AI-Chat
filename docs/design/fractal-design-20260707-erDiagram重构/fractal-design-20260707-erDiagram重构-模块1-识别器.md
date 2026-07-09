@@ -2,8 +2,9 @@
 
 ## 状态
 
-[部分执行] — 设计偏差修订完成（2026-07-07 14:30），待用户评审后继续实现。
-L1 决策已确认（方案B：完整增强）；实现中发现 4 项设计偏差已回设计阶段修订（jison yy 浅拷贝、addClass 覆盖、setClass 不更新 cssClasses、嵌套 subgraph parentId 死代码）。
+[已执行] — 实现完成并通过验证（2026-07-07 15:20）。
+L1 决策已确认（方案B：完整增强）；实现中发现 5 项设计偏差已回设计阶段修订（jison yy 浅拷贝、addClass 覆盖、setClass 不更新 cssClasses、嵌套 subgraph parentId 死代码、er.jison start 规则不允许开头 NEWLINE）。
+验证：typecheck 通过、serializer 全量测试 1116/1116 通过、er-recognizer 单元测试 41/41 通过。
 
 ## 模块信息
 
@@ -554,26 +555,29 @@ export class ErRecognizer implements IBlockRecognizer {
 | L2-7 | 收尾阶段回填逻辑（合并 entityAppliedClasses → cssCompiledStyles → parentId） | recognizer/er-recognizer.ts（新增） | P0 |
 | L2-8 | er.jison 修改：新增 subgraphStart 非终结符，显式调用 `yy.enterScope()`（对齐 flow.jison line 394-396） | jison/er.jison（修改） | P0 |
 | L2-9 | er-parser.js 重新编译：由 er.jison 重新编译生成 | parser/jison/er-parser.js（重新编译） | P0 |
+| L2-10 | er.jison 修改：start 规则前加 opt_newlines 递归产生式，允许 ER_DIAGRAM 关键字前有 NEWLINE token（对齐 flow.jison graphConfig 设计模式）。修复 preprocessCode "frontmatter 替换为等长换行" 契约与 er.jison start 规则不允许开头 NEWLINE 的冲突 | jison/er.jison（修改） | P0 |
+| L2-11 | er-parser.js 重新编译：由 er.jison（含 opt_newlines）重新编译生成 | parser/jison/er-parser.js（重新编译） | P0 |
 
 ## 验证清单
 
 实现完成后需验证：
-- [ ] `pnpm --filter @mermaid2aichat/serializer typecheck` 通过
-- [ ] `pnpm --filter @mermaid2aichat/serializer test` 通过（含 er-recognizer 单元测试）
-- [ ] grep `erDiagram` 在 parse-dispatcher.ts 走新路径（recognize → converter）
-- [ ] ErRecognizedBlock 联合类型覆盖全部 10 种 BlockType
-- [ ] ErRecognizerCollector 实现 10 个 yy 方法 + enterScope 方法 + 3 个公共属性
-- [ ] subgraph 嵌套 indent 累加正确（深度 × 2）
-- [ ] relationship 端点保留原始 name（不替换为 entity.id）
-- [ ] attribute 顺序与源码一致（reverse 后）
-- [ ] pendingStack 不变量校验（深度=1）
-- [ ] makeUniq 前置：subgraph-open Block.nodes 已去重
-- [ ] cssCompiledStyles 收尾回填：entity Block 携带已编译样式
-- [ ] parentId 收尾回填：entity/subgraph-open Block 携带父子关系
-- [ ] subgraphStart 显式触发 enterScope（jison yy 浅拷贝约束，不能用 getter/setter 拦截）
-- [ ] addClass 追加逻辑：同一 className 多次定义时 styles/textStyles 累积（对齐 er-db.ts:330-348）
-- [ ] setClass 合并到 cssCompiledStyles：`class A,B className1` 语句应用的样式出现在 entity Block.cssCompiledStyles 中（对齐 er-db.ts:356-374）
-- [ ] finalizeBlocks 无嵌套 subgraph parentId 死代码
+- [x] `pnpm --filter @mermaid2aichat/serializer typecheck` 通过
+- [x] `pnpm --filter @mermaid2aichat/serializer test` 通过（含 er-recognizer 单元测试，1116/1116 通过）
+- [ ] grep `erDiagram` 在 parse-dispatcher.ts 走新路径（recognize → converter）— 待 Task #21 接入
+- [x] ErRecognizedBlock 联合类型覆盖全部 10 种 BlockType
+- [x] ErRecognizerCollector 实现 10 个 yy 方法 + enterScope 方法 + 3 个公共属性
+- [x] subgraph 嵌套 indent 累加正确（深度 × 2）
+- [x] relationship 端点保留原始 name（不替换为 entity.id）
+- [x] attribute 顺序与源码一致（reverse 后）
+- [x] pendingStack 不变量校验（深度=1）
+- [x] makeUniq 前置：subgraph-open Block.nodes 已去重
+- [x] cssCompiledStyles 收尾回填：entity Block 携带已编译样式
+- [x] parentId 收尾回填：entity/subgraph-open Block 携带父子关系
+- [x] subgraphStart 显式触发 enterScope（jison yy 浅拷贝约束，不能用 getter/setter 拦截）
+- [x] addClass 追加逻辑：同一 className 多次定义时 styles/textStyles 累积（对齐 er-db.ts:330-348）
+- [x] setClass 合并到 cssCompiledStyles：`class A,B className1` 语句应用的样式出现在 entity Block.cssCompiledStyles 中（对齐 er-db.ts:356-374）
+- [x] finalizeBlocks 无嵌套 subgraph parentId 死代码
+- [x] frontmatter 处理：`---\ntitle: Test\n---\nerDiagram\nA\n` 解析正常，er.jison start 规则允许开头 NEWLINE
 
 ## 评审记录
 
@@ -587,3 +591,6 @@ export class ErRecognizer implements IBlockRecognizer {
     - **偏差2（addClass 覆盖而非追加）**：子Agent 审查发现 addClass 直接 `this.classes.set(id, classNode)` 覆盖，er-db.ts:330-348 是追加逻辑（复用已有 classNode，push 到 styles/textStyles）。修订为追加逻辑，关键不变量新增第 8 项。
     - **偏差3（setClass 不更新 cssClasses）**：子Agent 审查发现 setClass 只产出 ErClassApplyBlock，不更新 entity Block.cssClasses，导致 cssCompiledStyles 缺失 setClass 应用的样式。修订为 setClass 记录 entityId → classNames 到 entityAppliedClasses Map，finalizeBlocks 时合并到 cssClasses 再计算 cssCompiledStyles。关键不变量新增第 9 项，finalizeBlocks 步骤改为三步（合并 → 计算 cssCompiledStyles → 计算 parentId）。
     - **偏差4（嵌套 subgraph parentId 死代码）**：子Agent 审查发现 finalizeBlocks 中 783-787 行的嵌套 subgraph parentId 处理是死代码（makeUniq 已过滤嵌套 subgraph id）。修订为删除死代码，嵌套关系由 addSubGraph 调用时的 pendingStack 结构天然确定。
+  - 2026-07-07 15:20：设计偏差修订（frontmatter 架构缺陷，回设计阶段）
+    - **偏差5（er.jison start 规则不允许开头 NEWLINE）**：实现中发现 preprocessCode 把 frontmatter 替换为等长换行 `\n\n\n`（保持行号一致契约），但 er.jison 的 start 规则 `start : 'ER_DIAGRAM' document 'EOF'` 不允许开头有 NEWLINE token，导致 parser 报错 "Expecting 'ER_DIAGRAM', got 'NEWLINE'"。对比 flow.jison 的 `graphConfig : SPACE graphConfig | NEWLINE graphConfig | ...` 显式允许开头 NEWLINE。修订为 er.jison start 规则前加 opt_newlines 递归产生式消化开头 NEWLINE（对齐 flow.jison 设计模式），保持 preprocessCode "行号一致" 契约不变。涉及文件清单新增 er.jison 修改 + er-parser.js 重新编译，L2 新增 L2-10/L2-11。用户评审选择方案A（修改 er.jison）而非方案B（修改 preprocessCode 直接 strip frontmatter，破坏行号一致契约）。
+  - 2026-07-07 15:20：实现完成，全部验证通过

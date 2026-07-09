@@ -1,7 +1,23 @@
 # erDiagram 重构 — 模块5 编辑器 设计文档
 
 ## 状态
-[未执行] — 设计阶段，L1 决策已确认（方案C：完整样式系统 + 可视化 classDef）
+[已执行] — L1 决策方案C（完整样式系统 + 可视化 classDef）已实现并验证（typecheck + 测试通过）
+
+## 实现验证记录（2026-07-07）
+- ✅ editor 包 typecheck 通过
+- ✅ editor 包测试 443/443 通过
+- ✅ web-editor typecheck 通过
+- ✅ vscode-extension typecheck 通过
+- ✅ serializer 包测试 1036/1036 通过
+
+## 设计偏差与修订
+1. **parseStylesToNodeStyle 导出**（已修复）：设计文档假设可从 serializer import，实际未导出。用户确认方案A（从 serializer 包导出），已修改 browser.ts + 修订本设计文档
+2. **MermaidShapeType 缺少 'er-subgraph'**（已修复）：模块4 ErSubgraphComponent 使用 'er-subgraph' 类型，但 MermaidShapeType 未包含。已修改 types.ts 新增
+3. **metadata 透传链路断裂**（已修复，子 Agent 审查发现 P0）：双端 App.tsx（web-editor + vscode-extension）均未传 `syncMetadata` 给 `<Canvas>`，导致 GraphCanvas metadata state 始终 undefined，ClassDefEditor 在初始加载时永不渲染（property-panel.tsx L123 条件 `metadata && onUpdateMetadata` 失败）。这是 pre-existing 缺陷（architecture groups/layoutHints 同样受影响），但模块5 ClassDefEditor 强依赖 metadata 放大了影响。修复：扩展 deriveGraphFields 返回 metadata + store/App.tsx 新增 metadata 派生字段 + 双端 App.tsx 传 syncMetadata。涉及文件：
+   - `packages/web-editor/src/store.ts`（deriveGraphFields + state + 初始值）
+   - `packages/web-editor/src/App.tsx`（Canvas 调用传 syncMetadata）
+   - `packages/vscode-extension/webview/src/App.tsx`（deriveGraphFields + metadata state + updateActiveCanvas + Canvas 调用传 syncMetadata）
+4. **handleCodeChange 不传 metadata 给 applyCanvasChange**（已修复，子 Agent 审查发现 P1）：graph-canvas.tsx L961 `applyCanvasChange({ nodes, edges, recalculate: { layout: true } })` 未传 `metadata: newMetadata`。虽然原代码 L956-L957 调用 `setMetadata(newMetadata)`，但 setMetadata 异步，applyCanvasChange 同步执行时 `metadataRef.current` 仍是旧值（applyCanvasChange L355 `effectiveMetadata = newMetadata ?? metadataRef.current`）。导致代码编辑后 emitCanvasChange 发送的 canvas 携带旧 metadata。修复：直接传 `metadata: newMetadata` 给 applyCanvasChange，移除冗余的 setMetadata 调用（applyCanvasChange 内部已同步 setMetadata）。涉及文件：`packages/editor/src/graph-canvas.tsx`
 
 ---
 
@@ -248,6 +264,7 @@ GraphCanvasState
 | `packages/editor/src/components/property-panel.tsx` | 修改 | 新增 er-subgraph 分支（erDiagram 内按 node.type 二分发）+ 未选中状态挂载 ClassDefEditor（L2 决策1 方案A） | packages/editor |
 | `packages/editor/src/components/node-templates.ts` | 修改 | 新增 er-subgraph 模板 | packages/editor |
 | `packages/editor/src/graph-canvas.tsx` | 修改 | onConnect 新增 erDiagram 分支（创建 er-relation 边） | packages/editor |
+| `packages/serializer/src/browser.ts` | 修改 | 导出 parseStylesToNodeStyle（供模块5 ClassDefPreview import 复用，单一数据源，设计偏差修复） | packages/serializer |
 
 ---
 

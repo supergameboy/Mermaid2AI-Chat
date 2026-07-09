@@ -69,6 +69,8 @@ import type {
 import type { DiagramType } from '../types.js';
 import { flowchartConverterEntries } from './flowchart/index.js';
 import { ClassConverterRegistry } from './class/registry.js';
+import { ErConverterRegistry } from './er/registry.js';
+import type { ErRecognizedBlock } from '../recognizer/types.js';
 import {
   SubgraphStackError,
   toBlockConvertError,
@@ -1298,17 +1300,19 @@ export class FlowchartConverterRegistry implements ConverterRegistry {
  * 当前已注册：
  *   - 'flowchart' → FlowchartConverterRegistry（Stage 4）
  *   - 'classDiagram' → ClassConverterRegistry（M3 重构 L2-10）
+ *   - 'erDiagram' → ErConverterRegistry（erDiagram 重构 模块2 L2-11）
  *
  * 路由表通过 switch 分发，未实现的 diagramType 抛出程序错误。
  *
  * 类型安全（M3 重构 L2-10）：
  *   - 接口层使用 `RecognizedBlock<string>[]` 基类型（协变兼容各 diagramType 窄类型）
- *   - switch 分支内通过 `as` 收窄到具体窄类型（FlowchartRecognizedBlock[]/ClassRecognizedBlock[]）
+ *   - switch 分支内通过 `as` 收窄到具体窄类型（FlowchartRecognizedBlock[]/ClassRecognizedBlock[]/ErRecognizedBlock[]）
  *   - 路由层转换安全：调用方按 diagramType 传入对应窄类型，路由层仅做类型断言不做值转换
  */
 class RoutingConverterRegistry implements ConverterRegistry {
   private readonly flowchartRegistry = new FlowchartConverterRegistry();
   private readonly classRegistry = new ClassConverterRegistry();
+  private readonly erRegistry = new ErConverterRegistry();
 
   parseBlocks(
     blocks: readonly RecognizedBlock<string>[],
@@ -1323,6 +1327,11 @@ class RoutingConverterRegistry implements ConverterRegistry {
       case 'classDiagram':
         return this.classRegistry.parseBlocks(
           blocks as readonly ClassRecognizedBlock[],
+          diagramType,
+        );
+      case 'erDiagram':
+        return this.erRegistry.parseBlocks(
+          blocks as readonly ErRecognizedBlock[],
           diagramType,
         );
       default:
@@ -1341,6 +1350,8 @@ class RoutingConverterRegistry implements ConverterRegistry {
         return this.flowchartRegistry.serialize(canvas, diagramType);
       case 'classDiagram':
         return this.classRegistry.serialize(canvas, diagramType);
+      case 'erDiagram':
+        return this.erRegistry.serialize(canvas, diagramType);
       default:
         throw new Error(
           `ConverterRegistry: diagramType '${diagramType}' not yet implemented`,
@@ -1353,7 +1364,7 @@ class RoutingConverterRegistry implements ConverterRegistry {
  * 全局 ConverterRegistry singleton
  *
  * 按 diagramType 路由到具体 Registry 实现。
- * 当前已注册：flowchart、classDiagram。
+ * 当前已注册：flowchart、classDiagram、erDiagram。
  */
 export const converterRegistry: ConverterRegistry =
   new RoutingConverterRegistry();

@@ -194,6 +194,35 @@
   --class-edge-selected-stroke: #1890ff;
   --class-edge-label-bg: #ffffff;
   --class-edge-label-text: #333333;
+
+  /* erDiagram 专属变量（对齐 SequenceCanvas / classDiagram CSS 变量模式，M4 重构模块4 L2-9） */
+  /* er-box（标题栏 + 4 列分栏属性区，对齐 class-box 模式） */
+  --er-box-bg: #ffffff;
+  --er-box-stroke: #333333;
+  --er-box-text: #333333;
+  --er-box-header-bg: #f0f0f0;
+  --er-box-header-text: #1890ff;
+  --er-box-alias-text: #666666;
+  --er-box-selected-stroke: #1890ff;
+
+  /* er 属性列文本 + 行交替背景（对齐官方 erRenderer attributeBoxOdd/attributeBoxEven） */
+  --er-attribute-type-text: #666666;
+  --er-attribute-comment-text: #999999;
+  --er-attribute-box-odd-bg: rgba(0, 0, 0, 0.02);
+  --er-attribute-box-even-bg: #ffffff;
+
+  /* er-subgraph（Parent Node 容器，对齐 class-namespace 模式） */
+  --er-subgraph-bg: rgba(135, 131, 120, 0.05);
+  --er-subgraph-stroke: #676767;
+  --er-subgraph-text: #333333;
+  --er-subgraph-header-bg: rgba(135, 131, 120, 0.15);
+  --er-subgraph-selected-stroke: #1890ff;
+
+  /* er-edge（关系边 + curveBasis + marker） */
+  --er-edge-stroke: #333333;
+  --er-edge-selected-stroke: #1890ff;
+  --er-edge-label-bg: #ffffff;
+  --er-edge-label-text: #333333;
 }
 
 * {
@@ -2032,6 +2061,31 @@ html, body, #root {
   --class-edge-selected-stroke: #69c0ff;
   --class-edge-label-bg: #1f1f1f;
   --class-edge-label-text: #e0e0e0;
+
+  /* erDiagram 暗色变量（对齐 class-box 暗色映射，M4 重构模块4 L2-9） */
+  --er-box-bg: #1f1f1f;
+  --er-box-stroke: #cccccc;
+  --er-box-text: #e0e0e0;
+  --er-box-header-bg: #2a2a2a;
+  --er-box-header-text: #69c0ff;
+  --er-box-alias-text: #aaaaaa;
+  --er-box-selected-stroke: #69c0ff;
+
+  --er-attribute-type-text: #aaaaaa;
+  --er-attribute-comment-text: #888888;
+  --er-attribute-box-odd-bg: rgba(255, 255, 255, 0.03);
+  --er-attribute-box-even-bg: #1f1f1f;
+
+  --er-subgraph-bg: rgba(135, 131, 120, 0.1);
+  --er-subgraph-stroke: #aaaaaa;
+  --er-subgraph-text: #e0e0e0;
+  --er-subgraph-header-bg: rgba(135, 131, 120, 0.2);
+  --er-subgraph-selected-stroke: #69c0ff;
+
+  --er-edge-stroke: #cccccc;
+  --er-edge-selected-stroke: #69c0ff;
+  --er-edge-label-bg: #1f1f1f;
+  --er-edge-label-text: #e0e0e0;
 }
 
 /* 暗色模式下 React Flow 画布背景 */
@@ -2173,5 +2227,18 @@ html, body, #root {
 }
 .class-member-static {
   text-decoration: underline;
+}
+
+/* === erDiagram 专用样式（M4 重构模块4 L2-9） ===
+ * erDiagram 节点/边组件颜色通过 --er-* CSS 变量控制（支持暗色模式）。
+ * 行交替背景对齐官方 erRenderer attributeBoxOdd/attributeBoxEven。
+ */
+
+/* er-box 属性行交替背景（对齐官方 erRenderer attributeBoxOdd/attributeBoxEven） */
+.er-attribute-box-odd {
+  background: var(--er-attribute-box-odd-bg);
+}
+.er-attribute-box-even {
+  background: var(--er-attribute-box-even-bg);
 }
 

@@ -1,13 +1,13 @@
 {
   "canvas": {
-    "diagramType": "flowchart",
+    "diagramType": "erDiagram",
     "nodes": [],
     "edges": [],
-    "direction": "TD"
+    "needsLayout": false
   },
   "consumed": {
     "consumed": false,
-    "canvasSource": null,
+    "canvasSource": "user",
     "lastConsumedAt": null
   },
   "viewport": {

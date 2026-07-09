@@ -150,6 +150,7 @@ export default function App() {
         syncEdges={store.edges}
         syncDirection={store.direction}
         syncViewport={store.viewport}
+        syncMetadata={store.metadata}
         consumed={store.consumed}
         canvasSource={store.canvasSource}
         lastConsumedAt={store.lastConsumedAt}

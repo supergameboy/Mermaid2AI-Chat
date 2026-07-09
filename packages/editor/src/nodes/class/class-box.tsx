@@ -28,11 +28,11 @@ import type {
   NodeMember,
   ClassVisibility,
   ClassStereotype,
-  NodeStyle,
 } from '@mermaid2aichat/serializer';
 import type { CSSProperties } from 'react';
 import type { ReactFlowNodeData } from '../../types.js';
 import { CLASS_BOX_CONSTANTS as C } from './class-box-constants.js';
+import { applyNodeStyle } from '../shared/apply-node-style.js';
 
 // ============================================================
 // 类型
@@ -91,27 +91,6 @@ function getMemberClassName(member: NodeMember): string {
   if (member.isAbstract) return 'class-member-abstract';
   if (member.isStatic) return 'class-member-static';
   return '';
-}
-
-/** 将 NodeStyle（mermaid 样式模型）映射为 React CSSProperties（HTML 渲染模型） */
-function applyNodeStyle(style: NodeStyle | undefined): CSSProperties {
-  if (!style) return {};
-  const result: CSSProperties = {};
-  // fill → background, stroke → borderColor, strokeWidth → borderWidth, color → color
-  if (style.fill !== undefined) result.background = style.fill;
-  if (style.stroke !== undefined) result.borderColor = style.stroke;
-  if (style.strokeWidth !== undefined) result.borderWidth = `${style.strokeWidth}px`;
-  if (style.color !== undefined) result.color = style.color;
-  // 透传其他 CSS 属性（font-size/font-weight/text-align 等）
-  for (const [key, value] of Object.entries(style)) {
-    if (key === 'fill' || key === 'stroke' || key === 'strokeWidth' || key === 'color') continue;
-    if (value !== undefined) {
-      // 将 kebab-case 转为 camelCase（如 font-size → fontSize）
-      const camelKey = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-      (result as Record<string, string | number>)[camelKey] = value;
-    }
-  }
-  return result;
 }
 
 // ============================================================

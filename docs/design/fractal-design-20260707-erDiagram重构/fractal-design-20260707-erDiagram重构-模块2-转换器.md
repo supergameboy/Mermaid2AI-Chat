@@ -2,7 +2,42 @@
 
 ## 状态
 
-[未执行] — 设计阶段，L1 决策已确认（方案B + 删除旧字段+新增双端字段）
+[已执行] — 模块2 全部 L2 细化任务完成。typecheck 通过，1063 个测试全部通过（含 27 个 ER round-trip 专项测试）。
+
+## 实施记录
+
+### 设计偏差1：ER subgraph 序列化语法不一致（P1 修复）
+
+**发现时间**：实施完成后运行 ER round-trip 专项测试时发现
+
+**问题**：原设计假设 ER subgraph 使用 flowchart 语法 `subgraph "Title" { ... }`（含引号和花括号），实际 er.jison 官方语法是 `subgraph <id> ... end`（无引号无花括号，关闭符号是 `end`）。
+
+**影响**：
+- `formatSubgraphOpen`（subgraph-converter.ts）生成 `subgraph "Title" {`，导致第二次 parse 失败
+- `createSubgraphCloseBlock`（registry.ts）生成 `}`，但 er.jison 期望 `end`
+
+**修复**：
+- `formatSubgraphOpen`：`subgraph "${title}" {` → `subgraph ${title}`（无引号无花括号）
+- `createSubgraphCloseBlock`：`rawText: '}'` → `rawText: 'end'`
+- 同步更新 subgraph-converter.ts 和 registry.ts 的注释
+
+### 设计偏差2：classDef textStyles 重复输出（P1 修复）
+
+**发现时间**：实施完成后运行 ER round-trip 专项测试时发现
+
+**问题**：`createClassDefBlock`（registry.ts）合并 `[...info.styles, ...info.textStyles]` 输出到 rawText，但 er-recognizer.ts 的 `addClass` 方法把含 `color` 的样式同时加入 styles 和 textStyles（textStyles 中 fill 替换为 bgFill），导致 `color:#f00` 在 rawText 中重复输出，第二次 parse 后 CanvasState 不等价。
+
+**修复**：`createClassDefBlock` 的 `allStyles` 只用 `[...info.styles]`（textStyles 是 parser 派生数据，不应序列化输出）。第二次 parse 时 parser 会重新派生 textStyles。
+
+### 设计偏差3：嵌套 subgraph 序列化时 subgraphNodes 过滤（P1 修复）
+
+**发现时间**：实施完成后运行 ER round-trip 专项测试时发现
+
+**问题**：parser 解析 `subgraph outer\n  subgraph inner` 时会把 'inner' 加入 outer.subgraphNodes（parser 行为）。序列化时 DFS 递归产出 `subgraph inner ... end`，同时 outer 的 nodes 引用列表又输出 'inner'，导致 'inner' 被重复输出，第二次 parse 后 CanvasState 不等价。
+
+**修复**：`dfsSubgraphSerialize`（registry.ts）新增 `subgraphIdSet` 参数，过滤 `node.data.subgraphNodes` 中的嵌套 subgraph ID（由 DFS 递归产出，不在父 subgraph 的 nodes 引用列表中重复输出）。
+
+**round-trip 等价性保证**：第一次和第二次 parse 都会把 'inner' 加入 outer.subgraphNodes（parser 行为一致），序列化输出一致（都不输出 'inner' 作为节点引用），CanvasState 等价。
 
 ## 模块信息
 

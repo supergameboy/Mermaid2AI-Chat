@@ -43,6 +43,8 @@ export type {
   ERCardinality,
   ERIdentification,
   ERAttributeKey,
+  ErClassInfo,
+  ErClassApplyInfo,
   SequenceArrowType,
   SequenceBlockType,
   SequenceActorType,
@@ -243,8 +245,7 @@ export {
   VISIBILITY_VALUES,
 } from './parser/class/constants.js';
 
-// er DB + 常量
-export { ErDB } from './parser/er/er-db.js';
+// er 常量（er-db.ts 已删除，功能由 er-recognizer 的 ErRecognizerCollector 接管）
 export type { ErDBYY } from './parser/er/types.js';
 export {
   CARDINALITY,
@@ -305,14 +306,7 @@ export type { SequenceBoxInfo } from './types.js';
 
 // class 序列化器（M3 重构 L2-7：老路径 serializeClass 系列已删除，新路径用 serializeMermaid 统一入口）
 
-// er 序列化器
-export {
-  serializeER,
-  serializeEntity,
-  serializeRelationship,
-  cardinalityToSymbol,
-  identificationToSymbol,
-} from './serializer/er/index.js';
+// er 序列化器（erDiagram 重构 模块3 L2-4：老路径 serializeER 系列已删除，新路径用 serializeMermaid 统一入口）
 
 // state 序列化器
 export { serializeState } from './serializer/state-serializer.js';
@@ -343,6 +337,10 @@ export { serializeXYChart, XYChartSerializer } from './serializer/xychart-serial
 // ============================================================
 export { IdGenerator, idGenerator } from './id-generator.js';
 export { ErrorCollector } from './error-collector.js';
+
+// 样式解析工具（模块5 ClassDefPreview 复用，单一数据源，设计偏差修复 2026-07-07）
+// parseStylesToNodeStyle: string[] → NodeStyle 转换，复用 flowchart 已有定义
+export { parseStylesToNodeStyle } from './converter/flowchart/style-converter.js';
 
 // 转义辅助函数
 export {
@@ -458,10 +456,7 @@ export { mapCanvasStateToAst } from './parser/sequence/sequence-parser.js';
 
 // class 专用解析器（M3 重构 L2-7：老路径 parseClassCode 已删除，新路径用 parseMermaid 统一入口）
 
-// er 专用解析器
-// 注意：使用别名 parseERCode 避免与 jison-parser 的 parseER 冲突
-export { parseER as parseERCode } from './parser/er/er-parser.js';
-export type { ERParseResult } from './parser/er/er-parser.js';
+// er 专用解析器（er-parser.ts 已删除，功能由 er-recognizer + er-converter 接管，新路径用 parseMermaid 统一入口）
 
 // state 专用解析器
 export { parseState } from './parser/state/state-parser.js';

@@ -23,8 +23,11 @@ import type {
   MermaidNode,
   NodeStyle,
   ArchitectureGroupInfo,
+  GraphMetadata,
+  ErClassInfo,
+  ErClassApplyInfo,
 } from '@mermaid2aichat/serializer';
-import { EntityEditor, AttributeEditor, RelationshipEditor } from './er/index.js';
+import { EntityEditor, AttributeEditor, RelationshipEditor, ErSubgraphEditor, ClassDefEditor } from './er/index.js';
 import { StatePropertyEditor, StateRelationEditor } from './state/index.js';
 import { MindmapPropertyEditor } from './mindmap/index.js';
 import {
@@ -82,6 +85,10 @@ interface PropertyPanelProps {
   readonly onMoveToSubgraph?: (nodeId: string, subgraphId: string | null) => void;
   /** flowchart: 删除 subgraph 节点 */
   readonly onDeleteSubgraph?: (id: string) => void;
+  /** erDiagram: 全局元数据（包含 erClasses/erClassApplyClasses，供 ClassDefEditor 消费） */
+  readonly metadata?: GraphMetadata;
+  /** erDiagram: 更新元数据（更新 erClasses/erClassApplyClasses 等，触发 applyCanvasChange） */
+  readonly onUpdateMetadata?: (metadata: GraphMetadata) => void;
 }
 
 export function PropertyPanel({
@@ -102,6 +109,8 @@ export function PropertyPanel({
   onMoveToGroup,
   onMoveToSubgraph,
   onDeleteSubgraph,
+  metadata,
+  onUpdateMetadata,
 }: PropertyPanelProps) {
   // v4：根据 selectedId 联合类型派生选中对象
   const selectedGroup = selectedId?.type === 'group'
@@ -109,6 +118,31 @@ export function PropertyPanel({
     : null;
 
   if (!selectedNode && !selectedEdge && !selectedGroup) {
+    // erDiagram: 未选中状态挂载 ClassDefEditor（L2 决策1方案A：全局样式编辑入口）
+    // 语义清晰：未选中 = 全局编辑，选中 = 节点/边编辑
+    if (diagramType === 'erDiagram' && metadata && onUpdateMetadata) {
+      const erClasses = metadata.erClasses ?? [];
+      const erClassApplyClasses = metadata.erClassApplyClasses ?? [];
+      return (
+        <div className="property-panel">
+          <h3 className="panel-title">全局样式</h3>
+          <ClassDefEditor
+            classDefs={erClasses}
+            classApplies={erClassApplyClasses}
+            nodes={nodes ?? []}
+            onUpdateClassDefs={(newClassDefs: ErClassInfo[]) =>
+              onUpdateMetadata({ ...metadata, erClasses: newClassDefs })
+            }
+            onUpdateClassApplies={(newClassApplies: ErClassApplyInfo[]) =>
+              onUpdateMetadata({ ...metadata, erClassApplyClasses: newClassApplies })
+            }
+            onUpdateNodeStyles={(nodeId: string, styles: string[]) => {
+              onUpdateNode(nodeId, { styles });
+            }}
+          />
+        </div>
+      );
+    }
     return (
       <div className="property-panel">
         <h3 className="panel-title">属性面板</h3>
@@ -319,6 +353,20 @@ function NodePropertyEditor({
           }}
           onDelete={() => onDeleteSubgraph(node.id)}
           onMoveToSubgraph={onMoveToSubgraph}
+        />
+      </div>
+    );
+  }
+
+  // erDiagram: er-subgraph 节点使用专用 ErSubgraphEditor（编辑 label/dir）
+  // er-box 继续走通用返回（EntityEditor + AttributeEditor + 通用样式）
+  if (diagramType === 'erDiagram' && node.type === 'er-subgraph') {
+    return (
+      <div className="property-panel">
+        <h3 className="panel-title">子图属性</h3>
+        <ErSubgraphEditor
+          subgraphNode={node}
+          onUpdate={(data) => onUpdate(node.id, data)}
         />
       </div>
     );

@@ -93,6 +93,7 @@ export const NODE_TEMPLATES: readonly NodeTemplate[] = [
 
   // === erDiagram ===
   { type: 'er-box', label: '实体', order: 10, diagramTypes: ['erDiagram'], iconMode: 'shape-preview' },
+  { type: 'er-subgraph', label: '子图', order: 20, diagramTypes: ['erDiagram'], iconMode: 'shape-preview' },
 
   // === mindmap ===
   { type: 'mindmap-default', label: '默认', order: 10, diagramTypes: ['mindmap'], iconMode: 'shape-preview' },

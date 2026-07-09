@@ -1,7 +1,7 @@
 # erDiagram 重构 — 模块4 渲染器 设计文档
 
 ## 状态
-[未执行] — 设计阶段，L1 决策已确认（方案B：套用 class 模式 + ER 特化）
+[已执行] — L2-1 至 L2-9 全部完成（ErBoxComponent/ErSubgraphComponent/ErEdgeComponent/ErEdgeMarkers/er-curve-path/er-box-constants/er-subgraph-constants/er-box-size/apply-node-style 共享提取/graph-canvas 接入/dagre-layout 接入/styles.css CSS 变量）。editor 包测试 443/443 通过。typecheck 仅剩模块5 relationship-editor.tsx 旧字段错误（Task #23 修复）。
 
 ---
 

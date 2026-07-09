@@ -1,7 +1,7 @@
 # erDiagram 重构 — 模块4 渲染器 L2 细化设计文档
 
 ## 状态
-[未执行] — 设计阶段，L2 关键决策已确认（决策1方案C flex+固定宽度 / 决策2方案A D3 curveBasis）
+[已执行] — L2-1 至 L2-9 全部完成。决策1方案C（flex+固定宽度）已落地于 er-box.tsx 4 列分栏；决策2方案A（D3 curveBasis）已落地于 er-curve-path.ts。editor 包测试 443/443 通过。
 
 ---
 

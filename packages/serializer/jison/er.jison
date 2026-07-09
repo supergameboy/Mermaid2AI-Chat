@@ -103,7 +103,16 @@ u(?=[\.\-\|])                   return 'MD_PARENT';
 %% /* language grammar */
 
 start
-    : 'ER_DIAGRAM' document 'EOF' { /*console.log('finished parsing');*/ }
+    : opt_newlines 'ER_DIAGRAM' document 'EOF' { /*console.log('finished parsing');*/ }
+    ;
+
+// opt_newlines: 消化 ER_DIAGRAM 关键字前的 NEWLINE token
+// 设计原因：preprocessCode 将 frontmatter 替换为等长换行（保持行号一致），
+// er.jison 的 start 规则必须允许开头有 NEWLINE，否则 parser 报错
+// "Expecting 'ER_DIAGRAM', got 'NEWLINE'"。对齐 flow.jison 的 graphConfig 设计模式。
+opt_newlines
+    : /* empty */
+    | opt_newlines NEWLINE
     ;
 
 document

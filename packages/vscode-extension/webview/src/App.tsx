@@ -24,11 +24,19 @@ import type {
   CanvasState,
   DiagramType,
   FlowchartDirection,
+  GraphMetadata,
   MermaidEdge,
   MermaidNode,
   Viewport,
   ViewSummary,
   ViewsStateUpdatePayload,
+  // WebSocket 消息 payload 类型（单一数据源：从 serializer import，禁止本地重定义）
+  // client-sync-standards.md §1 + code-standards.md §4
+  ConsumedPayload,
+  ViewportPayload,
+  ViewsUpdatePayload,
+  ActiveViewPayload,
+  ReconnectSyncPayload,
 } from '@mermaid2aichat/serializer';
 import {
   isGraphCanvasState,
@@ -51,49 +59,22 @@ interface ExtensionMessage {
   payload: unknown;
 }
 
-interface ConsumedPayload {
-  consumed: boolean;
-  lastConsumedAt: number | null;
-  canvasSource: CanvasSource;
-}
-
-interface ViewportPayload {
-  viewport: Viewport;
-}
-
-interface ViewsUpdatePayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-}
-
-interface ActiveViewPayload {
-  viewId: string;
-  canvas: CanvasState;
-  consumed: ConsumedPayload;
-  viewport: Viewport;
-  title: string | null;
-}
-
-interface ReconnectSyncPayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-  activeView: ActiveViewPayload | null;
-}
-
 /** 从 CanvasState 派生图结构字段 */
 function deriveGraphFields(canvas: CanvasState): {
   nodes: MermaidNode[];
   edges: MermaidEdge[];
   direction: FlowchartDirection;
+  metadata: GraphMetadata | undefined;
 } {
   if (isGraphCanvasState(canvas)) {
     return {
       nodes: canvas.nodes,
       edges: canvas.edges,
       direction: canvas.direction ?? 'TD',
+      metadata: canvas.metadata,
     };
   }
-  return { nodes: [], edges: [], direction: 'TD' };
+  return { nodes: [], edges: [], direction: 'TD', metadata: undefined };
 }
 
 function createDefaultCanvas(): CanvasState {
@@ -110,6 +91,7 @@ export default function App() {
   const [nodes, setNodes] = useState<MermaidNode[]>([]);
   const [edges, setEdges] = useState<MermaidEdge[]>([]);
   const [direction, setDirection] = useState<FlowchartDirection>('TD');
+  const [metadata, setMetadata] = useState<GraphMetadata | undefined>(undefined);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [consumed, setConsumed] = useState(false);
   const [lastConsumedAt, setLastConsumedAt] = useState<number | null>(null);
@@ -137,6 +119,7 @@ export default function App() {
     setNodes(derived.nodes);
     setEdges(derived.edges);
     setDirection(derived.direction);
+    setMetadata(derived.metadata);
   }, []);
 
   // 接收 Extension 消息
@@ -248,9 +231,14 @@ export default function App() {
     [updateActiveCanvas, activeCanvas.diagramType]
   );
 
+  // 方向变更由 GraphCanvas 内部处理（setLocalDirection + applyCanvasChange），
+  // App 仅在 onCanvasChange → canvas_change → 服务端 canvas_update 后通过 updateActiveCanvas 更新。
+  // 若在此处调用 setDirection，会触发 syncDirection 变化 → syncCanvas.direction 不同步，
+  // 导致 GraphCanvas useEffect 用旧 syncCanvas.direction 干扰内部 localDirection（code 闪回风险）。
+  // 与 web-editor handleDirectionChange 保持一致（client-sync-standards.md §3 乐观更新陷阱）。
   const handleDirectionChange = useCallback(
-    (dir: FlowchartDirection) => {
-      setDirection(dir);
+    (_dir: FlowchartDirection) => {
+      // no-op: 方向变更完全由 GraphCanvas 内部管理
     },
     []
   );
@@ -351,6 +339,7 @@ export default function App() {
         syncEdges={edges}
         syncDirection={direction}
         syncViewport={viewport}
+        syncMetadata={metadata}
         consumed={consumed}
         canvasSource={canvasSource}
         lastConsumedAt={lastConsumedAt}

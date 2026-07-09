@@ -8,57 +8,33 @@
  * 多图表类型：canvas_update / canvas_edit 消息携带完整 CanvasState（联合类型）
  */
 import WebSocket from 'ws';
-import type { CanvasState, CanvasSource, Viewport, ViewSummary, ViewsStateUpdatePayload } from '@mermaid2aichat/serializer';
+import type {
+  CanvasState,
+  Viewport,
+  ViewSummary,
+  ViewsStateUpdatePayload,
+  ConsumedPayload,
+  ViewportPayload,
+  ViewsUpdatePayload,
+  ActiveViewPayload,
+  ReconnectSyncPayload,
+  WsServerMessage,
+  WsClientMessage,
+} from '@mermaid2aichat/serializer';
 
-// === 消息类型（与服务端一致，联合类型） ===
-
-export interface ConsumedPayload {
-  consumed: boolean;
-  lastConsumedAt: number | null;
-  canvasSource: CanvasSource;
-}
-
-export interface ViewportPayload {
-  viewport: Viewport;
-}
-
-export interface ViewsUpdatePayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-}
-
-export interface ActiveViewPayload {
-  viewId: string;
-  canvas: CanvasState;
-  consumed: ConsumedPayload;
-  viewport: Viewport;
-  title: string | null;
-}
-
-export interface ReconnectSyncPayload {
-  views: ViewSummary[];
-  activeViewId: string | null;
-  activeView: ActiveViewPayload | null;
-}
-
-export type WsServerMessage =
-  | { type: 'canvas_update'; payload: CanvasState; timestamp: number }
-  | { type: 'consumed_update'; payload: ConsumedPayload; timestamp: number }
-  | { type: 'viewport_update'; payload: ViewportPayload; timestamp: number }
-  | { type: 'views_update'; payload: ViewsUpdatePayload; timestamp: number }
-  | { type: 'active_view_update'; payload: ActiveViewPayload; timestamp: number }
-  | { type: 'views_state_update'; payload: ViewsStateUpdatePayload; timestamp: number }
-  | { type: 'reconnect_sync'; payload: ReconnectSyncPayload; timestamp: number };
-
-export type WsClientMessage =
-  | { type: 'canvas_edit'; payload: CanvasState }
-  | { type: 'reset_consumed' }
-  | { type: 'viewport_edit'; payload: ViewportPayload }
-  | { type: 'switch_view'; viewId: string }
-  | { type: 'create_view'; payload?: { title?: string | null } }
-  | { type: 'close_view'; viewId: string }
-  | { type: 'rename_view'; viewId: string; title: string }
-  | { type: 'reorder_views'; orderedIds: string[] };
+// === 消息类型（单一数据源：从 @mermaid2aichat/serializer import，禁止本地重定义） ===
+// client-sync-standards.md §1: packages/server 是协议真相源，任何新消息类型必须先在
+// @mermaid2aichat/serializer 和 packages/server/src/ws-server.ts 中定义，再同步到两个客户端。
+// code-standards.md §4: 数据模型一致性 — 其他包通过 import 引用，禁止重新定义。
+export type {
+  ConsumedPayload,
+  ViewportPayload,
+  ViewsUpdatePayload,
+  ActiveViewPayload,
+  ReconnectSyncPayload,
+  WsServerMessage,
+  WsClientMessage,
+};
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected';
 

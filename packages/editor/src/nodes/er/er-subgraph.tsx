@@ -3,6 +3,11 @@
  *
  * 单一职责：渲染 ER subgraph 容器视觉（标题栏 + 边框），不负责子节点定位
  *
+ * 模块4 L2-6（套用 NamespaceNodeComponent 模式）：
+ *   - CSS 变量适配暗色模式（替换硬编码颜色，对齐 class-namespace 模式）
+ *   - 共享 ER_SUBGRAPH_CONSTANTS（单一数据源）
+ *   - 保持 Parent Node 机制不变
+ *
  * 数据流:
  *   MermaidNode (type='er-subgraph') → ErSubgraphComponent
  *     → 标题栏 (data.label + data.dir) + 边框 + 子节点容器
@@ -11,11 +16,14 @@
  *   - 子实体节点通过 parentId 指向 subgraph 节点
  *   - 子实体节点 extent: 'parent' 限制在父节点范围内
  *   - React Flow 自动管理子节点的相对定位
+ *
+ * 设计文档：docs/design/fractal-design-20260707-erDiagram重构/...-模块4-渲染器.md
  */
 
 import { memo } from 'react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { ReactFlowNodeData } from '../../types.js';
+import { ER_SUBGRAPH_CONSTANTS as C } from './er-subgraph-constants.js';
 
 // ============================================================
 // 类型
@@ -35,18 +43,6 @@ export type ErSubgraphNodeData = ReactFlowNodeData;
 export type ErSubgraphFlowNode = Node<ErSubgraphNodeData, 'er-subgraph'>;
 
 // ============================================================
-// 常量
-// ============================================================
-
-const DEFAULT_BORDER_COLOR = '#5b5b5b';
-const DEFAULT_BG_COLOR = 'rgba(135, 131, 120, 0.08)';
-const DEFAULT_TITLE_BG = 'rgba(135, 131, 120, 0.18)';
-const SELECTED_BORDER_COLOR = '#1890ff';
-const TITLE_HEIGHT = 28;
-const MIN_WIDTH = 240;
-const MIN_HEIGHT = 120;
-
-// ============================================================
 // er-subgraph 节点组件
 // ============================================================
 
@@ -55,12 +51,16 @@ const MIN_HEIGHT = 120;
  *
  * 渲染标题栏 + 边框，子实体节点由 React Flow Parent Node 机制自动定位
  * 不渲染 Handle（subgraph 本身不可连接，边连接到子实体）
+ *
+ * 颜色全部用 CSS 变量，自动适配暗色模式（:root ↔ .dark）
  */
 export const ErSubgraphComponent = memo(function ErSubgraphComponent({
   data,
   selected,
 }: NodeProps<ErSubgraphFlowNode>) {
-  const borderColor = selected ? SELECTED_BORDER_COLOR : DEFAULT_BORDER_COLOR;
+  const borderColor = selected
+    ? 'var(--er-subgraph-selected-stroke)'
+    : 'var(--er-subgraph-stroke)';
   const label = data.label || '';
   const dir = data.dir;
 
@@ -73,11 +73,11 @@ export const ErSubgraphComponent = memo(function ErSubgraphComponent({
       style={{
         width: '100%',
         height: '100%',
-        minWidth: MIN_WIDTH,
-        minHeight: MIN_HEIGHT,
+        minWidth: C.MIN_WIDTH,
+        minHeight: C.MIN_HEIGHT,
         border: `1px solid ${borderColor}`,
         borderRadius: '4px',
-        backgroundColor: DEFAULT_BG_COLOR,
+        backgroundColor: 'var(--er-subgraph-bg)',
         position: 'relative',
         boxSizing: 'border-box',
       }}
@@ -86,14 +86,14 @@ export const ErSubgraphComponent = memo(function ErSubgraphComponent({
       <div
         className="er-subgraph-title"
         style={{
-          height: TITLE_HEIGHT,
+          height: C.TITLE_HEIGHT,
           padding: '0 12px',
           display: 'flex',
           alignItems: 'center',
           fontSize: '14px',
           fontWeight: 500,
-          color: '#333',
-          backgroundColor: DEFAULT_TITLE_BG,
+          color: 'var(--er-subgraph-text)',
+          backgroundColor: 'var(--er-subgraph-header-bg)',
           borderBottom: `1px solid ${borderColor}`,
           borderRadius: '4px 4px 0 0',
           userSelect: 'none',
@@ -111,7 +111,7 @@ export const ErSubgraphComponent = memo(function ErSubgraphComponent({
         style={{
           position: 'relative',
           width: '100%',
-          height: `calc(100% - ${TITLE_HEIGHT}px)`,
+          height: `calc(100% - ${C.TITLE_HEIGHT}px)`,
         }}
       />
     </div>

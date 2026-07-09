@@ -18,6 +18,7 @@ import type {
   CanvasSource,
   CanvasState,
   FlowchartDirection,
+  GraphMetadata,
   MermaidEdge,
   MermaidNode,
   Viewport,
@@ -30,20 +31,22 @@ import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializ
 // 重导出 ActiveViewPayload 供 use-websocket.ts 使用
 export type { ActiveViewPayload };
 
-/** 从 CanvasState 派生图结构字段（非图结构类型返回空数组） */
+/** 从 CanvasState 派生图结构字段（非图结构类型返回空数组/undefined） */
 function deriveGraphFields(canvas: CanvasState): {
   nodes: MermaidNode[];
   edges: MermaidEdge[];
   direction: FlowchartDirection;
+  metadata: GraphMetadata | undefined;
 } {
   if (isGraphCanvasState(canvas)) {
     return {
       nodes: canvas.nodes,
       edges: canvas.edges,
       direction: canvas.direction ?? 'TD',
+      metadata: canvas.metadata,
     };
   }
-  return { nodes: [], edges: [], direction: 'TD' };
+  return { nodes: [], edges: [], direction: 'TD', metadata: undefined };
 }
 
 interface ClientEditorStore {
@@ -60,6 +63,8 @@ interface ClientEditorStore {
   edges: MermaidEdge[];
   /** 图结构类型派生字段 */
   direction: FlowchartDirection;
+  /** 图结构类型派生字段（architecture groups / erDiagram erClasses 等，模块5 偏差修复 2026-07-07） */
+  metadata: GraphMetadata | undefined;
   viewport: Viewport | null;
   consumed: boolean;
   lastConsumedAt: number | null;
@@ -120,6 +125,7 @@ export const useEditorStore = create<ClientEditorStore>((set, get) => ({
   nodes: [],
   edges: [],
   direction: 'TD',
+  metadata: undefined,
   viewport: null,
   consumed: false,
   lastConsumedAt: null,

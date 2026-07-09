@@ -1,367 +1,541 @@
 /**
- * er round-trip 等价测试
+ * erDiagram round-trip 专项测试 — 模块2/3 集成验证
  *
- * 验证 代码 → 解析 → CanvasState → 序列化 → 代码 的语义等价
+ * 单一职责：验证 erDiagram 的 parse → serialize → parse 等价性
  *
- * 等价判定策略:
- *   1. 原始代码 → parse → canvas1 → serialize → code2 → parse → canvas2
- *   2. 比较 canvas1 和 canvas2 的结构等价（节点数、边数、关键属性）
- *   3. 不做字符级精确匹配（mermaid 语法允许空格/换行差异）
+ * 测试覆盖（对齐 erDiagram 重构模块2/3 设计文档）:
+ *   1. 基础关系（无属性）
+ *   2. 实体属性（含 PK/FK/UK 键 + comment）
+ *   3. 子图（subgraph ... end）
+ *   4. classDef + class-apply 全局样式指令
+ *   5. 内联 style 指令
+ *   6. direction 指令
+ *   7. 复杂组合（全部特性混合）
+ *   8. 幂等性（serialize → parse → serialize 等价）
  *
- * 覆盖场景:
- *   - 基础 round-trip（实体、属性、关系）
- *   - 基数 round-trip（5 种基数类型）
- *   - 关系类型 round-trip（identifying / non-identifying）
- *   - 完整场景 round-trip（含 direction、多实体、多关系）
- *
- * 注意:
- *   - serializeRelationship 通过 resolveEntityName 从 nodes 中查找 data.label 作为实体名输出，
- *     确保 round-trip 后实体名保持不变（如 CUSTOMER 而非 entity-CUSTOMER-0）
- *   - md-parent 仅在 source 端有效，target 端会被序列化器拒绝并报错
+ * 设计文档：docs/design/fractal-design-20260707-erDiagram重构/...-模块2-转换器.md
  */
 import { describe, it, expect } from 'vitest';
-import { parseERCode as parseER } from '../../src/index.js';
-import { serializeER } from '../../src/serializer/er/er-serializer.js';
-import type { GraphCanvasState, MermaidEdge } from '../../src/types.js';
+import { parseMermaid, serializeMermaid } from '../../src/index.js';
+import { roundTrip, deepEqual } from '../helpers/round-trip.js';
+import type { CanvasState, GraphCanvasState } from '../../src/types.js';
 
-// ============================================================
-// 辅助函数
-// ============================================================
+/** 标准化源代码：去除空白行和尾部空格，用于字符串比较 */
+function normalize(source: string): string {
+  return source
+    .split('\n')
+    .map((l) => l.trimEnd())
+    .filter((l) => l.length > 0)
+    .join('\n');
+}
 
-/** round-trip: 代码 → 解析 → 序列化 → 代码 → 解析 → canvas */
-function roundTrip(code: string): {
-  canvas1: GraphCanvasState;
-  code2: string;
-  canvas2: GraphCanvasState;
-  success: boolean;
-} {
-  const parsed1 = parseER(code);
-  if (!parsed1.success) {
-    return {
-      canvas1: parsed1.canvas,
-      code2: '',
-      canvas2: parsed1.canvas,
-      success: false,
-    };
+/** 类型守卫：收窄 CanvasState 到 GraphCanvasState（ER 一定是 GraphCanvasState） */
+function asGraphCanvas(canvas: CanvasState): GraphCanvasState {
+  if (!('nodes' in canvas)) {
+    throw new Error(`Expected GraphCanvasState, got ${canvas.diagramType}`);
   }
+  return canvas;
+}
 
-  const serialized = serializeER(parsed1.canvas);
-  const parsed2 = parseER(serialized.mermaid);
+/** 执行 ER round-trip 并验证 diagramType + 深度等价 */
+function erRoundTrip(source: string): { serialized: string; canvas1: GraphCanvasState; canvas2: GraphCanvasState } {
+  const result = roundTrip(
+    source,
+    (src) => {
+      const r = parseMermaid(src);
+      return { canvas: r.canvas, errors: r.errors };
+    },
+    serializeMermaid,
+    (a, b) => deepEqual(a, b),
+  );
 
+  expect(result.passed, `round-trip 失败: ${result.reason ?? 'unknown'}
+parseErrors1: ${JSON.stringify(result.parseErrors1)}
+serializeErrors: ${JSON.stringify(result.serializeErrors)}
+parseErrors2: ${JSON.stringify(result.parseErrors2)}
+serialized code:
+${result.serializedCode}`).toBe(true);
+
+  if (result.canvas1 === null || result.canvas2 === null) {
+    throw new Error('Canvas should not be null after successful round-trip');
+  }
   return {
-    canvas1: parsed1.canvas,
-    code2: serialized.mermaid,
-    canvas2: parsed2.canvas,
-    success: parsed2.success,
+    serialized: result.serializedCode,
+    canvas1: asGraphCanvas(result.canvas1),
+    canvas2: asGraphCanvas(result.canvas2),
   };
 }
 
-/**
- * 比较两个边列表的基数/关系类型/角色（不比较 source/target，因为 ID 会变化）
- *
- * 由于序列化器 bug（使用节点 ID 作为实体名），round-trip 后边的 source/target 会变化，
- * 但基数、关系类型、角色应该保持不变。
- */
-function expectEdgesStructureEquivalent(edges1: MermaidEdge[], edges2: MermaidEdge[]): void {
-  expect(edges2).toHaveLength(edges1.length);
-  for (const edge1 of edges1) {
-    // 通过角色标签查找对应边（角色在 round-trip 后保持不变）
-    const edge2 = edges2.find(
-      (e) => e.data.label === edge1.data.label,
-    );
-    expect(edge2).toBeDefined();
-    expect(edge2?.type).toBe(edge1.type);
-    expect(edge2?.data.erIdentification).toBe(edge1.data.erIdentification);
-    expect(edge2?.data.cardinality?.from).toBe(edge1.data.cardinality?.from);
-    expect(edge2?.data.cardinality?.to).toBe(edge1.data.cardinality?.to);
-    expect(edge2?.data.edgeStyle).toBe(edge1.data.edgeStyle);
-  }
-}
-
-// ============================================================
-// 测试用例
-// ============================================================
-
-describe('ER Round-trip 等价测试', () => {
-  describe('基础 round-trip', () => {
-    it('should round-trip simple entity', () => {
-      const original = `erDiagram
-CUSTOMER
+describe('erDiagram round-trip 专项测试', () => {
+  describe('1. 基础关系（无属性）', () => {
+    it('should round-trip basic relationship without attributes', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE-ITEM : contains
+  CUSTOMER }|..|{ DELIVERY-ADDRESS : uses
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.nodes).toHaveLength(canvas1.nodes.length);
+      const { serialized, canvas1 } = erRoundTrip(code);
+      expect(canvas1.diagramType).toBe('erDiagram');
+      // 序列化后应包含所有关系
+      expect(serialized).toContain('CUSTOMER ||--o{ ORDER : places');
+      expect(serialized).toContain('ORDER ||--|{ LINE-ITEM : contains');
+      expect(serialized).toContain('CUSTOMER }|..|{ DELIVERY-ADDRESS : uses');
     });
 
-    it('should round-trip entity with attributes', () => {
-      const original = `erDiagram
-CUSTOMER {
-  string id PK
-  string name
-  int age
-}
+    it('should round-trip relationship with role label', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : "places order"
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
+      const { canvas1 } = erRoundTrip(code);
+      expect(canvas1.edges).toHaveLength(1);
+      expect(canvas1.edges[0]?.data.label).toContain('places order');
+    });
+  });
 
-      expect(success).toBe(true);
-      expect(canvas2.nodes).toHaveLength(canvas1.nodes.length);
+  describe('2. 实体属性', () => {
+    it('should round-trip entity with attributes (PK/FK/UK + comment)', () => {
+      const code = `erDiagram
+  CUSTOMER {
+    int id PK
+    string name
+    string email UK
+    int account_id FK
+  }
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const node1 = canvas1.nodes.find((n) => n.id === 'CUSTOMER');
+      const node2 = canvas2.nodes.find((n) => n.id === 'CUSTOMER');
+      expect(node1?.data.attributes).toBeDefined();
+      expect(node2?.data.attributes).toBeDefined();
+      // 属性数量一致
+      expect(node1?.data.attributes).toHaveLength(4);
+      expect(node2?.data.attributes).toHaveLength(4);
+    });
 
-      // 验证属性数量保留
-      const node2 = canvas2.nodes[0];
-      expect(node2?.data.attributes).toHaveLength(3);
-
-      // 验证属性细节（顺序可能因 jison 逆序压栈而不同，用 name 查找）
-      const attrs = node2?.data.attributes ?? [];
-      const idAttr = attrs.find((a) => a.name === 'id');
-      expect(idAttr).toBeDefined();
-      expect(idAttr?.type).toBe('string');
-      expect(idAttr?.keys).toContain('PK');
-
-      const nameAttr = attrs.find((a) => a.name === 'name');
-      expect(nameAttr).toBeDefined();
-      expect(nameAttr?.type).toBe('string');
-
-      const ageAttr = attrs.find((a) => a.name === 'age');
-      expect(ageAttr).toBeDefined();
-      expect(ageAttr?.type).toBe('int');
+    it('should round-trip entity with comment in attribute', () => {
+      const code = `erDiagram
+  ORDER {
+    int id PK "主键ID"
+    string status "订单状态"
+  }
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const node1 = canvas1.nodes.find((n) => n.id === 'ORDER');
+      const node2 = canvas2.nodes.find((n) => n.id === 'ORDER');
+      const idAttr1 = node1?.data.attributes?.find((a) => a.name === 'id');
+      const idAttr2 = node2?.data.attributes?.find((a) => a.name === 'id');
+      expect(idAttr1?.comment).toBe('主键ID');
+      expect(idAttr2?.comment).toBe('主键ID');
     });
 
     it('should round-trip entity with alias', () => {
-      const original = `erDiagram
-CUSTOMER[Customer] {
-  string id
-}
+      const code = `erDiagram
+  CUSTOMER[客户] {
+    int id PK
+  }
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.nodes).toHaveLength(canvas1.nodes.length);
-      // alias 在 round-trip 后保留
-      expect(canvas2.nodes[0]?.data.alias).toBe('Customer');
-    });
-
-    it('should round-trip entity with attribute comment', () => {
-      const original = `erDiagram
-ORDER {
-  string order_id PK "the order id"
-}
-`;
-      const { canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      const attrs = canvas2.nodes[0]?.data.attributes ?? [];
-      const attr = attrs.find((a) => a.name === 'order_id');
-      expect(attr?.comment).toBe('the order id');
-    });
-
-    it('should round-trip relationship', () => {
-      const original = `erDiagram
-CUSTOMER ||--o{ ORDER : places
-`;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.edges).toHaveLength(canvas1.edges.length);
-      expect(canvas2.nodes).toHaveLength(canvas1.nodes.length);
-
-      // 验证边的基数、关系类型、角色保留
-      const edge2 = canvas2.edges[0];
-      expect(edge2?.data.label).toBe('places');
-      expect(edge2?.data.erRole).toBe('places');
-      expect(edge2?.data.cardinality?.from).toBe('only-one');
-      expect(edge2?.data.cardinality?.to).toBe('zero-or-more');
-      expect(edge2?.data.erIdentification).toBe('identifying');
-      expectEdgesStructureEquivalent(canvas1.edges, canvas2.edges);
-    });
-
-    it('should round-trip relationship with quoted role', () => {
-      const original = `erDiagram
-CUSTOMER ||--o{ ORDER : "subscribed via"
-`;
-      const { canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.edges).toHaveLength(1);
-      expect(canvas2.edges[0]?.data.label).toBe('subscribed via');
-      expect(canvas2.edges[0]?.data.erRole).toBe('subscribed via');
+      const { canvas1 } = erRoundTrip(code);
+      const node = canvas1.nodes.find((n) => n.id === 'CUSTOMER');
+      expect(node?.data.alias).toBe('客户');
     });
   });
 
-  describe('基数 round-trip', () => {
-    // 测试 source 端基数的 round-trip
-    //
-    // 注意：}o 在 jison 中被解析为 ZERO_OR_MORE（非 MD_PARENT），
-    // round-trip 后会变为 o{（序列化器将 zero-or-more 输出为 o{）。
-    it.each([
-      ['zero-or-one', '|o'],
-      ['zero-or-more', 'o{'],
-      ['one-or-more', '|{'],
-      ['only-one', '||'],
-      ['zero-or-more', '}o'], // }o 解析为 zero-or-more，round-trip 后为 o{
-    ] as const)(
-      'should round-trip cardinality %s (%s) on source side',
-      (expectedFrom, _symbol) => {
-        const original = `erDiagram
-A ${_symbol}--|| B : has
+  describe('3. 子图（subgraph）', () => {
+    it('should round-trip subgraph with entities', () => {
+      const code = `erDiagram
+subgraph group1
+  CUSTOMER
+  ORDER
+end
 `;
-        const { canvas1, canvas2, success } = roundTrip(original);
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const subgraph1 = canvas1.nodes.find((n) => n.type === 'er-subgraph');
+      const subgraph2 = canvas2.nodes.find((n) => n.type === 'er-subgraph');
+      expect(subgraph1?.id).toBe('group1');
+      expect(subgraph2?.id).toBe('group1');
+      // 子节点 parentId 应一致
+      const customer1 = canvas1.nodes.find((n) => n.id === 'CUSTOMER');
+      const customer2 = canvas2.nodes.find((n) => n.id === 'CUSTOMER');
+      expect(customer1?.parentId).toBe('group1');
+      expect(customer2?.parentId).toBe('group1');
+    });
 
-        expect(success).toBe(true);
-        expect(canvas1.edges[0]?.data.cardinality?.from).toBe(expectedFrom);
-        expect(canvas2.edges).toHaveLength(1);
-        expect(canvas2.edges[0]?.data.cardinality?.from).toBe(expectedFrom);
-        expect(canvas2.edges[0]?.data.cardinality?.to).toBe('only-one');
-      },
-    );
-
-    // 测试 target 端基数的 round-trip
-    it.each([
-      ['zero-or-one', '|o'],
-      ['zero-or-more', 'o{'],
-      ['one-or-more', '|{'],
-      ['only-one', '||'],
-      ['zero-or-more', '}o'], // }o 解析为 zero-or-more，round-trip 后为 o{
-    ] as const)(
-      'should round-trip cardinality %s (%s) on target side',
-      (expectedTo, _symbol) => {
-        const original = `erDiagram
-A ||--${_symbol} B : has
+    it('should round-trip nested subgraphs', () => {
+      const code = `erDiagram
+subgraph outer
+  subgraph inner
+    A
+  end
+end
 `;
-        const { canvas1, canvas2, success } = roundTrip(original);
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const outer1 = canvas1.nodes.find((n) => n.id === 'outer');
+      const outer2 = canvas2.nodes.find((n) => n.id === 'outer');
+      const inner1 = canvas1.nodes.find((n) => n.id === 'inner');
+      const inner2 = canvas2.nodes.find((n) => n.id === 'inner');
+      expect(outer1?.type).toBe('er-subgraph');
+      expect(outer2?.type).toBe('er-subgraph');
+      expect(inner1?.parentId).toBe('outer');
+      expect(inner2?.parentId).toBe('outer');
+      const a1 = canvas1.nodes.find((n) => n.id === 'A');
+      const a2 = canvas2.nodes.find((n) => n.id === 'A');
+      expect(a1?.parentId).toBe('inner');
+      expect(a2?.parentId).toBe('inner');
+    });
 
-        expect(success).toBe(true);
-        expect(canvas1.edges[0]?.data.cardinality?.to).toBe(expectedTo);
-        expect(canvas2.edges).toHaveLength(1);
-        expect(canvas2.edges[0]?.data.cardinality?.from).toBe('only-one');
-        expect(canvas2.edges[0]?.data.cardinality?.to).toBe(expectedTo);
-      },
-    );
+    it('should round-trip subgraph with direction', () => {
+      const code = `erDiagram
+subgraph group1
+  direction TB
+  CUSTOMER
+  ORDER
+end
+`;
+      const { canvas1 } = erRoundTrip(code);
+      const subgraph = canvas1.nodes.find((n) => n.id === 'group1');
+      expect(subgraph?.type).toBe('er-subgraph');
+    });
   });
 
-  describe('关系类型 round-trip', () => {
+  describe('4. classDef + class-apply 全局样式指令', () => {
+    it('should round-trip classDef and class-apply', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  classDef customerStyle fill:#f9f,stroke:#333
+  class CUSTOMER customerStyle
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      // metadata.erClasses 应包含 classDef
+      expect(canvas1.metadata?.erClasses).toBeDefined();
+      expect(canvas2.metadata?.erClasses).toBeDefined();
+      const classDef1 = canvas1.metadata?.erClasses?.find((c) => c.id === 'customerStyle');
+      const classDef2 = canvas2.metadata?.erClasses?.find((c) => c.id === 'customerStyle');
+      expect(classDef1).toBeDefined();
+      expect(classDef2).toBeDefined();
+      expect(classDef1?.styles).toContain('fill:#f9f');
+      expect(classDef2?.styles).toContain('fill:#f9f');
+      // metadata.erClassApplyClasses 应包含 class-apply
+      expect(canvas1.metadata?.erClassApplyClasses).toBeDefined();
+      expect(canvas2.metadata?.erClassApplyClasses).toBeDefined();
+      const apply1 = canvas1.metadata?.erClassApplyClasses?.find((a) => a.classNames.includes('customerStyle'));
+      const apply2 = canvas2.metadata?.erClassApplyClasses?.find((a) => a.classNames.includes('customerStyle'));
+      expect(apply1?.ids).toContain('CUSTOMER');
+      expect(apply2?.ids).toContain('CUSTOMER');
+    });
+
+    it('should round-trip classDef with textStyles', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  classDef customerStyle fill:#f9f,stroke:#333,color:#f00
+  class CUSTOMER customerStyle
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const classDef1 = canvas1.metadata?.erClasses?.find((c) => c.id === 'customerStyle');
+      const classDef2 = canvas2.metadata?.erClasses?.find((c) => c.id === 'customerStyle');
+      expect(classDef1?.styles.length).toBeGreaterThan(0);
+      expect(classDef2?.styles.length).toBeGreaterThan(0);
+    });
+
+    it('should round-trip class-apply with multiple ids', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  classDef highlightStyle fill:#ff0
+  class CUSTOMER,ORDER highlightStyle
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const apply1 = canvas1.metadata?.erClassApplyClasses?.find((a) => a.classNames.includes('highlightStyle'));
+      const apply2 = canvas2.metadata?.erClassApplyClasses?.find((a) => a.classNames.includes('highlightStyle'));
+      expect(apply1?.ids).toContain('CUSTOMER');
+      expect(apply1?.ids).toContain('ORDER');
+      expect(apply2?.ids).toContain('CUSTOMER');
+      expect(apply2?.ids).toContain('ORDER');
+    });
+  });
+
+  describe('5. 内联 style 指令', () => {
+    it('should round-trip inline style', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  style CUSTOMER fill:#bbf,stroke:#333
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const node1 = canvas1.nodes.find((n) => n.id === 'CUSTOMER');
+      const node2 = canvas2.nodes.find((n) => n.id === 'CUSTOMER');
+      expect(node1?.data.styles).toBeDefined();
+      expect(node2?.data.styles).toBeDefined();
+      expect(node1?.data.styles?.length).toBeGreaterThan(0);
+      expect(node2?.data.styles?.length).toBeGreaterThan(0);
+    });
+
+    it('should round-trip inline style with multiple properties', () => {
+      const code = `erDiagram
+  ORDER {
+    int id PK
+  }
+  style ORDER fill:#bbf,stroke:#333,stroke-width:2px
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const node1 = canvas1.nodes.find((n) => n.id === 'ORDER');
+      const node2 = canvas2.nodes.find((n) => n.id === 'ORDER');
+      expect(node1?.data.styles).toContain('fill:#bbf');
+      expect(node2?.data.styles).toContain('fill:#bbf');
+    });
+  });
+
+  describe('6. direction 指令', () => {
+    it('should round-trip direction LR', () => {
+      const code = `erDiagram
+  direction LR
+  CUSTOMER ||--o{ ORDER : places
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      expect(canvas1.direction).toBe('LR');
+      expect(canvas2.direction).toBe('LR');
+    });
+
+    it('should round-trip direction TB', () => {
+      const code = `erDiagram
+  direction TB
+  CUSTOMER ||--o{ ORDER : places
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      expect(canvas1.direction).toBe('TB');
+      expect(canvas2.direction).toBe('TB');
+    });
+
+    it('should round-trip direction RL', () => {
+      const code = `erDiagram
+  direction RL
+  CUSTOMER ||--o{ ORDER : places
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      expect(canvas1.direction).toBe('RL');
+      expect(canvas2.direction).toBe('RL');
+    });
+
+    it('should round-trip direction BT', () => {
+      const code = `erDiagram
+  direction BT
+  CUSTOMER ||--o{ ORDER : places
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      expect(canvas1.direction).toBe('BT');
+      expect(canvas2.direction).toBe('BT');
+    });
+  });
+
+  describe('7. 复杂组合（全部特性混合）', () => {
+    it('should round-trip complex erDiagram with all features', () => {
+      const code = `erDiagram
+  direction LR
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE-ITEM : contains
+  CUSTOMER {
+    int id PK
+    string name
+  }
+  ORDER {
+    int id PK
+    string status
+  }
+  classDef customerStyle fill:#f9f,stroke:#333
+  classDef orderStyle fill:#bbf,stroke:#333
+  class CUSTOMER customerStyle
+  class ORDER orderStyle
+  style LINE-ITEM fill:#dfd
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      // 验证 direction
+      expect(canvas1.direction).toBe('LR');
+      expect(canvas2.direction).toBe('LR');
+      // 验证 edges
+      expect(canvas1.edges.length).toBe(2);
+      expect(canvas2.edges.length).toBe(2);
+      // 验证 nodes（3 实体 + 0 subgraph）
+      const entities1 = canvas1.nodes.filter((n) => n.type === 'er-box');
+      const entities2 = canvas2.nodes.filter((n) => n.type === 'er-box');
+      expect(entities1.length).toBe(3);
+      expect(entities2.length).toBe(3);
+      // 验证 classDef
+      expect(canvas1.metadata?.erClasses?.length).toBe(2);
+      expect(canvas2.metadata?.erClasses?.length).toBe(2);
+      // 验证 class-apply
+      expect(canvas1.metadata?.erClassApplyClasses?.length).toBe(2);
+      expect(canvas2.metadata?.erClassApplyClasses?.length).toBe(2);
+      // 验证 inline style
+      const lineItem1 = canvas1.nodes.find((n) => n.id === 'LINE-ITEM');
+      const lineItem2 = canvas2.nodes.find((n) => n.id === 'LINE-ITEM');
+      expect(lineItem1?.data.styles?.length).toBeGreaterThan(0);
+      expect(lineItem2?.data.styles?.length).toBeGreaterThan(0);
+    });
+
+    it('should round-trip complex erDiagram with subgraph + all features', () => {
+      const code = `erDiagram
+  direction LR
+subgraph group1
+  CUSTOMER ||--o{ ORDER : places
+end
+  ORDER ||--|{ LINE-ITEM : contains
+  CUSTOMER {
+    int id PK
+  }
+  classDef customerStyle fill:#f9f,stroke:#333
+  class CUSTOMER customerStyle
+  style ORDER fill:#bbf
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      // 验证 subgraph
+      const subgraph1 = canvas1.nodes.find((n) => n.type === 'er-subgraph');
+      const subgraph2 = canvas2.nodes.find((n) => n.type === 'er-subgraph');
+      expect(subgraph1?.id).toBe('group1');
+      expect(subgraph2?.id).toBe('group1');
+      // 验证 CUSTOMER 在 subgraph 内
+      const customer1 = canvas1.nodes.find((n) => n.id === 'CUSTOMER');
+      const customer2 = canvas2.nodes.find((n) => n.id === 'CUSTOMER');
+      expect(customer1?.parentId).toBe('group1');
+      expect(customer2?.parentId).toBe('group1');
+      // 验证 direction
+      expect(canvas1.direction).toBe('LR');
+      expect(canvas2.direction).toBe('LR');
+    });
+  });
+
+  describe('8. 幂等性（serialize → parse → serialize 等价）', () => {
+    it('should be idempotent for basic relationship', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE-ITEM : contains
+`;
+      const parse1 = parseMermaid(code);
+      expect(parse1.success).toBe(true);
+      const serialize1 = serializeMermaid(parse1.canvas);
+      expect(serialize1.errors).toHaveLength(0);
+
+      const parse2 = parseMermaid(serialize1.mermaid);
+      expect(parse2.success).toBe(true);
+      const serialize2 = serializeMermaid(parse2.canvas);
+      expect(serialize2.errors).toHaveLength(0);
+
+      expect(normalize(serialize1.mermaid)).toBe(normalize(serialize2.mermaid));
+    });
+
+    it('should be idempotent for complex erDiagram', () => {
+      const code = `erDiagram
+  direction LR
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER {
+    int id PK
+    string name
+  }
+  classDef customerStyle fill:#f9f,stroke:#333
+  class CUSTOMER customerStyle
+  style ORDER fill:#bbf
+`;
+      const parse1 = parseMermaid(code);
+      expect(parse1.success).toBe(true);
+      const serialize1 = serializeMermaid(parse1.canvas);
+      expect(serialize1.errors).toHaveLength(0);
+
+      const parse2 = parseMermaid(serialize1.mermaid);
+      expect(parse2.success).toBe(true);
+      const serialize2 = serializeMermaid(parse2.canvas);
+      expect(serialize2.errors).toHaveLength(0);
+
+      expect(normalize(serialize1.mermaid)).toBe(normalize(serialize2.mermaid));
+    });
+
+    it('should be idempotent for subgraph', () => {
+      const code = `erDiagram
+subgraph group1
+  direction TB
+  CUSTOMER
+  ORDER
+end
+  CUSTOMER ||--o{ ORDER : places
+`;
+      const parse1 = parseMermaid(code);
+      expect(parse1.success).toBe(true);
+      const serialize1 = serializeMermaid(parse1.canvas);
+      expect(serialize1.errors).toHaveLength(0);
+
+      const parse2 = parseMermaid(serialize1.mermaid);
+      expect(parse2.success).toBe(true);
+      const serialize2 = serializeMermaid(parse2.canvas);
+      expect(serialize2.errors).toHaveLength(0);
+
+      expect(normalize(serialize1.mermaid)).toBe(normalize(serialize2.mermaid));
+    });
+  });
+
+  describe('9. er-relation 边字段（erCardA/erCardB/erRoleA/erIdentification）', () => {
     it('should round-trip identifying relationship', () => {
-      const original = `erDiagram
-A ||--|| B : has
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas1.edges[0]?.data.erIdentification).toBe('identifying');
-      expect(canvas2.edges[0]?.data.erIdentification).toBe('identifying');
-      expect(canvas2.edges[0]?.data.edgeStyle).toBe('line');
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const edge1 = canvas1.edges[0];
+      const edge2 = canvas2.edges[0];
+      expect(edge1?.data.erCardA).toBeDefined();
+      expect(edge2?.data.erCardA).toBeDefined();
+      expect(edge1?.data.erCardB).toBeDefined();
+      expect(edge2?.data.erCardB).toBeDefined();
+      expect(edge1?.data.erIdentification).toBeDefined();
+      expect(edge2?.data.erIdentification).toBeDefined();
     });
 
     it('should round-trip non-identifying relationship', () => {
-      const original = `erDiagram
-A ||..|| B : has
+      const code = `erDiagram
+  CUSTOMER }|..|{ DELIVERY-ADDRESS : uses
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const edge1 = canvas1.edges[0];
+      const edge2 = canvas2.edges[0];
+      // erCardA/erCardB 应保留基数信息
+      expect(edge1?.data.erCardA).toBe(edge2?.data.erCardA);
+      expect(edge1?.data.erCardB).toBe(edge2?.data.erCardB);
+      expect(edge1?.data.erIdentification).toBe(edge2?.data.erIdentification);
+    });
 
-      expect(success).toBe(true);
-      expect(canvas1.edges[0]?.data.erIdentification).toBe('non-identifying');
-      expect(canvas2.edges[0]?.data.erIdentification).toBe('non-identifying');
-      expect(canvas2.edges[0]?.data.edgeStyle).toBe('dotted');
+    it('should round-trip relationship with role label', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+`;
+      const { canvas1, canvas2 } = erRoundTrip(code);
+      const edge1 = canvas1.edges[0];
+      const edge2 = canvas2.edges[0];
+      expect(edge1?.data.erRoleA).toBe(edge2?.data.erRoleA);
     });
   });
 
-  describe('完整场景 round-trip', () => {
-    it('should round-trip complete er diagram with entities and relationships', () => {
-      const original = `erDiagram
-CUSTOMER ||--o{ ORDER : places
-ORDER ||--|{ LINE-ITEM : contains
-
-CUSTOMER {
-  string id PK
-  string name
-  string address
-}
-
-ORDER {
-  string order_id PK
-  string customer_id FK
-  string order_date
-}
+  describe('10. cssCompiledStyles 编译路径', () => {
+    it('should compile classDef to cssCompiledStyles on entity', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  classDef customerStyle fill:#f9f,stroke:#333
+  class CUSTOMER customerStyle
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.nodes).toHaveLength(canvas1.nodes.length);
-      expect(canvas2.edges).toHaveLength(canvas1.edges.length);
-
-      // 验证关系保留（通过角色标签查找）
-      const placesEdge = canvas2.edges.find((e) => e.data.label === 'places');
-      expect(placesEdge).toBeDefined();
-      expect(placesEdge?.data.cardinality?.from).toBe('only-one');
-      expect(placesEdge?.data.cardinality?.to).toBe('zero-or-more');
-
-      const containsEdge = canvas2.edges.find((e) => e.data.label === 'contains');
-      expect(containsEdge).toBeDefined();
-      expect(containsEdge?.data.cardinality?.from).toBe('only-one');
-      expect(containsEdge?.data.cardinality?.to).toBe('one-or-more');
-
-      // 验证实体属性保留（通过属性名查找）
-      const nodesWithAttrs = canvas2.nodes.filter((n) => n.data.attributes && n.data.attributes.length > 0);
-      expect(nodesWithAttrs).toHaveLength(2);
-
-      // 找到包含 id PK 属性的节点
-      const customerNode = nodesWithAttrs.find(
-        (n) => n.data.attributes?.some((a) => a.name === 'id' && a.keys.includes('PK')),
-      );
-      expect(customerNode).toBeDefined();
-      expect(customerNode?.data.attributes).toHaveLength(3);
-
-      // 找到包含 customer_id FK 属性的节点
-      const orderNode = nodesWithAttrs.find(
-        (n) => n.data.attributes?.some((a) => a.name === 'customer_id' && a.keys.includes('FK')),
-      );
-      expect(orderNode).toBeDefined();
-      expect(orderNode?.data.attributes).toHaveLength(3);
+      const parse1 = parseMermaid(code);
+      expect(parse1.success).toBe(true);
+      const customer = asGraphCanvas(parse1.canvas).nodes.find((n) => n.id === 'CUSTOMER');
+      // cssCompiledStyles 应由 Recognizer 编译填充
+      expect(customer?.data.cssCompiledStyles).toBeDefined();
+      expect(customer?.data.cssCompiledStyles?.length).toBeGreaterThan(0);
     });
 
-    it('should round-trip diagram with direction', () => {
-      const original = `erDiagram
-direction LR
-
-CUSTOMER ||--o{ ORDER : places
+    it('should apply inline style to node.data.styles (not cssCompiledStyles)', () => {
+      const code = `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  style CUSTOMER fill:#bbf,stroke:#333
 `;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.metadata?.direction).toBe(canvas1.metadata?.direction);
-      expect(canvas2.metadata?.direction).toBe('LR');
-    });
-
-    it('should round-trip diagram with accTitle and accDescr', () => {
-      const original = `erDiagram
-accTitle: My ER Diagram
-accDescr: This is an ER diagram
-
-CUSTOMER ||--o{ ORDER : places
-`;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      expect(canvas2.metadata?.accTitle).toBe(canvas1.metadata?.accTitle);
-      expect(canvas2.metadata?.accTitle).toBe('My ER Diagram');
-      expect(canvas2.metadata?.accDescription).toBe(canvas1.metadata?.accDescription);
-      expect(canvas2.metadata?.accDescription).toBe('This is an ER diagram');
-    });
-
-    it('should round-trip diagram with multiple keys', () => {
-      const original = `erDiagram
-USER {
-  string id PK,FK
-}
-`;
-      const { canvas1, canvas2, success } = roundTrip(original);
-
-      expect(success).toBe(true);
-      const attrs1 = canvas1.nodes[0]?.data.attributes?.[0];
-      const attrs2 = canvas2.nodes[0]?.data.attributes?.[0];
-      expect(attrs2?.keys).toEqual(attrs1?.keys);
-      expect(attrs2?.keys).toContain('PK');
-      expect(attrs2?.keys).toContain('FK');
+      const parse1 = parseMermaid(code);
+      expect(parse1.success).toBe(true);
+      const customer = asGraphCanvas(parse1.canvas).nodes.find((n) => n.id === 'CUSTOMER');
+      // 内联 style 存储在 node.data.styles（通过 ErStyleBlockConverter → mergeErNodeStyles），
+      // 不编译到 cssCompiledStyles（cssCompiledStyles 只包含 classDef + class-apply 路径，
+      // 由 finalizeBlocks.getCompiledStyles 从 classes Map 计算）
+      expect(customer?.data.styles).toBeDefined();
+      expect(customer?.data.styles?.length).toBeGreaterThan(0);
+      expect(customer?.data.styles).toContain('fill:#bbf');
     });
   });
 });

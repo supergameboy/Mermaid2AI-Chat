@@ -2,7 +2,30 @@
 
 ## 状态
 
-[未执行] — 设计阶段，L1 决策已确认（方案B：套用模式+ER特化）
+[已执行] — L2-1（ErAssembler 类）+ L2-2（assembler/index.ts 接入）+ L2-3（parse-dispatcher/serialize-dispatcher 路由切换）+ L2-4（老路径文件删除）全部完成。typecheck 通过，1036 个测试全部通过。
+
+## 实施记录
+
+### 设计偏差：mermaid jison cardA/cardB 语义反直觉（P0 修复）
+
+**发现时间**：实施 L2-3 后运行 round-trip 测试时发现
+
+**问题**：mermaid 官方 erDiagram.jison 的 relSpec 规则 `{ cardA: $3, relType: $2, cardB: $1 }` 中，cardA/cardB 语义反直觉：
+- cardA = 右侧 cardinality（靠近 entityB，是 B 端基数）
+- cardB = 左侧 cardinality（靠近 entityA，是 A 端基数）
+- 原因：erRenderer.js 中 cardA → marker-end（B 端附近），cardB → marker-start（A 端附近）
+
+**修复**：在 relationship-converter.ts 的 parse 方向交换 erCardA/erCardB 赋值，使 erCardA 真正表示 A 端基数，erCardB 表示 B 端基数；serialize 方向反向交换还原 jison 语义。
+
+### 设计偏差2：ER subgraph 关闭符号 `}` → `end`（P1 修复）
+
+**发现时间**：模块2 实施完成后运行 ER round-trip 专项测试时发现（模块2 偏差1 关联）
+
+**问题**：原设计假设 ER subgraph 关闭符号是 `}`（与 classDiagram namespace 一致），实际 er.jison 官方语法是 `end`（与 flowchart subgraph 一致）。
+
+**对模块3的影响**：ErAssembler 的 `ER_CLOSE_BLOCK_TYPE = 'subgraph-close'` 和 ContextStack LIFO 校验逻辑不变（仍按 subgraph-open/subgraph-close 配对校验），但消费的 `ErSubgraphCloseBlock.rawText` 从 `}` 变为 `end`（由模块2 的 `createSubgraphCloseBlock` 产出）。
+
+**修复**：模块2 的 `createSubgraphCloseBlock`（registry.ts）将 `rawText: '}'` 改为 `rawText: 'end'`。模块3 的 ErAssembler 无需修改（rawText 是透传字段，由 baseAssembler 直接输出）。
 
 ## 模块信息
 

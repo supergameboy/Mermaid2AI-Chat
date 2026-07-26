@@ -320,28 +320,34 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
 
       // 激活信号
       if (linetype === LINETYPE.ACTIVE_START) {
-        // 独立 activate X 语句：附加到最近一条消息的 activateActors
-        // msg.from = X（被激活的参与者，对齐 sequence-db.ts:332 ACTIVE_START.from）
+        // `+` 简写：普通消息已有 activate=true，ACTIVE_START 是冗余信号，跳过
+        // 独立 activate X：普通消息没有 activate=true，附加到 activateActors
         const actor = msg.from;
         if (actor !== undefined && lastMessageIndex !== undefined && messages[lastMessageIndex]) {
           const lastMsg = messages[lastMessageIndex];
-          if (!lastMsg.activateActors) {
-            lastMsg.activateActors = [];
+          if (lastMsg.activate !== true) {
+            if (!lastMsg.activateActors) {
+              lastMsg.activateActors = [];
+            }
+            lastMsg.activateActors.push(actor);
           }
-          lastMsg.activateActors.push(actor);
         }
         continue;
       }
       if (linetype === LINETYPE.ACTIVE_END) {
-        // 独立 deactivate X 语句：附加到最近一条消息的 deactivateActors
-        // msg.from = X（被停用的参与者，对齐 sequence-db.ts:335 ACTIVE_END.from）
+        // `-` 简写：ACTIVE_END.from = lastMessage.from（SOURCE），设置 deactivate=true
+        // 独立 deactivate X：ACTIVE_END.from ≠ lastMessage.from，附加到 deactivateActors
         const actor = msg.from;
         if (actor !== undefined && lastMessageIndex !== undefined && messages[lastMessageIndex]) {
           const lastMsg = messages[lastMessageIndex];
-          if (!lastMsg.deactivateActors) {
-            lastMsg.deactivateActors = [];
+          if (actor === lastMsg.from && lastMsg.deactivate !== true) {
+            lastMsg.deactivate = true;
+          } else {
+            if (!lastMsg.deactivateActors) {
+              lastMsg.deactivateActors = [];
+            }
+            lastMsg.deactivateActors.push(actor);
           }
-          lastMsg.deactivateActors.push(actor);
         }
         continue;
       }

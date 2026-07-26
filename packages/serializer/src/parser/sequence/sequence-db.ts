@@ -226,14 +226,23 @@ export class SequenceDB {
       description = { text: name, type: effectiveType };
     }
 
+    // B5.1 修复：从 yaml metadata 提取 links/properties（对齐官方 sequenceDb.addActor）
+    //   - metadata 中可包含 links/properties 字段（如 `participant X@{type: 'queue', links: {...}}`）
+    //   - 若 metadata 未提供，使用空对象（保持原行为）
+    //   - 已存在 actor 时，保留原 links/properties（OR 语义，不被空 metadata 覆盖）
+    const metadataLinks = doc?.links as Record<string, string> | undefined;
+    const metadataProperties = doc?.properties as Record<string, unknown> | undefined;
+    const preservedLinks = old?.links ?? {};
+    const preservedProperties = old?.properties ?? {};
+
     const actor: Actor = {
       box: assignedBox,
       name: name,
       description: description.text,
       wrap: description.wrap ?? this.autoWrap(),
       prevActor: this.state.prevActor,
-      links: {},
-      properties: {},
+      links: metadataLinks ?? preservedLinks,
+      properties: metadataProperties ?? preservedProperties,
       actorCnt: null,
       rectData: null,
       type: effectiveType ?? PARTICIPANT_TYPE.PARTICIPANT,
@@ -259,21 +268,43 @@ export class SequenceDB {
   }
 
   /**
-   * 解析参与者元数据（B1 修复：使用 yaml.load 完整解析，对齐官方 sequenceDb.addActor）
+   * 解析参与者元数据（B1 + B5.1 修复：对齐官方 sequenceDb.addActor 行为）
    *
    * 行为:
+   *   - jison CONFIG_CONTENT 抓取的是 `@{...}` 内部内容（不含外层 {}）
+   *   - 单行 metadata（无换行）：补 `{\n...\n}` 包成 flow mapping 解析（支持逗号分隔）
+   *   - 多行 metadata（含换行）：直接 + `\n` 作为 block mapping 解析（支持换行分隔）
    *   - 合法 yaml: 返回解析后的 ParticipantMetaData（含 type/alias/其他字段）
    *   - 非法 yaml 语法（如缺逗号）: yaml.load 抛 YAMLException，try-catch 捕获返回空对象
    *   - yaml.load 返回非对象（字符串/数字/数组）: 视为无效 metadata，返回空对象
    *
+   * 对齐官方 mermaid sequenceDb.ts:165-172：
+   *   ```ts
+   *   if (!metadata.includes('\n')) {
+   *     yamlData = '{\n' + metadata + '\n}';
+   *   } else {
+   *     yamlData = metadata + '\n';
+   *   }
+   *   doc = yaml.load(yamlData, { schema: yaml.JSON_SCHEMA });
+   *   ```
+   *
    * 空对象行为: doc?.type=undefined → effectiveType 走默认值；doc?.alias=undefined → 不覆盖 description
    *
-   * @param metadata - yaml 格式的元数据字符串（如 "type: 'queue'\nalias: 'My Queue'"）
+   * @param metadata - yaml 格式的元数据字符串（不含外层 {}，如 "type: 'queue', alias: 'My Queue'"）
    * @returns 解析后的参与者元数据（非法时返回空对象，由调用方走默认值）
    */
   private parseParticipantMetadata(metadata: string): ParticipantMetaData {
     try {
-      const doc = yaml.load(metadata) as unknown;
+      // B5.1 修复：对齐官方 mermaid sequenceDb.ts:165-172 双模式解析
+      //   - 单行（无 \n）：包成 flow mapping `{...\n}`，支持 `type: 'queue', alias: 'My Queue'`
+      //   - 多行（含 \n）：作为 block mapping 解析（追加 \n 保证结尾换行），支持
+      //     `type: 'queue'\nalias: 'My Queue'`
+      //   - 反例（B1 旧实现）：统一包 `{${metadata}}`，多行 metadata 会变成
+      //     `{type: 'queue'\nalias: 'My Queue'}`，flow mapping 跨行缺逗号 → YAMLException
+      const yamlData = metadata.includes('\n')
+        ? metadata + '\n'
+        : '{\n' + metadata + '\n}';
+      const doc = yaml.load(yamlData) as unknown;
       // yaml.load 可能返回字符串/数字/数组/对象/null，仅对象类型有效
       if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
         return doc as ParticipantMetaData;
@@ -326,7 +357,10 @@ export class SequenceDB {
     });
   }
 
-  /** 添加信号（jison 调用） */
+  /** 添加信号（jison 调用）
+   *
+   * B4.1 扩展：新增 `color` 参数（rect 块专用颜色，独立字段，不再复用 message 字段）
+   */
   public addSignal(
     idFrom?: Message['from'],
     idTo?: Message['to'],
@@ -334,6 +368,7 @@ export class SequenceDB {
     messageType?: number,
     activate = false,
     centralConnection?: number,
+    color?: string,
   ): boolean {
     if (messageType === LINETYPE.ACTIVE_END) {
       const cnt = this.activationCount(idFrom ?? '');
@@ -362,6 +397,7 @@ export class SequenceDB {
       type: messageType,
       activate,
       centralConnection: centralConnection ?? 0,
+      ...(color !== undefined ? { color } : {}),
     });
     return true;
   }
@@ -373,33 +409,39 @@ export class SequenceDB {
   /**
    * 添加 Note（jison 调用）
    *
+   * B4.1 P3-4 修复：统一存储到 Note.participantIds 数组
+   *   - 无论单参与者还是多参与者，统一存储到 Note.participantIds 数组
+   *   - 单参与者时长度为 1，多参与者时长度为 N
+   *   - 不再使用 Note.actor 单参与者字段，消除双数据表示
+   *
    * actor 参数可以是：
    *   - 字符串（left of/right of 单个参与者）
    *   - 字符串数组（over 多个参与者）
-   *   - { actor: string } 对象（兼容旧格式）
+   *   - { actor: string } 对象（兼容旧格式，jison 仍可能传入）
    */
   public addNote(
     actor: string | string[] | { actor: string },
     placement: Message['placement'],
     message: { text: string; wrap?: boolean },
   ): void {
-    // 提取参与者 ID
-    let actorId: string;
-    let actorObj: { actor: string };
+    // 统一提取参与者 ID 列表（P3-4 修复：无论单/多参与者，统一存储到 participantIds 数组）
+    let participantIds: string[];
+    let primaryActorId: string; // 用于 messages 数组的 from/to（保持与正向映射兼容）
     if (typeof actor === 'string') {
-      actorId = actor;
-      actorObj = { actor };
+      participantIds = [actor];
+      primaryActorId = actor;
     } else if (Array.isArray(actor)) {
-      // over 多个参与者：取第一个作为主参与者
-      actorId = actor[0] ?? '';
-      actorObj = { actor: actorId };
+      // over 多个参与者：全部存入 participantIds，from/to 取第一个
+      participantIds = [...actor];
+      primaryActorId = actor[0] ?? '';
     } else {
-      actorId = actor.actor;
-      actorObj = actor;
+      // { actor: string } 对象格式（jison 兼容）
+      participantIds = [actor.actor];
+      primaryActorId = actor.actor;
     }
 
     const note: Note = {
-      actor: actorObj,
+      participantIds,
       placement: placement,
       message: message.text,
       wrap: message.wrap ?? this.autoWrap(),
@@ -408,8 +450,8 @@ export class SequenceDB {
     this.state.notes.push(note);
     this.state.messages.push({
       id: this.state.messages.length,
-      from: actorId,
-      to: actorId,
+      from: primaryActorId,
+      to: primaryActorId,
       message: message.text,
       wrap: message.wrap ?? this.autoWrap(),
       type: LINETYPE.NOTE,
@@ -718,6 +760,14 @@ export class SequenceDB {
           obj.draw as string,
           obj.config,
         );
+        // B5.1 修复：create 创建的参与者不算显式声明
+        //   - `create participant X` 本身就是声明，不应再输出 `participant X` 重复声明
+        //   - 否则 round-trip 会输出 `create participant X` + `participant X`（重复）
+        //   - 对齐官方 sequenceDb.createParticipant 行为
+        const createdActor = this.state.actors.get(obj.actor as string);
+        if (createdActor) {
+          createdActor.explicitlyDeclared = false;
+        }
         this.state.createdActors.set(obj.actor as string, this.state.messages.length);
         break;
       }
@@ -814,9 +864,24 @@ export class SequenceDB {
         this.addSignal(undefined, undefined, undefined, obj.signalType as number);
         break;
 
-      case 'rectStart':
-        this.addSignal(undefined, undefined, obj.color as { text: string; wrap: boolean }, obj.signalType as number);
+      case 'rectStart': {
+        // B4.1 修复：rect 块颜色存储到 Message.color（独立字段，不再复用 message 字段）
+        //   - obj.color 是 { text: string; wrap: boolean } 对象，text 是颜色字符串（如 'rgb(255,0,0)'）
+        //   - 提取 color 字符串后传入 addSignal 的 color 参数
+        //   - message 参数传 undefined（rect 块无文本标签）
+        const rectColor = obj.color as { text: string; wrap: boolean } | undefined;
+        const colorStr = rectColor?.text;
+        this.addSignal(
+          undefined,
+          undefined,
+          undefined,
+          obj.signalType as number,
+          false,
+          undefined,
+          colorStr,
+        );
         break;
+      }
 
       case 'rectEnd':
         this.addSignal(undefined, undefined, undefined, obj.signalType as number);

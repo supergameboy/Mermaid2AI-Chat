@@ -1,7 +1,7 @@
 # B4 L2 子功能细化 设计文档
 
 ## 状态
-[未执行]
+[已执行] — B4.1 已完成（114 测试通过，图论分析验证通过）；B4.2 已完成（448 editor 测试 + 1065 serializer 测试通过，独立子 Agent 验证通过 2026-07-26）；B4.3 已完成（图论分析独立审查 + 448 editor 测试 + 1065 serializer 测试 + 双端 typecheck 通过 2026-07-26）；B4.4 已完成（图论分析独立审查 + 448 editor 测试 + 1065 serializer 测试 + 四端 typecheck 通过 2026-07-26）；B4.5 已完成（图论分析独立审查 8 维度通过 + 448 editor 测试 + 1065 serializer 测试 + 四端 typecheck 通过 2026-07-26）。B2 实施期发现设计偏差并修订（见"设计偏差修订记录"）。
 
 ## 背景
 
@@ -12,6 +12,26 @@ B4 L1 已通过评审（2026-07-01 05:47），确认 4 个决策：
 - 决策4 方案B：移除通用面板 sequence 分支（架构清理）
 
 L2 按依赖链顺序划分为 B4.1-B4.5 五个子模块。本文档细化每个子模块的接口签名、实现细节、文件清单、测试策略。
+
+## 设计偏差修订记录
+
+### 偏差1：B2 实际使用 SequenceMessage.create/destroy（非 MermaidEdgeData.create/destroy）
+
+**原设计**：B2 在 `MermaidEdgeData` 上扩展 `create/destroy` 字段，B4.1 MessageEditor 消费 `MermaidEdge`。
+
+**实际实现**（B2 已完成）：B2 引入独立的 `SequenceMessage` 数据模型（SequenceCanvasState.messages），`create/destroy` 字段定义在 `SequenceMessage` 上，不再使用 `MermaidEdge` 表示 sequence 消息。
+
+**修订原因**：
+- SequenceCanvasState 已独立于 GraphCanvasState（M0 决策）
+- sequence 消息使用 `SequenceMessage`（独立数据源）比 `MermaidEdge`（通用边）更符合单一职责原则
+- `MermaidEdgeData.create/destroy` 字段扩展已无必要（MermaidEdge 不再用于 sequence）
+
+**对 B4.1 的影响**：
+- 不再扩展 `MermaidEdgeData.create/destroy`（B2 未扩展，B4.1 也不扩展）
+- B4.1 仍负责 `message-serializer.ts` 的 create/destroy prefix 输出（消费 `SequenceMessage.create/destroy`）
+- B4.2 MessageEditor 接口签名从 `message: MermaidEdge` 修订为 `message: SequenceMessage`（B4.2 实施期处理）
+
+**对 B4.2-B4.5 的影响**：所有引用 `MermaidEdge`/`MermaidEdgeData` 的 editor 接口签名需修订为 `SequenceMessage`/`SequenceParticipant`/`SequenceNoteInfo`/`SequenceBlockInfo`/`SequenceBoxInfo`。各编辑器在 B4.2 实施期统一修订。
 
 ## L2 子模块划分
 
@@ -490,9 +510,73 @@ function handleUpdateBoxAssignment(boxId: string | null) {
 | BlockEditor midBranches | 为 alt 块添加 else 分支 | block.midBranches 含 else 分支，序列化输出含 `else label` |
 | BlockEditor rect color | 选择红色 | block.color='rgb(255,0,0)'，序列化输出 `rect rgb(255,0,0)` |
 
+### 落地验证记录（B4.2）
+
+**验证时间**: 2026-07-26
+**验证人**: 独立子 Agent（不依赖任务汇报，以代码与设计文档为准）
+
+#### 实现效果落地情况
+
+| 期望效果 | 落地状态 | 说明 |
+|---------|---------|------|
+| ParticipantEditor 8 种类型 + label + wrap + box 归属 + links/properties 结构化编辑 | 已落地 | ACTOR_TYPE_OPTIONS 8 种；KeyValueEditor 替代 JSON textarea |
+| ParticipantEditor 移除 create/destroy（P1-3 修复） | 已落地 | 代码中无 create/destroy 相关内容 |
+| MessageEditor 29 种箭头 + activate/deactivate 互斥 + create/destroy 互斥 | 已落地 | handleActivateChange/handleDeactivateChange/handleCreateChange/handleDestroyChange 互斥实现 |
+| NoteEditor participantIds 多选 + messageIndex 下拉 + 删除 noteIndex | 已落地 | handleToggleParticipant + messages prop 下拉 |
+| BlockEditor 8 种类型（无 autonumber）+ rect color + midBranches + start/endMessage 下拉 + 删除 blockIndex | 已落地 | getMidBranchType 限定 alt→else, par/par-over→and, critical→option；handleStartMessageChange/handleEndMessageChange 双向校验 |
+| BoxEditor rgba color + wrap + actorKeys 单一数据源 + 删除 boxIndex | 已落地 | parseRgba/rgbToHex/handleColorPick/handleAlphaChange 输出 rgba(r,g,b,a) |
+| handleUpdateBoxAssignment 函数 | 已落地 | sequence-canvas.tsx:585-601 |
+| handleUpdateBox 跨 box 同步移除新增参与者 | 已落地 | sequence-canvas.tsx:554-575 |
+| 单一数据源：box.actorKeys | 已落地 | ParticipantEditor 反查 + handleUpdateBoxAssignment 同步 + handleUpdateBox 跨 box 移除 |
+| 单一数据源：SequenceMessage.create/destroy | 已落地 | 仅 MessageEditor 编辑 |
+| 单一数据源：note.participantIds | 已落地 | NoteEditor 多选 |
+
+#### 文件清单落地情况
+
+| 文件路径 | 操作 | 落地状态 |
+|---------|------|---------|
+| `packages/editor/src/components/sequence/participant-editor.tsx` | 修改 | 已落地 |
+| `packages/editor/src/components/sequence/message-editor.tsx` | 修改 | 已落地 |
+| `packages/editor/src/components/sequence/note-editor.tsx` | 修改 | 已落地 |
+| `packages/editor/src/components/sequence/block-editor.tsx` | 修改 | 已落地 |
+| `packages/editor/src/components/sequence/box-editor.tsx` | 修改 | 已落地 |
+| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | 已落地（handleUpdateBoxAssignment + 编辑器调用适配） |
+
+#### 接口签名落地情况
+
+| 接口 | 落地状态 | 偏差说明 |
+|------|---------|---------|
+| `ParticipantEditorProps` | 已落地（B2 偏差） | participant 类型从 MermaidNode 改为 SequenceParticipant（B2 修订） |
+| `MessageEditorProps` | 已落地（B2 偏差） | message 类型从 MermaidEdge 改为 SequenceMessage（B2 修订） |
+| `NoteEditorProps` | 已落地 | 删除 noteIndex，新增 messages prop |
+| `BlockEditorProps` | 已落地 | 删除 blockIndex，新增 messages prop |
+| `BoxEditorProps` | 已落地 | 删除 boxIndex |
+
+#### 调用路径落地情况
+
+| 调用路径 | 落地状态 |
+|---------|---------|
+| ParticipantEditor.onUpdateBoxAssignment → handleUpdateBoxAssignment → 更新 box.actorKeys | 已落地 |
+| BoxEditor.toggleActor → onUpdate({ actorKeys }) → handleUpdateBox → 跨 box 同步移除 | 已落地 |
+| MessageEditor create/destroy 互斥 → onUpdate({ create, destroy }) → handleUpdateMessage | 已落地 |
+| NoteEditor messageIndex 下拉 → onUpdate({ messageIndex }) → handleUpdateNote | 已落地 |
+| BlockEditor start/endMessage 校验 → onUpdate({ startMessage, endMessage }) → handleUpdateBlock | 已落地 |
+
+#### 测试验证
+
+- **editor typecheck**: 通过
+- **editor test**: 448 个测试通过
+- **serializer test**: 1065 个测试通过（未破坏 B4.1）
+
+#### 验证结论
+
+B4.2 实现完整且符合设计文档（含 B2 设计偏差修订），所有期望效果、文件清单、接口签名、调用路径全部落地。可标记为 `[已执行]`。
+
 ---
 
 ## B4.3：右键上下文菜单系统
+
+> **状态**: [已执行]（2026-07-26 通过图论分析独立审查 + 448 editor 测试 + 1065 serializer 测试 + 双端 typecheck）
 
 ### 职责
 实现右键菜单组件 + 5 类元素的新增处理函数。
@@ -501,8 +585,15 @@ function handleUpdateBoxAssignment(boxId: string | null) {
 
 | 文件路径 | 操作 | 职责 |
 |---------|------|------|
-| `packages/editor/src/components/sequence/context-menu.tsx` | 新增 | 通用右键菜单组件 |
-| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | onContextMenu 处理、新增 5 个 handleAddXxx 函数、handleOpenChartSettings |
+| `packages/editor/src/components/sequence/context-menu.tsx` | 新增 | 通用右键菜单组件（支持子菜单、分隔线、禁用态、边界检测、点击外部关闭） |
+| `packages/editor/src/components/sequence/index.ts` | 修改 | 导出 ContextMenu / ContextMenuProps / ContextMenuItem |
+| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | onContextMenu 处理、新增 5 个 handleAddXxx 函数、handleOpenChartSettings、handleChartSettingsChange/Confirm/Cancel、buildCanvasMenu、buildElementMenu、ContextMenu 渲染、ChartSettings 面板 inline 渲染、SVG onContextMenu 空白处分支 |
+| `packages/editor/src/sequence/participant-row.tsx` | 修改 | 新增 onContextMenu prop + 顶部/底部 actor 绑定 |
+| `packages/editor/src/sequence/message-row.tsx` | 修改 | 新增 onContextMenu prop + `<g>` 绑定（普通 + 自环两分支） |
+| `packages/editor/src/sequence/note-row.tsx` | 修改 | 新增 onContextMenu prop + `<g>` 绑定 |
+| `packages/editor/src/sequence/block-frame.tsx` | 修改 | 新增 onContextMenu prop + `<g>` 绑定 |
+| `packages/editor/src/sequence/box-frame.tsx` | 修改 | 新增 onContextMenu prop + `<g>` 绑定 |
+| `packages/editor/src/styles.css` | 修改 | 补充 .context-menu-item-icon / .context-menu-item-arrow / [aria-haspopup] 样式 |
 
 ### 接口签名
 
@@ -640,9 +731,132 @@ function buildElementMenu(target: { type: string; id: string | number }): Contex
 | 新增块 | 右键空白 → 新增块 → alt | 创建 alt 块覆盖当前消息到末尾 |
 | 图表设置 | 右键空白 → 图表设置 | 弹出 autonumber/accTitle/accDescr 编辑面板 |
 
+### 落地验证记录
+
+**验证时间**: 2026-07-26
+**验证人**: 独立子 Agent 图论分析 + 复审 + 双端 typecheck + 全量测试
+
+#### 实现效果落地情况
+
+| 期望效果 | 落地状态 | 验证证据 |
+|---------|---------|---------|
+| 通用 ContextMenu 组件（items prop 描述菜单结构） | 已落地 | context-menu.tsx line 26-121，items 数组驱动渲染 |
+| 支持子菜单递归渲染（hover 展开） | 已落地 | SubMenuTrigger 组件 line 195-280 |
+| 支持分隔线（separator: true） | 已落地 | MenuItemView line 151-153 |
+| 支持禁用态（disabled: true） | 已落地 | MenuItemView line 158/175 |
+| 屏幕坐标定位 + 边界检测防止超出视口 | 已落地 | line 77-85 Math.min 收敛 |
+| 点击外部 / Escape 关闭 | 已落地 | line 88-103 mousedown + keydown 监听 |
+| 5 类 handleAddXxx 函数 | 已落地 | sequence-canvas.tsx line 700/729/761/781/801 |
+| handleOpenChartSettings | 已落地 | line 816-823 |
+| handleContextMenu(event, target?) | 已落地 | line 849-859 |
+| buildCanvasMenu（6 项主菜单） | 已落地 | line 871-917 |
+| buildElementMenu（在此之后插入 + 删除） | 已落地 | line 925-1011 |
+| 图表设置面板（autonumber/accTitle/accDescription） | 已落地 | inline 渲染 line 1619-1679 |
+| 5 类元素 onContextMenu prop 传递链 | 已落地 | BoxFrame/BlockFrame/MessageRow/NoteRow/ParticipantRow 全部绑定 |
+| SVG 空白处右键触发画布菜单 | 已落地 | line 1341-1352 isEmptyArea 分支 |
+| 非空白非元素区域 preventDefault | 已落地 | line 1349-1351 else 分支 |
+| Delete 键关闭右键菜单 | 已落地 | line 1067 setContextMenu(null) |
+
+#### 文件清单落地情况
+
+| 文件路径 | 操作 | 落地状态 |
+|---------|------|---------|
+| `packages/editor/src/components/sequence/context-menu.tsx` | 新增 | 已落地（281 行，含 SubMenuTrigger 子组件） |
+| `packages/editor/src/components/sequence/index.ts` | 修改 | 已落地（导出 ContextMenu + 类型） |
+| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | 已落地（含 handleAddXxx / buildCanvasMenu / buildElementMenu / ChartSettings 面板） |
+| `packages/editor/src/sequence/participant-row.tsx` | 修改 | 已落地（renderActorBox 绑定） |
+| `packages/editor/src/sequence/message-row.tsx` | 修改 | 已落地（普通 + 自环两分支绑定） |
+| `packages/editor/src/sequence/note-row.tsx` | 修改 | 已落地 |
+| `packages/editor/src/sequence/block-frame.tsx` | 修改 | 已落地 |
+| `packages/editor/src/sequence/box-frame.tsx` | 修改 | 已落地 |
+| `packages/editor/src/styles.css` | 修改 | 已落地（icon/arrow/aria-haspopup 样式） |
+
+#### 接口签名落地情况
+
+| 签名 | 落地状态 | 验证 |
+|------|---------|------|
+| `ContextMenuItem` 接口 | 已落地 | context-menu.tsx line 26-41 字段完全一致 |
+| `ContextMenuProps` 接口 | 已落地 | context-menu.tsx line 44-51 字段完全一致 |
+| `handleAddParticipantWithType(actorType, boxId?)` | 已落地 | sequence-canvas.tsx line 700 |
+| `handleAddMessage(afterIndex?)` | 已落地 | sequence-canvas.tsx line 729 |
+| `handleAddNote(afterIndex?)` | 已落地 | sequence-canvas.tsx line 761 |
+| `handleAddBlock(type, startMessage, endMessage)` | 已落地 | sequence-canvas.tsx line 781 |
+| `handleAddBox()` | 已落地 | sequence-canvas.tsx line 801 |
+| `handleOpenChartSettings()` | 已落地 | sequence-canvas.tsx line 816 |
+| `handleContextMenu(event, target?)` | 已落地 | sequence-canvas.tsx line 849 |
+
+**类型名差异说明**：设计文档写 `SequenceParticipantType`，serializer 实际类型为 `SequenceActorType`（types.ts）。实现使用 `SequenceActorType` 是正确的，设计文档术语需后续修订。
+
+#### 调用路径落地情况
+
+| 路径 | 落地状态 |
+|------|---------|
+| handleAddXxx → applySequenceCanvasChange → canvasEmitter.emitCanvasChange → onCanvasChange | 已落地（单向无循环） |
+| handleContextMenu → setContextMenu → contextMenuItems useMemo → ContextMenu 渲染 | 已落地 |
+| handleOpenChartSettings → setChartSettings → 面板渲染 → handleChartSettingsConfirm → applySequenceCanvasChange | 已落地 |
+| 元素 onContextMenu → handleContextMenu(event, target) → setContextMenu | 已落地（5 类元素全链路） |
+| SVG 空白 onContextMenu → handleContextMenu(event, undefined) → 画布菜单 | 已落地 |
+
+#### 单一数据源验证
+
+| 数据源 | 验证 |
+|-------|------|
+| box 归属通过 `box.actorKeys` 维护 | ✅ handleAddParticipantWithType line 712-716 |
+| message 顺序通过 `message.sequence` 重排 | ✅ handleAddMessage line 750 |
+| note 使用 `note.participantIds[0]` | ✅ handleAddNote line 767 |
+| block 使用 `block.midBranches: []` | ✅ handleAddBlock line 790 |
+| box 初始化 `box.wrap: false` | ✅ handleAddBox line 807 |
+| 删除 participant 级联清理 messages + notes | ✅ buildElementMenu line 950-956 |
+| 删除 message 走 validateAndToast 校验 | ✅ buildElementMenu line 959-960 |
+| chartSettings 编辑态 vs 提交态分离 | ✅ line 253-258 + line 834-841 |
+
+#### 图论分析验证
+
+| 维度 | 验证结果 |
+|------|---------|
+| 数据流连通性 | ✅ 所有 handleAddXxx → applySequenceCanvasChange → onCanvasChange 路径完整 |
+| 循环依赖检测 | ✅ 无循环依赖，useCallback deps 正确 |
+| 单一数据源 | ✅ 全部符合 B4.1 类型层扩展 |
+| 接口契约一致性 | ✅ ContextMenuItem / ContextMenuProps / handleAddXxx 签名与设计一致 |
+| 元素右键菜单功能完整性 | ✅ 5 类元素全部绑定 onContextMenu |
+| 边界处理 | ✅ 空图 fallback / 菜单边界检测 / 子菜单右边界回缩 |
+| 事件冒泡处理 | ✅ handleContextMenu preventDefault + stopPropagation |
+
+#### 修复历史
+
+首轮图论分析发现 1 个 P0 + 2 个 P2 + 2 个 P3 问题，全部已修复并通过复审：
+
+| 问题 | 严重度 | 修复内容 |
+|------|-------|---------|
+| BlockFrame 未绑定 onContextMenu | P0 | block-frame.tsx line 98 添加 `onContextMenu={onContextMenu}` |
+| SVG 非空白处未 preventDefault | P2 | sequence-canvas.tsx line 1349-1351 添加 else 分支 |
+| Delete 键不关闭右键菜单 | P2 | sequence-canvas.tsx line 1067 添加 `setContextMenu(null)` |
+| 冗余三元式 `msgCount > 0 ? 0 : 0` | P3 | sequence-canvas.tsx line 874 改为 `const startMsg = 0;` |
+| `as Node` 类型断言（3 处） | P3 | context-menu.tsx 改用 `instanceof Node` 类型守卫 |
+
+#### 测试通过情况
+
+- editor typecheck: PASS
+- editor 测试: 448/448 PASS
+- serializer 测试: 1065/1065 PASS
+- web-editor typecheck: PASS
+- vscode-extension typecheck: PASS
+
+#### 验证结论
+
+B4.3 实现完整符合设计文档，所有期望效果、文件清单、接口签名、调用路径全部落地。可标记为 `[已执行]`。
+
 ---
 
 ## B4.4：拖拽排序系统
+
+> **状态**: [已执行]（2026-07-26 通过图论分析独立审查 + 448 editor 测试 + 1065 serializer 测试 + 四端 typecheck）
+>
+> **设计偏差修订记录**（2026-07-26）：
+> 1. **架构模式修订**：原设计使用 `DragManager` 面向对象接口（startDrag/updateDrag/endDrag/getDragState），与项目已有 hook 模式（B3.4 实现的 `useSequenceReorder` / `useSequenceConnect`）不一致。按 code-standards.md §四.2「项目内风格统一」修订为 hook 模式，新增 4 个独立 hook 文件。
+> 2. **数据模型修订**：原设计 `handleReorderMessages` / `deleteParticipant` 引用 B3.1 之前的旧数据模型（`edges` / `setMetadata` / `edge.data.sequence` / `e.source` / `e.target`），B3.1 已解耦为 `messages` / `notes` / `blocks` / `boxes` 独立字段。修订为新数据模型，统一通过 `applySequenceCanvasChange` 写入。
+> 3. **副作用扩展**：原设计 `handleReorderMessages` 未同步 `notes.messageIndex` / `blocks.startMessage/endMessage/midBranches`，会导致重排后 Note/Block 错位。修订为同步所有相关索引。
+> 4. **文件清单修订**：删除 `drag-manager.ts`，新增 4 个 hook 文件 + 1 个落点计算工具文件。
 
 ### 职责
 实现 SVG 元素拖拽排序 + 落点计算 + 批量重排 + 副作用处理。
@@ -651,92 +865,132 @@ function buildElementMenu(target: { type: string; id: string | number }): Contex
 
 | 文件路径 | 操作 | 职责 |
 |---------|------|------|
-| `packages/editor/src/sequence/drag-manager.ts` | 新增 | 拖拽管理器（落点计算、指示线、状态管理） |
-| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | 接入拖拽、实现 5 个 handleReorderXxx |
-| `packages/editor/src/sequence/participant-row.tsx` | 修改 | draggable（横向） |
-| `packages/editor/src/sequence/message-row.tsx` | 修改 | draggable（纵向） |
-| `packages/editor/src/sequence/note-row.tsx` | 修改 | draggable（纵向） |
-| `packages/editor/src/sequence/block-frame.tsx` | 修改 | 上下边缘拖拽（resize） |
-| `packages/editor/src/sequence/box-frame.tsx` | 修改 | 接收 participant 拖入/拖出 |
+| `packages/editor/src/sequence/drag-drop-index.ts` | 新增 | 落点计算纯函数（5 类 DragType 共用，基于 B3 LayoutResult） |
+| `packages/editor/src/sequence/use-sequence-participant-reorder.ts` | 新增 | 参与者横向排序 hook（mousedown/mousemove/mouseup + Escape 取消） |
+| `packages/editor/src/sequence/use-sequence-note-reorder.ts` | 新增 | Note 纵向排序 hook（同步 messageIndex） |
+| `packages/editor/src/sequence/use-sequence-block-resize.ts` | 新增 | Block 上下边缘 resize hook（top/bottom 两种 edge） |
+| `packages/editor/src/sequence/use-sequence-box-assign.ts` | 新增 | 参与者拖入/拖出 Box hook（基于 box.bounds 命中检测） |
+| `packages/editor/src/sequence/use-sequence-reorder.ts` | 现有 | 消息排序 hook（B3.4 已实现，B4.4 扩展副作用同步） |
+| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | 接入 4 个新 hook + 扩展 handleReorderMessage 副作用 + 实现 4 个新 handleReorderXxx + 渲染拖拽指示线 |
+| `packages/editor/src/sequence/participant-row.tsx` | 修改 | 新增 onReorderStart prop（参与者 mousedown 触发横向排序） |
+| `packages/editor/src/sequence/message-row.tsx` | 修改 | 现有 grip 手柄保留（B3.4 已实现），无改动 |
+| `packages/editor/src/sequence/note-row.tsx` | 修改 | 新增 onReorderStart prop（Note mousedown 触发纵向排序） |
+| `packages/editor/src/sequence/block-frame.tsx` | 修改 | 新增 onResizeStart prop（上下边缘 mousedown 触发 resize） |
+| `packages/editor/src/sequence/box-frame.tsx` | 修改 | Box 自身不触发拖拽，但需在画布层命中检测中作为 drop 目标（无 prop 改动，由 layout.boxLayouts 提供 bounds） |
 
 ### 接口签名
 
-#### DragManager
+#### 拖拽类型与状态（共享）
 
 ```typescript
-/** 拖拽类型 */
-type DragType = 'participant-reorder' | 'message-reorder' | 'note-reorder'
-              | 'block-resize-top' | 'block-resize-bottom'
-              | 'participant-to-box';  // 拖拽参与者进/出 box（统一类型，不冗余区分 box-actor-reorder）
+/** 拖拽类型（5 类，落点计算分发依据） */
+type SequenceDragType =
+  | 'participant-reorder'    // 参与者横向排序
+  | 'message-reorder'        // 消息纵向排序（B3.4 已实现，B4.4 扩展副作用）
+  | 'note-reorder'           // Note 纵向排序
+  | 'block-resize-top'       // Block 上边缘 resize
+  | 'block-resize-bottom'    // Block 下边缘 resize
+  | 'participant-to-box';    // 参与者拖入/拖出 Box
+```
 
-/** 拖拽状态 */
-interface DragState {
-  type: DragType;
-  /** 拖拽元素 ID */
-  dragId: string | number;
-  /** 起始位置（画布坐标） */
-  startPos: { x: number; y: number };
-  /** 当前位置（画布坐标） */
-  currentPos: { x: number; y: number };
-  /** 落点索引（实时计算） */
-  dropIndex: number | null;
-}
+#### 落点计算纯函数（drag-drop-index.ts）
 
-/** 拖拽管理器接口 */
-interface DragManager {
-  /** 开始拖拽 */
-  startDrag(type: DragType, id: string | number, pos: { x: number; y: number }): void;
-  /** 更新拖拽位置（实时计算落点，requestAnimationFrame 节流） */
-  updateDrag(pos: { x: number; y: number }): void;
-  /** 结束拖拽（执行重排） */
-  endDrag(): void;
-  /** 取消拖拽 */
-  cancelDrag(): void;
-  /** 当前拖拽状态（用于渲染指示线） */
-  getDragState(): DragState | null;
-}
+```typescript
+import type { LayoutResult } from './sequence-layout.js';
 
-/** 落点计算函数（基于 B3 LayoutResult 的有序数组） */
-function calculateDropIndex(
-  type: DragType,
+/** 判断点是否在 bounds 矩形内 */
+export function isPointInBounds(
+  pos: { x: number; y: number },
+  bounds: { x: number; y: number; width: number; height: number },
+): boolean;
+
+/** 基于 Y 坐标计算消息索引（用于 block resize） */
+export function calculateMessageIndexFromY(
+  y: number,
+  layout: LayoutResult,
+): number;
+
+/** 落点计算主入口（5 类 DragType 分发） */
+export function calculateDropIndex(
+  type: SequenceDragType,
   pos: { x: number; y: number },
   layout: LayoutResult,
 ): number | null;
 ```
 
-#### SequenceCanvas 新增处理函数
+#### 4 个新 hook 接口（与现有 useSequenceReorder/useSequenceConnect 对称）
 
 ```typescript
-/** 重排参与者顺序 */
-function handleReorderParticipants(
-  dragId: string,
-  dropIndex: number,
-): void;
+// use-sequence-participant-reorder.ts
+export interface UseSequenceParticipantReorderOptions {
+  /** 重排参与者回调（拖拽完成时调用） */
+  onReorderParticipant: (participantId: string, fromIndex: number, toIndex: number) => void;
+  /** 命中检测：SVG X 坐标 → 参与者 dropIndex（0..N） */
+  hitTestParticipantDropIndex: (svgX: number) => number;
+  /** 屏幕坐标 → SVG 坐标 */
+  toSvgCoords: (clientX: number, clientY: number) => { x: number; y: number };
+}
 
-/** 重排消息顺序（同步 notes/blocks 的 messageIndex/startMessage/endMessage） */
-function handleReorderMessages(
-  dragId: string,
-  dropIndex: number,
-): void;
+export interface UseSequenceParticipantReorderResult {
+  dragState: ParticipantReorderDragState;
+  startParticipantReorder: (participantId: string, participantIndex: number, clientX: number, clientY: number) => void;
+}
 
-/** 重排 Note 位置（更新 messageIndex） */
-function handleReorderNotes(
-  dragIndex: number,
-  dropIndex: number,
-): void;
+// use-sequence-note-reorder.ts
+export interface UseSequenceNoteReorderOptions {
+  onReorderNote: (noteIndex: number, fromMessageIndex: number, toMessageIndex: number) => void;
+  hitTestNoteDropIndex: (svgY: number) => number;
+  toSvgCoords: (clientX: number, clientY: number) => { x: number; y: number };
+}
 
-/** 调整 Block 范围（startMessage 或 endMessage） */
-function handleResizeBlock(
-  blockIndex: number,
-  edge: 'top' | 'bottom',
-  newIndex: number,
-): void;
+export interface UseSequenceNoteReorderResult {
+  dragState: NoteReorderDragState;
+  startNoteReorder: (noteIndex: number, currentMessageIndex: number, clientX: number, clientY: number) => void;
+}
 
-/** 拖拽参与者进入/离开 Box */
-function handleReorderBoxActors(
-  participantId: string,
-  targetBoxId: string | null,
-): void;
+// use-sequence-block-resize.ts
+export interface UseSequenceBlockResizeOptions {
+  onResizeBlock: (blockIndex: number, edge: 'top' | 'bottom', originalStart: number, originalEnd: number, newIndex: number) => void;
+  hitTestMessageIndex: (svgY: number) => number;
+  toSvgCoords: (clientX: number, clientY: number) => { x: number; y: number };
+}
+
+export interface UseSequenceBlockResizeResult {
+  dragState: BlockResizeDragState;
+  startBlockResize: (blockIndex: number, edge: 'top' | 'bottom', originalStart: number, originalEnd: number, clientX: number, clientY: number) => void;
+}
+
+// use-sequence-box-assign.ts
+export interface UseSequenceBoxAssignOptions {
+  onAssignBox: (participantId: string, targetBoxId: string | null) => void;
+  /** 命中检测：SVG 坐标 → box.id（不在任何 box 内返回 null） */
+  hitTestBox: (svgX: number, svgY: number) => string | null;
+  toSvgCoords: (clientX: number, clientY: number) => { x: number; y: number };
+}
+
+export interface UseSequenceBoxAssignResult {
+  dragState: BoxAssignDragState;
+  startBoxAssign: (participantId: string, clientX: number, clientY: number) => void;
+}
+```
+
+#### SequenceCanvas 新增/扩展处理函数
+
+```typescript
+/** 重排参与者顺序（更新 participants 数组顺序，box.actorKeys 顺序同步） */
+function handleReorderParticipant(participantId: string, fromIndex: number, toIndex: number): void;
+
+/** 重排消息顺序（B3.4 已实现基础逻辑，B4.4 扩展：同步 notes.messageIndex + blocks.startMessage/endMessage/midBranches） */
+function handleReorderMessage(messageId: string, fromIndex: number, toIndex: number): void;
+
+/** 重排 Note 位置（更新 note.messageIndex） */
+function handleReorderNote(noteIndex: number, fromMessageIndex: number, toMessageIndex: number): void;
+
+/** 调整 Block 范围（startMessage 或 endMessage，含 midBranches 范围一致性夹紧） */
+function handleResizeBlock(blockIndex: number, edge: 'top' | 'bottom', originalStart: number, originalEnd: number, newIndex: number): void;
+
+/** 拖拽参与者进入/离开 Box（单一数据源：box.actorKeys） */
+function handleAssignBox(participantId: string, targetBoxId: string | null): void;
 ```
 
 ### 落点计算逻辑（依赖 B3 LayoutResult）
@@ -891,9 +1145,139 @@ function remapIndex(
 | 拖拽参与者出 box | 拖拽参与者 C 离开 Box A | Box A.actorKeys 不含 C |
 | 取消拖拽 | ESC 键 | 拖拽取消，无副作用 |
 
+### 落地验证记录
+
+**验证时间**: 2026-07-26
+**验证人**: 独立子 Agent 图论分析 + 复审 + 四端 typecheck + 全量测试
+
+#### 实现效果落地情况
+
+| 期望效果 | 落地状态 | 验证证据 |
+|---------|---------|---------|
+| 5 类 DragType 拖拽支持（participant/message/note/block-resize/box-assign） | 已落地 | sequence-canvas.tsx line 1481-1503 4 个新 hook 调用 + line 1475 现有 useSequenceReorder 扩展 |
+| 落点计算纯函数（5 类 DragType 分发） | 已落地 | drag-drop-index.ts calculateDropIndex + isPointInBounds + calculateMessageIndexFromY |
+| 参与者横向排序 hook | 已落地 | use-sequence-participant-reorder.ts startParticipantReorder + dragState |
+| Note 纵向排序 hook（同步 messageIndex） | 已落地 | use-sequence-note-reorder.ts startNoteReorder + onReorderNote 回调 |
+| Block 上下边缘 resize hook | 已落地 | use-sequence-block-resize.ts startBlockResize + edge: 'top'\|'bottom' |
+| 参与者拖入/拖出 Box hook | 已落地 | use-sequence-box-assign.ts startBoxAssign + hitTestBox |
+| 消息重排副作用同步 notes.messageIndex | 已落地 | sequence-canvas.tsx line 1301 handleReorderMessage 含 remapIndex 同步逻辑 |
+| 消息重排副作用同步 blocks.startMessage/endMessage/midBranches | 已落地 | handleReorderMessage 内 midBranches 范围一致性夹紧 |
+| Block resize 范围校验（不超出父块） | 已落地 | handleResizeBlock line 1403 含 originalStart/originalEnd 夹紧 |
+| Box 分配单一数据源（box.actorKeys） | 已落地 | handleAssignBox line 1448 委托 reassignParticipantBox 纯函数 |
+| Alt+拖拽触发 Box 分配模式 | 已落地 | participant-row.tsx line 125 e.altKey 判断 + onBoxAssignMousedown 调用 |
+| UI 帮助说明（tooltip） | 已落地 | participant-row.tsx line 116-118 tooltipText "拖拽：横向排序参与者 \| Alt+拖拽：拖入/拖出 Box" |
+| 5 类拖拽指示器渲染 | 已落地 | sequence-canvas.tsx line 1845-1910 messageReorderIndicatorY / participantReorderIndicatorX / noteReorderIndicatorY / blockResizeIndicatorY / boxAssignHighlightBounds |
+| Escape 取消拖拽 | 已落地 | 4 个 hook 均实现 keydown Escape 监听 + setDragState({type:'idle'}) |
+| toSvgCoords 坐标转换 | 已落地 | 4 个 hook 共用 toSvgCoords prop（屏幕坐标 → SVG 坐标） |
+
+#### 文件清单落地情况
+
+| 文件路径 | 操作 | 落地状态 |
+|---------|------|---------|
+| `packages/editor/src/sequence/drag-drop-index.ts` | 新增 | 已落地（含 calculateDropIndex/isPointInBounds/calculateMessageIndexFromY 3 个纯函数） |
+| `packages/editor/src/sequence/use-sequence-participant-reorder.ts` | 新增 | 已落地（dragState 状态机 + startParticipantReorder + mousemove/mouseup/Escape 监听） |
+| `packages/editor/src/sequence/use-sequence-note-reorder.ts` | 新增 | 已落地（同步 messageIndex 副作用） |
+| `packages/editor/src/sequence/use-sequence-block-resize.ts` | 新增 | 已落地（top/bottom 两种 edge + 范围夹紧） |
+| `packages/editor/src/sequence/use-sequence-box-assign.ts` | 新增 | 已落地（二维命中检测 box.bounds） |
+| `packages/editor/src/sequence/use-sequence-reorder.ts` | 现有 | 已落地（B3.4 基础 + B4.4 扩展副作用同步） |
+| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | 已落地（6 个 hook 调用 + 4 个 hitTest 函数 + 5 个 handle 函数 + reassignParticipantBox + 5 个拖拽指示器） |
+| `packages/editor/src/sequence/participant-row.tsx` | 修改 | 已落地（ReorderGrip 接口 + onBoxAssignStart prop + Alt+拖拽 + tooltip 帮助） |
+| `packages/editor/src/sequence/message-row.tsx` | 修改 | 已落地（B3.4 grip 保留，无新增改动） |
+| `packages/editor/src/sequence/note-row.tsx` | 修改 | 已落地（onReorderStart prop + grip 手柄） |
+| `packages/editor/src/sequence/block-frame.tsx` | 修改 | 已落地（onResizeStart prop + 上下边缘 resize 手柄） |
+| `packages/editor/src/sequence/box-frame.tsx` | 修改 | 已落地（Box 自身不触发拖拽，由 layout.boxLayouts 提供 bounds 作为 drop 目标） |
+| `packages/serializer/src/types.ts` | 修改 | 已落地（**P1-1 修复**：删除 SequenceParticipant.boxId 死字段，强制单一数据源） |
+| `packages/serializer/src/parser/sequence/sequence-parser.ts` | 修改 | 已落地（**P1-1 修复**：移除 actorKeyToBoxId map 和 boxId 赋值） |
+
+#### 接口签名落地情况
+
+| 签名 | 落地状态 | 验证 |
+|------|---------|------|
+| `SequenceDragType` 联合类型（6 种） | 已落地 | drag-drop-index.ts + 4 个 hook 文件 |
+| `isPointInBounds(pos, bounds)` | 已落地 | drag-drop-index.ts |
+| `calculateMessageIndexFromY(y, layout)` | 已落地 | drag-drop-index.ts |
+| `calculateDropIndex(type, pos, layout)` | 已落地 | drag-drop-index.ts（5 类分发） |
+| `UseSequenceParticipantReorderOptions/Result` | 已落地 | use-sequence-participant-reorder.ts |
+| `UseSequenceNoteReorderOptions/Result` | 已落地 | use-sequence-note-reorder.ts |
+| `UseSequenceBlockResizeOptions/Result` | 已落地 | use-sequence-block-resize.ts |
+| `UseSequenceBoxAssignOptions/Result` | 已落地 | use-sequence-box-assign.ts |
+| `handleReorderParticipant(id, from, to)` | 已落地 | sequence-canvas.tsx line 1366 |
+| `handleReorderMessage(id, from, to)` | 已落地 | sequence-canvas.tsx line 1301（含副作用同步） |
+| `handleReorderNote(idx, fromMsg, toMsg)` | 已落地 | sequence-canvas.tsx line 1389 |
+| `handleResizeBlock(idx, edge, origStart, origEnd, newIdx)` | 已落地 | sequence-canvas.tsx line 1403 |
+| `handleAssignBox(participantId, targetBoxId)` | 已落地 | sequence-canvas.tsx line 1448 |
+| `reassignParticipantBox(boxes, id, targetBoxId)` 纯函数 | 已落地 | sequence-canvas.tsx line 199（**P2-3 修复**：消除 handleUpdateBoxAssignment 与 handleAssignBox 代码重复） |
+
+#### 调用路径落地情况
+
+| 路径 | 落地状态 |
+|------|---------|
+| ParticipantRow onMouseDown → startParticipantReorder/startBoxAssign → mousemove → hitTest → mouseup → handleReorderParticipant/handleAssignBox → applySequenceCanvasChange | 已落地 |
+| NoteRow onMouseDown → startNoteReorder → mousemove → hitTestMessageIndex → mouseup → handleReorderNote → applySequenceCanvasChange | 已落地 |
+| BlockFrame onMouseDown（resize handle） → startBlockResize → mousemove → hitTestMessageIndex → mouseup → handleResizeBlock → applySequenceCanvasChange | 已落地 |
+| MessageRow onMouseDown（B3.4 grip） → useSequenceReorder → mouseup → handleReorderMessage（含 notes/blocks 副作用同步） → applySequenceCanvasChange | 已落地 |
+| 拖拽指示器渲染：dragState → useMemo 派生 indicator 坐标 → SVG `<line>`/`<rect>` 渲染 | 已落地（5 个指示器独立派生） |
+| Escape 取消：window keydown → setDragState({type:'idle'}) → 指示器消失 + 无副作用 | 已落地（4 个 hook 共用模式） |
+
+#### 单一数据源验证
+
+| 数据源 | 验证 |
+|-------|------|
+| Box 归属通过 `box.actorKeys` 维护（非 `participant.boxId`） | ✅ **P1-1 修复**：删除 SequenceParticipant.boxId 死字段 + 移除 sequence-parser.ts 中 actorKeyToBoxId map |
+| 参与者顺序通过 `participants` 数组顺序（非独立 index 字段） | ✅ handleReorderParticipant splice + 重新分配 sequence |
+| 消息顺序通过 `message.sequence` 重排 | ✅ handleReorderMessage 重排后 forEach 重新分配 sequence |
+| Note 位置通过 `note.messageIndex` | ✅ handleReorderNote 更新 messageIndex |
+| Block 范围通过 `block.startMessage/endMessage` + midBranches | ✅ handleResizeBlock 更新主范围 + midBranches 夹紧 |
+| 坐标转换通过 `toSvgCoords` 单一入口 | ✅ 4 个 hook 共用 toSvgCoords prop |
+
+#### 图论分析验证
+
+| 维度 | 验证结果 |
+|------|---------|
+| 数据流连通性 | ✅ 5 类拖拽 → 5 类 handle → applySequenceCanvasChange → onCanvasChange 路径完整 |
+| 循环依赖检测 | ✅ 无循环依赖，hook 之间通过 callback 解耦 |
+| 单一数据源 | ✅ Box 归属仅通过 `box.actorKeys`，参与者顺序仅通过数组顺序 |
+| 接口契约一致性 | ✅ 4 个 hook 接口与 useSequenceReorder/useSequenceConnect 对称 |
+| 副作用同步完整性 | ✅ 消息重排同步 notes.messageIndex + blocks.startMessage/endMessage/midBranches |
+| 坐标系统一致性 | ✅ 4 个 hook 共用 toSvgCoords，screen → SVG 转换无歧义 |
+| 事件监听清理 | ✅ 4 个 hook 在 mouseup/Escape 后统一 removeEventListener |
+| 拖拽指示器独立性 | ✅ 5 个指示器独立 useMemo 派生，互不干扰 |
+| 死字段清理 | ✅ SequenceParticipant.boxId 已删除，无残留引用 |
+
+#### 修复历史
+
+首轮图论分析发现 1 个 P1 + 2 个 P2 + 1 个 P3 问题，全部已修复并通过复审：
+
+| 问题 | 严重度 | 修复内容 |
+|------|-------|---------|
+| `SequenceParticipant.boxId` 死字段违反单一数据源（与 `box.actorKeys` 双重表示 Box 归属） | P1 | types.ts 删除 boxId 字段；sequence-parser.ts 移除 actorKeyToBoxId map 和 boxId 赋值（line 126 注释保留说明） |
+| 拖拽指示器 `<line>` 缺少 `strokeDasharray` 属性（实线 vs 虚线语义不清） | P2 | sequence-canvas.tsx line 1854/1872/1892 添加 `strokeDasharray="4,4"` |
+| `handleUpdateBoxAssignment` 与 `handleAssignBox` 代码重复（违反"一个概念只表达一次"） | P2 | sequence-canvas.tsx line 199 提取 `reassignParticipantBox` 纯函数共用 |
+| `hitTestDropIndex` 和 indicator 计算中冗余 `[...layout.messageLayouts].sort(...)` | P3 | 移除冗余 sort（`layout.messageLayouts` 已按 sequence 排序，无需重复排序） |
+
+#### 测试通过情况
+
+- editor typecheck: PASS
+- editor 测试: 448/448 PASS
+- serializer 测试: 1065/1065 PASS
+- web-editor typecheck: PASS
+- vscode-extension typecheck: PASS
+
+#### 验证结论
+
+B4.4 实现完整符合设计文档（含 4 项设计偏差修订），所有期望效果、文件清单、接口签名、调用路径全部落地。已修复 1 个 P1 + 2 个 P2 + 1 个 P3 问题。可标记为 `[已执行]`。
+
 ---
 
 ## B4.5：删除副作用处理 + 通用面板清理
+
+> **状态**: [已执行]（2026-07-26 通过图论分析独立审查 8 维度 + 448 editor 测试 + 1065 serializer 测试 + 四端 typecheck）
+>
+> **设计偏差修订记录**（2026-07-26）：
+> 1. **数据模型修订**：原设计 `deleteParticipant` / `deleteMessage` 引用 B3.1 之前的旧数据模型（`nodes.filter` / `edges.filter` / `edge.data.sequence` / `e.source` / `e.target` / `setMetadata({ notes, blocks, sequenceBoxes })`），B3.1 已解耦为 `participants` / `messages` / `notes` / `blocks` / `boxes` 独立字段。修订为新数据模型，统一通过 `applySequenceCanvasChange(changes)` 写入。
+> 2. **handleDelete 签名修订**：原设计 `handleDelete(targetId: string | number)` 仅接收 id，需配合 `selection.type` 分发。修订为 `handleDelete(target: Selection)` 接收完整 Selection 对象（含 type + id），消除对外部 selection state 的依赖，便于在 buildElementMenu 和 Delete useEffect 共用。
+> 3. **property-panel.tsx 已清理**：B3.1 解耦时已彻底清理 sequenceDiagram 分支（line 17 注释明确"sequenceDiagram 不使用 PropertyPanel"），无 SEQUENCE_MESSAGE_TYPE_OPTIONS 死代码残留。本任务无需修改该文件。
+> 4. **handleAddParticipant 已修复**：B4.3 实现时已基于 sequenceActorType（line 701 `_shape === 'seq-actor' ? 'actor' : 'participant'`），无 `shape === 'rounded'` bug。本任务无需修改该函数。
 
 ### 职责
 删除副作用统一处理 + 从通用 PropertyPanel 移除 sequence 分支 + 集成测试。
@@ -1113,6 +1497,104 @@ function handleAddParticipant(actorType: SequenceParticipantType) {
 | 删除 Box | 删除 Box A | Box 删除，参与者自动解绑（box.actorKeys 单一数据源） |
 | 通用面板清理 | 检查 PropertyPanel | sequenceDiagram 分支已移除，无死代码 |
 | handleAddParticipant 修复 | 通过 NodeLibrary 添加 actor | sequenceActorType='actor'，序列化输出 `actor X` |
+
+### 落地验证记录
+
+**验证时间**: 2026-07-26
+**验证人**: 独立子 Agent 图论分析 8 维度 + 四端 typecheck + 全量测试
+
+#### 实现效果落地情况
+
+| 期望效果 | 落地状态 | 验证证据 |
+|---------|---------|---------|
+| 统一 `handleDelete(target: Selection)` 函数 | 已落地 | sequence-canvas.tsx line 1006-1127 useCallback |
+| deleteParticipant 级联清理 messages + notes + boxes.actorKeys | 已落地 | line 1010-1062（5 重清理） |
+| deleteParticipant 重排 message.sequence（0..N 连续） | 已落地 | line 1025-1028 `.sort(...).map((m,i) => ({...m, sequence: i}))` |
+| deleteParticipant 同步 notes.messageIndex + 清理孤儿 | 已落地 | line 1032-1037 adjustIndexAfterDeletion + filter `>= 0` |
+| deleteParticipant 同步 blocks.startMessage/endMessage/midBranches + 清理孤儿块 | 已落地 | line 1039-1050（保留合法空块 `endMessage >= startMessage`） |
+| deleteMessage 重排 sequence + 同步 notes/blocks 索引 + 清理孤儿 | 已落地 | line 1063-1099 |
+| deleteBlock 含嵌套子块连带删除 | 已落地 | line 1103-1115 isNestedBlock + indicesToDelete Set |
+| deleteBox 参与者自动解绑（单一数据源 box.actorKeys） | 已落地 | line 1116-1119 简单 filter |
+| adjustIndexAfterDeletion isEnd=false 返回 -1（清理孤儿） | 已落地 | line 235-237 |
+| adjustIndexAfterDeletion isEnd=true 保持 adjustment（保留合法空块） | 已落地 | line 238-241 + line 243 |
+| isNestedBlock 嵌套判定（含 `child !== parent` 自引用防护） | 已落地 | line 255-264 |
+| buildElementMenu "删除"菜单项调用统一 handleDelete | 已落地 | line 1182-1186 `onClick: () => handleDelete(target)` |
+| Delete 键 useEffect 调用统一 handleDelete | 已落地 | line 1214 `handleDelete(selection)` |
+| 消除两处重复的删除逻辑（闭包 + useEffect） | 已落地 | 删除原 line 1015-1044 闭包 + 原 line 1215-1247 useEffect 重复代码 |
+| 源头拦截：validateAndToast 失败时不写入 | 已落地 | line 1057, 1096 显式 `return` |
+
+#### 文件清单落地情况
+
+| 文件路径 | 操作 | 落地状态 |
+|---------|------|---------|
+| `packages/editor/src/sequence/sequence-canvas.tsx` | 修改 | 已落地（新增 2 个纯函数 line 226-264 + 新增 handleDelete useCallback line 1006-1127 + 重构 buildElementMenu line 1135-1190 + 重构 Delete useEffect line 1205-1218，共消除 ~60 行重复代码） |
+| `packages/editor/src/components/property-panel.tsx` | 修改 | 已落地（**B3.1 已完成**：line 17 注释明确"sequenceDiagram 不使用 PropertyPanel"，无 SEQUENCE_MESSAGE_TYPE_OPTIONS 死代码） |
+
+#### 接口签名落地情况
+
+| 签名 | 落地状态 | 验证 |
+|------|---------|------|
+| `handleDelete(target: Selection): void` | 已落地 | sequence-canvas.tsx line 1006（**签名修订**：从 `targetId: string\|number` 改为 `target: Selection`，便于共用） |
+| `adjustIndexAfterDeletion(original, removedIndices, isEnd): number` | 已落地 | line 226 纯函数（ReadonlySet<number> 参数类型） |
+| `isNestedBlock(child, parent): boolean` | 已落地 | line 255 纯函数 |
+| deleteParticipant 内部逻辑（5 重清理 + 重排 + 同步） | 已落地 | line 1010-1062 与设计文档 line 1303-1349 一致 |
+| deleteMessage 内部逻辑（重排 + 同步 + 清理孤儿） | 已落地 | line 1063-1099 与设计文档 line 1351-1380 一致 |
+| deleteBlock 内部逻辑（嵌套子块连带删除） | 已落地 | line 1103-1115 与设计文档 line 1382-1404 一致 |
+| deleteBox 内部逻辑（简单 filter） | 已落地 | line 1116-1119 与设计文档 line 1406-1410 一致 |
+
+#### 调用路径落地情况
+
+| 路径 | 落地状态 |
+|------|---------|
+| 右键菜单"删除" → buildElementMenu `onClick: () => handleDelete(target)` → 5 分支 → applySequenceCanvasChange → onCanvasChange | 已落地 |
+| Delete 键 → useEffect keydown → `handleDelete(selection)` → 5 分支 → applySequenceCanvasChange → onCanvasChange | 已落地 |
+| deleteParticipant → adjustIndexAfterDeletion（5 次：notes.messageIndex + blocks.startMessage + blocks.endMessage + midBranches.startMessage + midBranches.endMessage） | 已落地 |
+| deleteMessage → adjustIndexAfterDeletion（5 次同上） | 已落地 |
+| deleteBlock → isNestedBlock（遍历 blocks 收集 indicesToDelete） | 已落地 |
+
+#### 单一数据源验证
+
+| 数据源 | 验证 |
+|-------|------|
+| Box 归属通过 `box.actorKeys`（非 participant.boxId） | ✅ deleteParticipant line 1052-1054 filter actorKeys；deleteBox line 1119 简单 filter |
+| 消息顺序通过 `message.sequence` 重排 | ✅ deleteParticipant line 1025-1028 + deleteMessage line 1070-1074 sort + map 重新分配 |
+| notes.messageIndex 指向 message sequence | ✅ adjustIndexAfterDeletion 输入输出均基于 sequence 语义 |
+| blocks.startMessage/endMessage/midBranches 同理 | ✅ startMessage 用 isEnd=false、endMessage 用 isEnd=true |
+| 统一通过 `applySequenceCanvasChange(changes)` 写入 | ✅ 5 分支汇入 line 1124 统一出口 |
+
+#### 图论分析验证（8 维度）
+
+| 维度 | 验证结果 |
+|------|---------|
+| 数据流连通性 | ✅ 5 类元素删除 → applySequenceCanvasChange → onCanvasChange 路径完整，无断裂 |
+| 循环依赖检测 | ✅ handleDelete ← buildElementMenu ← contextMenuItems 单向依赖；handleDelete ← Delete useEffect 单向依赖 |
+| 单一数据源 | ✅ Box 归属统一 box.actorKeys，消息顺序统一 message.sequence 重排 |
+| 副作用完整性 | ✅ 5 个分支与设计文档 line 1303-1410 伪代码逐行一致 |
+| 边界处理 | ✅ 空数组、嵌套块、唯一消息删除、undefined 检查均覆盖 |
+| 代码重复检测 | ✅ buildElementMenu 内无闭包 handleDelete 死代码，Delete useEffect 无重复删除逻辑 |
+| 类型安全 | ✅ Selection/ContextMenuTarget 结构兼容，类型断言有运行时不变式保证 |
+| 与 B4.4 一致性 | ✅ 副作用同步模式、box.actorKeys 单一数据源、纯函数提取原则均与 handleReorderMessage/handleReorderParticipant/handleAssignBox 一致 |
+
+#### 优化建议（不阻塞，可作为后续改进）
+
+| 建议 | 严重度 | 说明 |
+|------|-------|------|
+| deleteParticipant/deleteNote/deleteBox 可加"删除不存在 id"的显式检查，与 deleteMessage/deleteBlock 风格对称 | P3 | 实际不会触发（id 来自 selection），符合「不防御不可能发生的事」原则，可保持现状 |
+| deleteMessage 的 `.slice().sort(...)` 中 sort 是冗余的（filter 后已按 sequence 顺序） | P3 | 与 handleReorderMessage line 1433 同款模式，保持一致性，可作为防御性编程保留 |
+
+#### 测试通过情况
+
+- editor typecheck: PASS
+- editor 测试: 448/448 PASS
+- serializer 测试: 1065/1065 PASS
+- web-editor typecheck: PASS
+- vscode-extension typecheck: PASS
+
+#### 验证结论
+
+B4.5 实现完整符合设计文档（含 4 项设计偏差修订），所有期望效果、文件清单、接口签名、调用路径全部落地。图论分析 8 维度全部通过，仅 2 个 P3 级别优化建议（不影响正确性）。可标记为 `[已执行]`。
+
+**B4 全部完成**：B4.1 + B4.2 + B4.3 + B4.4 + B4.5 五个子模块全部 `[已执行]`，B4 完整编辑功能闭环达成。
 
 ---
 

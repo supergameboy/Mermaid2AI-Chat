@@ -59,6 +59,7 @@ export type {
   NodeMember,
   NodeAttribute,
   SequenceBlockInfo,
+  SequenceBlockMidBranch,
   SequenceNoteInfo,
   ClassNamespaceInfo,
   ClassNoteInfo,
@@ -294,11 +295,12 @@ export {
   serializeSequence,
   serializeParticipants,
   serializeMessage,
-  serializeActivate,
   serializeNotes,
+  serializeNote,
   serializeBlockStart,
   serializeBlockEnd,
-  serializeBlockMid,
+  serializeBlockMidBranch,
+  serializeBlockMidBranches,
   hasBlockMid,
 } from './serializer/sequence/index.js';
 // SequenceBoxInfo 已统一到 types.ts（单一数据源），直接从 types.ts 导出

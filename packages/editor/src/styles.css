@@ -1688,6 +1688,26 @@ html, body, #root {
   background: var(--color-bg-muted);
 }
 
+/* B4.3：子菜单箭头 + 图标布局 */
+.context-menu-item-icon {
+  display: inline-block;
+  width: 1em;
+  margin-right: var(--space-2);
+  text-align: center;
+}
+
+.context-menu-item-arrow {
+  margin-left: auto;
+  padding-left: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.context-menu-item[aria-haspopup="menu"] {
+  display: flex;
+  align-items: center;
+}
+
 .context-menu-item-danger {
   color: var(--color-destructive);
 }
@@ -2214,6 +2234,158 @@ html, body, #root {
   pointer-events: none; /* 仅展示，不响应点击/拖拽，对齐用户决策 */
   overflow: hidden;
   z-index: 5;
+}
+
+/* === Sequence 画布左下角帮助面板（B4.4 UI 帮助说明扩展） ===
+ * 折叠态：40x40 圆形「?」按钮
+ * 展开态：280px 宽面板，最大 70vh 高，可滚动
+ * 位置：absolute, left/bottom 10px（与右下角 minimap 对称）
+ */
+
+/* 折叠态容器 */
+.seq-help-panel-collapsed {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 10;
+}
+
+/* 折叠态「?」圆形按钮 */
+.seq-help-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--seq-minimap-border);
+  background: var(--seq-minimap-bg);
+  color: var(--seq-text-color, #333);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: background 0.15s, transform 0.15s;
+  padding: 0;
+  line-height: 1;
+}
+.seq-help-toggle:hover {
+  background: var(--seq-minimap-border, #d0d0d0);
+  transform: scale(1.05);
+}
+.seq-help-toggle:focus-visible {
+  outline: 2px solid var(--seq-minimap-border, #4a90e2);
+  outline-offset: 2px;
+}
+
+/* 展开态容器 */
+.seq-help-panel-expanded {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  width: 300px;
+  max-height: 70vh;
+  background: var(--seq-minimap-bg);
+  border: 1px solid var(--seq-minimap-border);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: var(--shadow-lg, var(--shadow-md));
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 展开态头部（标题 + 关闭按钮） */
+.seq-help-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--seq-minimap-border);
+  background: var(--seq-minimap-border, rgba(0, 0, 0, 0.05));
+}
+.seq-help-panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--seq-text-color, #333);
+}
+.seq-help-close {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--seq-text-color, #666);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0;
+  transition: background 0.15s;
+}
+.seq-help-close:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+.seq-help-close:focus-visible {
+  outline: 2px solid var(--seq-minimap-border, #4a90e2);
+  outline-offset: 1px;
+}
+
+/* 展开态内容区（可滚动） */
+.seq-help-panel-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+}
+
+/* 帮助分类 */
+.seq-help-section {
+  margin-top: 10px;
+}
+.seq-help-section:first-child {
+  margin-top: 0;
+}
+.seq-help-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--seq-text-color, #444);
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--seq-minimap-border, rgba(0, 0, 0, 0.1));
+}
+
+/* 帮助条目列表 */
+.seq-help-entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.seq-help-entry {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  gap: 2px;
+}
+.seq-help-entry-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--seq-text-color, #222);
+}
+.seq-help-entry-desc {
+  font-size: 11px;
+  color: var(--seq-text-color, #666);
+  line-height: 1.4;
+}
+
+/* 暗色模式适配（跟随 .dark 覆盖） */
+.dark .seq-help-toggle,
+.dark .seq-help-panel-expanded,
+.dark .seq-help-panel-header {
+  background: var(--seq-minimap-bg);
+  color: var(--seq-text-color, #eee);
+}
+.dark .seq-help-toggle:hover,
+.dark .seq-help-panel-header {
+  background: var(--seq-minimap-border, rgba(255, 255, 255, 0.1));
+}
+.dark .seq-help-close:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 /* === classDiagram 专用样式（M3 重构模块4 L2-1） ===

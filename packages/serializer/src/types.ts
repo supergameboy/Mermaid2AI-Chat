@@ -192,6 +192,12 @@ export type SequenceArrowType =
 // 4. Sequence 块类型（alt/opt/loop 等）
 // ============================================================
 
+/**
+ * Sequence 块类型（B4.1 修复：移除 'autonumber'）
+ *
+ * autonumber 是 metadata 级开关（SequenceCanvasState.autonumber），不是块类型。
+ * 8 种块类型对应 mermaid sequence 语法：alt/opt/loop/par/par-over/critical/break/rect
+ */
 export type SequenceBlockType =
   | 'alt'
   | 'opt'
@@ -200,8 +206,7 @@ export type SequenceBlockType =
   | 'par-over'
   | 'critical'
   | 'break'
-  | 'rect'
-  | 'autonumber';
+  | 'rect';
 
 // ============================================================
 // 5. Class Diagram 关系类型（对齐官方 classDiagram.jison）
@@ -414,19 +419,63 @@ export interface NodeAttribute {
   comment?: string;
 }
 
-/** sequenceDiagram 块信息（alt/opt/loop 等） */
-export interface SequenceBlockInfo {
-  type: SequenceBlockType;
-  label?: string;
+/**
+ * Sequence 块中间分支（else/and/option）
+ *
+ * B4.1 新增：alt→else, par/par-over→and, critical→option 中间分支
+ * 一个块可以有多个中间分支（如 alt 块含多个 else）
+ */
+export interface SequenceBlockMidBranch {
+  /** 分支类型（'else' for alt, 'and' for par/par-over, 'option' for critical） */
+  type: 'else' | 'and' | 'option';
+  /** 分支标签 */
+  label: string;
+  /** 分支起始消息索引（含） */
   startMessage: number;
-  endMessage?: number;
+  /** 分支结束消息索引（不含，等于下一分支起始或主块 endMessage） */
+  endMessage: number;
 }
 
-/** sequenceDiagram 注释信息 */
-export interface SequenceNoteInfo {
-  participantId: string;
-  position: 'left' | 'right' | 'over';
+/**
+ * sequenceDiagram 块信息（alt/opt/loop 等）
+ *
+ * B4.1 扩展：
+ *   - 新增 `midBranches`：alt/par/critical 的中间分支（else/and/option）
+ *   - 新增 `color`：rect 块专用颜色（独立字段，不再复用 label）
+ *   - `label` 改为必填（rect 类型时为空字符串，颜色用 color 字段）
+ *   - `endMessage` 改为必填（开发阶段不需要向后兼容）
+ */
+export interface SequenceBlockInfo {
+  /** 块类型（8 种，不含 autonumber） */
+  type: SequenceBlockType;
+  /** 块标签（rect 类型时为空字符串，颜色用 color 字段） */
   label: string;
+  /** rect 块专用颜色（如 'rgb(255,0,0)'，其他类型为 undefined） */
+  color?: string;
+  /** 主分支起始消息索引（含） */
+  startMessage: number;
+  /** 块结束消息索引（不含） */
+  endMessage: number;
+  /** 中间分支列表（alt→else, par/par-over→and, critical→option） */
+  midBranches: SequenceBlockMidBranch[];
+}
+
+/**
+ * sequenceDiagram 注释信息
+ *
+ * B4.1 扩展：
+ *   - `participantId`（单值）→ `participantIds`（数组）：支持 `Note over A,B` 多参与者
+ *   - 单参与者时长度为 1，使用 `participantIds[0]` 获取主参与者
+ *   - 移除 `participantId` 字段（开发阶段不需要向后兼容，P2-2 修复）
+ */
+export interface SequenceNoteInfo {
+  /** 关联参与者 ID 列表（支持 Note over A,B 多参与者；单参与者时长度为 1） */
+  participantIds: string[];
+  /** 位置：left of / right of / over */
+  position: 'left' | 'right' | 'over';
+  /** 注释文本 */
+  label: string;
+  /** 关联消息索引（Note 在第几条消息后） */
   messageIndex: number;
 }
 
@@ -467,8 +516,6 @@ export interface SequenceParticipant {
   /** 是否显式声明（participant/actor 语句）vs 消息派生
    *  undefined 视为显式（UI 创建的参与者默认显式） */
   explicitlyDeclared?: boolean;
-  /** 所属 box id（可选，通过 boxes 反查） */
-  boxId?: string;
   /** 是否自动换行 */
   wrap?: boolean;
   /** 链接映射（值来自 JSON.parse，类型不确定） */
@@ -500,6 +547,10 @@ export interface SequenceMessage {
   activate?: boolean;
   /** 停用（- 后缀） */
   deactivate?: boolean;
+  /** 独立 activate 语句的 actor 列表（`activate X` 语法，附加到最近一条消息） */
+  activateActors?: string[];
+  /** 独立 deactivate 语句的 actor 列表（`deactivate X` 语法，附加到最近一条消息） */
+  deactivateActors?: string[];
   /** create 语句 */
   create?: boolean;
   /** destroy 语句 */
@@ -611,12 +662,20 @@ export interface ClassClickEvent {
   readonly tooltip?: string;
 }
 
-/** sequenceDiagram Box 信息（box 语句定义的参与者分组，单一数据源） */
+/**
+ * sequenceDiagram Box 信息（box 语句定义的参与者分组，单一数据源）
+ *
+ * B4.1 扩展：新增 `wrap`（box 自动换行）
+ */
 export interface SequenceBoxInfo {
   id: string;
   name: string;
+  /** 颜色（统一 rgba 格式，如 'rgba(255,0,0,0.2)'，transparent 表示无填充） */
   color: string;
+  /** 包含的参与者 ID 列表（单一数据源，ParticipantEditor 不再维护 sequenceBoxName） */
   actorKeys: string[];
+  /** 是否自动换行（B4.1 新增） */
+  wrap?: boolean;
 }
 
 /** architecture 分组信息（v4 根因修复：移除 title/in/icon，group 属性全部通过 nodes[] 表达）

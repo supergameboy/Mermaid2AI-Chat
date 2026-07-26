@@ -26,6 +26,7 @@ import type {
   SequenceArrowType,
   SequenceBlockType,
   SequenceBlockInfo,
+  SequenceBlockMidBranch,
   SequenceBoxInfo,
   SequenceNoteInfo,
   ParseError,
@@ -103,11 +104,9 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
   const boxes: SequenceBoxInfo[] = [];
 
   // ============================================================
-  // 1. 映射 boxes → boxes（先构建，供 participants 反查 boxId）
+  // 1. 映射 boxes → boxes（box.actorKeys 是参与者归属的唯一数据源）
   // ============================================================
   let boxIndex = 0;
-  /** actorKey → boxId 映射，供构建 participants 时反查 boxId */
-  const actorKeyToBoxId = new Map<string, string>();
   for (const box of ast.boxes) {
     const boxId = `box-${boxIndex}`;
     boxes.push({
@@ -115,24 +114,23 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
       name: box.name,
       color: box.fill,
       actorKeys: [...box.actorKeys],
+      // B4.1: 映射 Box.wrap → SequenceBoxInfo.wrap（round-trip 完整性）
+      wrap: box.wrap,
     });
-    for (const actorKey of box.actorKeys) {
-      actorKeyToBoxId.set(actorKey, boxId);
-    }
     boxIndex++;
   }
 
   // ============================================================
   // 2. 映射 actors → participants
   // ============================================================
+  // B4.4 单一数据源修复：不再写入 participant.boxId（死字段）
+  // Box 归属唯一通过 box.actorKeys 反查（participant-editor / handleAssignBox 都基于此）
   for (const [actorId, actor] of ast.actors) {
-    const boxId = actorKeyToBoxId.get(actorId) ?? (actor.box ? `box-${actor.box.name}` : undefined);
     participants.push({
       id: actorId,
       label: actor.description || actor.name,
       actorType: normalizeActorType(actor.type),
       ...(actor.explicitlyDeclared !== undefined ? { explicitlyDeclared: actor.explicitlyDeclared } : {}),
-      ...(boxId !== undefined ? { boxId } : {}),
       ...(actor.wrap ? { wrap: true } : {}),
       ...(Object.keys(actor.links).length > 0 ? { links: actor.links } : {}),
       ...(Object.keys(actor.properties).length > 0 ? { properties: actor.properties } : {}),
@@ -141,14 +139,51 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
 
   // ============================================================
   // 3. 遍历 messages，分发到 messages / blocks / notes
+  //
+  // B4.1 重构：
+  //   - Note 使用 ast.notes[noteIndex].participantIds（单一数据源，P3-4 修复）
+  //   - Block 合并 midBranches 到单一块（不再为 else/and/option 创建多个 block 条目）
+  //   - Block 颜色独立存储到 SequenceBlockInfo.color（rect 块专用，不再复用 label）
+  //   - central-connection 通过 messageType 表达（P3-5：不新增 CanvasState 层 centralConnection 字段）
   // ============================================================
-  const blockStack: { type: SequenceBlockType; label?: string; startMessage: number }[] = [];
+
+  /**
+   * Block 帧结构（用于跟踪嵌套块和中间分支）
+   *
+   * 设计：
+   *   - 主分支（main）由 block.label + block.startMessage 表达，不存入 midBranches
+   *   - 中间分支（else/and/option）按出现顺序存入 midBranches
+   *   - 当前分支（currentBranch）跟踪正在扫描的主分支或中间分支
+   *   - 块结束时，若当前分支是中间分支，存入 midBranches 后再构建 block
+   */
+  interface BlockFrame {
+    type: SequenceBlockType;
+    /** 主分支标签（rect 类型为空字符串，颜色用 color 字段） */
+    label: string;
+    /** rect 块专用颜色（独立字段，不再复用 label） */
+    color?: string;
+    /** 主分支起始消息索引（含）= 块起始 */
+    startMessage: number;
+    /** 已关闭的中间分支列表（else/and/option） */
+    midBranches: SequenceBlockMidBranch[];
+    /** 当前正在扫描的分支（主分支或中间分支） */
+    currentBranch: {
+      type: 'main' | 'else' | 'and' | 'option';
+      label: string;
+      startMessage: number;
+    };
+  }
+
+  const blockStack: BlockFrame[] = [];
 
   let messageSequence = 0;
   let lastMessageIndex: number | undefined; // 跟踪最近创建的 message 索引，用于关联 deactivate 信号
   let autonumberEnabled = false;
   // msgIndex → messageIndex 映射，用于关联 ast.createdActors/destroyedActors 到 message.create/destroy
   const msgIndexToMessageIndex = new Map<number, number>();
+  // B4.1 P3-4：noteIndex 跟踪 ast.notes 数组消费进度，与 NOTE 信号一一对应
+  // sequence-db.ts addNote 同步 push notes 和 messages（NOTE 信号），顺序一致
+  let noteIndex = 0;
 
   for (let i = 0; i < ast.messages.length; i++) {
     const msg = ast.messages[i];
@@ -170,7 +205,6 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
 
     // Note 消息（LINETYPE.NOTE）
     if (linetype === LINETYPE.NOTE) {
-      const noteActor = typeof msg.from === 'string' ? msg.from : '';
       // PLACEMENT 是数值常量（LEFTOF=0, RIGHTOF=1, OVER=2）
       const placementNum: number = typeof msg.placement === 'number' ? msg.placement : PLACEMENT.OVER;
       const position: 'left' | 'right' | 'over' =
@@ -179,8 +213,21 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
         'over';
       const noteMessage = typeof msg.message === 'string' ? msg.message : '';
 
+      // B4.1 P3-4 修复：使用 ast.notes[noteIndex].participantIds 作为单一数据源
+      //   - sequence-db.ts addNote 同步 push notes 和 messages（NOTE 信号）
+      //   - 每个 NOTE 信号对应 ast.notes 中的一条记录，顺序一致
+      //   - participantIds 数组统一存储单/多参与者（单参与者长度为 1）
+      //   - 不再使用 msg.from 作为 participantId（消除双数据表示）
+      const astNote = ast.notes[noteIndex];
+      noteIndex++;
+      if (!astNote) {
+        throw new Error(
+          `mapAstToCanvasState: NOTE signal at messages[${i}] has no corresponding note in ast.notes (noteIndex=${noteIndex - 1})`,
+        );
+      }
+
       notes.push({
-        participantId: noteActor,
+        participantIds: astNote.participantIds,
         position,
         label: noteMessage,
         // messageIndex 对齐 message 的 sequence 字段，便于序列化时按顺序输出
@@ -194,55 +241,107 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
       const blockTypeStr = LINETYPE_TO_BLOCK_TYPE[linetype];
       if (blockTypeStr) {
         const blockType = blockTypeStr as SequenceBlockType;
-        const blockLabel = typeof msg.message === 'string' ? msg.message : undefined;
+        const blockLabel = typeof msg.message === 'string' ? msg.message : '';
 
         if (isBlockStart(linetype)) {
+          // B4.1: rect 块颜色独立存储到 color 字段（不再复用 label）
+          //   - rect 块的 label 为空字符串（颜色用 color 字段）
+          //   - 其他块类型的 color 为 undefined
+          const isRect = linetype === LINETYPE.RECT_START;
+          const rectColor = isRect ? msg.color : undefined;
+          const mainLabel = isRect ? '' : blockLabel;
+
           blockStack.push({
             type: blockType,
-            label: blockLabel,
+            label: mainLabel,
+            color: rectColor,
             startMessage: messageSequence,
+            midBranches: [],
+            currentBranch: {
+              type: 'main',
+              label: mainLabel,
+              startMessage: messageSequence,
+            },
           });
         } else if (isBlockEnd(linetype)) {
-          const started = blockStack.pop();
-          if (started) {
+          const frame = blockStack.pop();
+          if (frame) {
+            // 关闭当前分支（若为中间分支，存入 midBranches）
+            if (frame.currentBranch.type !== 'main') {
+              frame.midBranches.push({
+                type: frame.currentBranch.type,
+                label: frame.currentBranch.label,
+                startMessage: frame.currentBranch.startMessage,
+                endMessage: messageSequence,
+              });
+            }
+
             blocks.push({
-              type: started.type,
-              label: started.label,
-              startMessage: started.startMessage,
+              type: frame.type,
+              label: frame.label,
+              ...(frame.color !== undefined ? { color: frame.color } : {}),
+              startMessage: frame.startMessage,
               endMessage: messageSequence,
+              midBranches: frame.midBranches,
             });
           }
         } else if (isBlockMid(linetype)) {
-          // alt/par/critical 的中间分支（else/and/option）
-          // 关闭当前块，开启新分支
-          const started = blockStack.pop();
-          if (started) {
-            blocks.push({
-              type: started.type,
-              label: started.label,
-              startMessage: started.startMessage,
-              endMessage: messageSequence,
-            });
+          // B4.1: 中间分支（else/and/option）合并到当前块，不再创建新 block 条目
+          //   - 关闭当前分支（若为中间分支，存入 midBranches；主分支不存入）
+          //   - 开启新的中间分支（currentBranch）
+          const frame = blockStack[blockStack.length - 1];
+          if (frame) {
+            // 根据 linetype 确定中间分支类型
+            const midType: 'else' | 'and' | 'option' =
+              linetype === LINETYPE.ALT_ELSE ? 'else' :
+              linetype === LINETYPE.PAR_AND ? 'and' :
+              'option'; // CRITICAL_OPTION
+
+            // 关闭当前分支（若为中间分支，存入 midBranches；主分支由 block.label 表达，不存入）
+            if (frame.currentBranch.type !== 'main') {
+              frame.midBranches.push({
+                type: frame.currentBranch.type,
+                label: frame.currentBranch.label,
+                startMessage: frame.currentBranch.startMessage,
+                endMessage: messageSequence,
+              });
+            }
+
+            // 开启新的中间分支
+            frame.currentBranch = {
+              type: midType,
+              label: blockLabel,
+              startMessage: messageSequence,
+            };
           }
-          blockStack.push({
-            type: blockType,
-            label: blockLabel,
-            startMessage: messageSequence,
-          });
         }
         continue;
       }
 
       // 激活信号
       if (linetype === LINETYPE.ACTIVE_START) {
-        // activate 语句：不生成独立 message，由渲染层处理
+        // 独立 activate X 语句：附加到最近一条消息的 activateActors
+        // msg.from = X（被激活的参与者，对齐 sequence-db.ts:332 ACTIVE_START.from）
+        const actor = msg.from;
+        if (actor !== undefined && lastMessageIndex !== undefined && messages[lastMessageIndex]) {
+          const lastMsg = messages[lastMessageIndex];
+          if (!lastMsg.activateActors) {
+            lastMsg.activateActors = [];
+          }
+          lastMsg.activateActors.push(actor);
+        }
         continue;
       }
       if (linetype === LINETYPE.ACTIVE_END) {
-        // deactivate 信号：标记最近一条 message 为 deactivate=true
-        // 对应 mermaid 语法中的 `-` 后缀（deactivate source）
-        if (lastMessageIndex !== undefined && messages[lastMessageIndex]) {
-          messages[lastMessageIndex].deactivate = true;
+        // 独立 deactivate X 语句：附加到最近一条消息的 deactivateActors
+        // msg.from = X（被停用的参与者，对齐 sequence-db.ts:335 ACTIVE_END.from）
+        const actor = msg.from;
+        if (actor !== undefined && lastMessageIndex !== undefined && messages[lastMessageIndex]) {
+          const lastMsg = messages[lastMessageIndex];
+          if (!lastMsg.deactivateActors) {
+            lastMsg.deactivateActors = [];
+          }
+          lastMsg.deactivateActors.push(actor);
         }
         continue;
       }
@@ -250,25 +349,27 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
 
     // 普通消息 → SequenceMessage
     if (msg.from && msg.to && linetype !== undefined) {
-      const arrowTypeStr = LINETYPE_TO_ARROW_TYPE[linetype];
+      // B4.1 P3-5：central-connection 通过 messageType 表达
+      //   - jison central-connection 规则设置 msg.type=signalType（用户指定的箭头，如 6=DOTTED_OPEN）
+      //     和 msg.centralConnection=CENTRAL_CONNECTION_*（59/60/61）
+      //   - messageType 应反映 centralConnection 类型（59/60/61），而非 signalType
+      //   - 通过 msg.centralConnection 反向映射到 SequenceArrowType，覆盖默认的 signalType 映射
+      //   - 不在 SequenceMessage 上新增 centralConnection 字段（消除跨模块类型断裂）
+      //   - AST 层 Message.centralConnection 保留（jison 解析时存储 59/60/61）
+      //   - 反向映射（mapCanvasStateToAst）输出 msg.type=59/60/61, msg.centralConnection=0，
+      //     round-trip 时 LINETYPE_TO_ARROW_TYPE[msg.type] 直接映射为 central-connection 类型
+      const effectiveLinetype = msg.centralConnection && msg.centralConnection !== 0
+        ? msg.centralConnection
+        : linetype;
+      const arrowTypeStr = LINETYPE_TO_ARROW_TYPE[effectiveLinetype];
       // 修复8（P2-4，v7 循环验证修复）：移除 `?? 'solid-arrow'` fallback，
       //   未知 LINETYPE 抛错（与 message-serializer.ts P2-4 修复对齐，禁止 fallback 掩盖主逻辑缺陷）
       if (!arrowTypeStr) {
         throw new Error(
-          `mapAstToCanvasState: unknown LINETYPE "${String(linetype)}" cannot map to SequenceArrowType`,
+          `mapAstToCanvasState: unknown LINETYPE "${String(effectiveLinetype)}" cannot map to SequenceArrowType`,
         );
       }
-      let arrowType = arrowTypeStr as SequenceArrowType;
-      // central-connection 修复（v5 架构缺陷修复）：
-      //   jison central-connection 规则设置 msg.type=signaltype, msg.centralConnection=CENTRAL_CONNECTION_*
-      //   messageType 应反映 centralConnection 类型，而非 signaltype
-      //   若 msg.centralConnection 非零，覆盖 arrowType 为 central-connection 类型
-      if (msg.centralConnection && msg.centralConnection !== 0) {
-        const centralTypeStr = LINETYPE_TO_ARROW_TYPE[msg.centralConnection];
-        if (centralTypeStr) {
-          arrowType = centralTypeStr as SequenceArrowType;
-        }
-      }
+      const arrowType = arrowTypeStr as SequenceArrowType;
       const messageText = typeof msg.message === 'string' ? msg.message : '';
 
       const message: SequenceMessage = {
@@ -293,13 +394,25 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
 
   // 关闭未闭合的块
   while (blockStack.length > 0) {
-    const started = blockStack.pop();
-    if (started) {
+    const frame = blockStack.pop();
+    if (frame) {
+      // 关闭当前分支（若为中间分支，存入 midBranches）
+      if (frame.currentBranch.type !== 'main') {
+        frame.midBranches.push({
+          type: frame.currentBranch.type,
+          label: frame.currentBranch.label,
+          startMessage: frame.currentBranch.startMessage,
+          endMessage: messageSequence,
+        });
+      }
+
       blocks.push({
-        type: started.type,
-        label: started.label,
-        startMessage: started.startMessage,
+        type: frame.type,
+        label: frame.label,
+        ...(frame.color !== undefined ? { color: frame.color } : {}),
+        startMessage: frame.startMessage,
         endMessage: messageSequence,
+        midBranches: frame.midBranches,
       });
     }
   }

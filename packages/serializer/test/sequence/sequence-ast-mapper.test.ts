@@ -237,7 +237,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   describe('验证点3: notes → notes[]', () => {
     it('应将 notes 映射为 notes[]', () => {
       const notes: SequenceNoteInfo[] = [
-        { participantId: 'B', position: 'left', label: 'Note text', messageIndex: 0 },
+        { participantIds: ['B'], position: 'left', label: 'Note text', messageIndex: 0 },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -248,15 +248,15 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       const ast = mapCanvasStateToAst(canvas);
 
       expect(ast.notes.length).toBe(1);
-      expect(ast.notes[0]?.actor.actor).toBe('B');
+      expect(ast.notes[0]?.participantIds[0]).toBe('B');
       expect(ast.notes[0]?.message).toBe('Note text');
       expect(ast.notes[0]?.placement).toBe(PLACEMENT.LEFTOF);
     });
 
     it('应将 Note position 映射为 PLACEMENT 常量', () => {
       const notes: SequenceNoteInfo[] = [
-        { participantId: 'A', position: 'right', label: 'right note', messageIndex: 0 },
-        { participantId: 'B', position: 'over', label: 'over note', messageIndex: 0 },
+        { participantIds: ['A'], position: 'right', label: 'right note', messageIndex: 0 },
+        { participantIds: ['B'], position: 'over', label: 'over note', messageIndex: 0 },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -271,7 +271,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
 
     it('应将 Note 作为消息插入到 messages 数组（按 messageIndex 位置）', () => {
       const notes: SequenceNoteInfo[] = [
-        { participantId: 'B', position: 'left', label: 'Note1', messageIndex: 1 },
+        { participantIds: ['B'], position: 'left', label: 'Note1', messageIndex: 1 },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -350,7 +350,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
   describe('验证点5: blocks → messages[] 块标记', () => {
     it('应将 block start/end 映射为 messages 中的块标记消息', () => {
       const blocks: SequenceBlockInfo[] = [
-        { type: 'loop', label: '3 times', startMessage: 0, endMessage: 1 },
+        { type: 'loop', label: '3 times', startMessage: 0, endMessage: 1, midBranches: [] },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -371,7 +371,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
     it('应按 startMessage/endMessage 正确插入块标记（顺序验证）', () => {
       // ast.messages 期望顺序: [LOOP_START, Msg1, LOOP_END, Msg2]
       const blocks: SequenceBlockInfo[] = [
-        { type: 'loop', label: 'loop', startMessage: 0, endMessage: 1 },
+        { type: 'loop', label: 'loop', startMessage: 0, endMessage: 1, midBranches: [] },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -396,7 +396,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
 
     it('应将 alt 块映射为 ALT_START/ALT_END', () => {
       const blocks: SequenceBlockInfo[] = [
-        { type: 'alt', label: 'Yes', startMessage: 0, endMessage: 1 },
+        { type: 'alt', label: 'Yes', startMessage: 0, endMessage: 1, midBranches: [] },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -410,9 +410,9 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
       expect(ast.messages.find((m) => m.type === LINETYPE.ALT_END)).toBeDefined();
     });
 
-    it('应将 rect 块映射为 RECT_START/RECT_END（含 label 作为颜色）', () => {
+    it('应将 rect 块映射为 RECT_START/RECT_END（含 color 字段）', () => {
       const blocks: SequenceBlockInfo[] = [
-        { type: 'rect', label: 'rgb(255,0,0)', startMessage: 0, endMessage: 1 },
+        { type: 'rect', label: '', color: 'rgb(255,0,0)', startMessage: 0, endMessage: 1, midBranches: [] },
       ];
       const canvas = createSequenceCanvas({
         participants: [createParticipant('A'), createParticipant('B')],
@@ -424,7 +424,9 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
 
       const rectStart = ast.messages.find((m) => m.type === LINETYPE.RECT_START);
       expect(rectStart).toBeDefined();
-      expect(typeof rectStart?.message === 'string' ? rectStart.message : '').toBe('rgb(255,0,0)');
+      // B4.1: rect 块颜色独立存储到 Message.color 字段（不再复用 message 字段）
+      expect(rectStart?.color).toBe('rgb(255,0,0)');
+      expect(rectStart?.message).toBe('');
     });
   });
 
@@ -602,10 +604,10 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
         accTitle: 'Test Title',
         accDescription: 'Test Description',
         notes: [
-          { participantId: 'B', position: 'left', label: 'Note1', messageIndex: 0 },
+          { participantIds: ['B'], position: 'left', label: 'Note1', messageIndex: 0 },
         ] as SequenceNoteInfo[],
         blocks: [
-          { type: 'loop', label: '3 times', startMessage: 0, endMessage: 2 },
+          { type: 'loop', label: '3 times', startMessage: 0, endMessage: 2, midBranches: [] },
         ] as SequenceBlockInfo[],
         boxes: [
           { id: 'box-0', name: 'Group1', color: 'transparent', actorKeys: ['A'] },
@@ -625,7 +627,7 @@ describe('mapCanvasStateToAst 逆向映射验证', () => {
 
       // notes
       expect(ast.notes.length).toBe(1);
-      expect(ast.notes[0]?.actor.actor).toBe('B');
+      expect(ast.notes[0]?.participantIds[0]).toBe('B');
 
       // boxes
       expect(ast.boxes.length).toBe(1);

@@ -3,53 +3,57 @@
 > vitest run
 
 
-[1m[7m[36m RUN [39m[27m[22m [36mv2.1.5 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/server[39m
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/server[39m
 
- [32m✓[39m src/consumed-state-machine.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m src/consumed-state-machine.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 15[2mms[22m[39m
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_edit 消息处理[2m > [22m[2m图结构类型 canvas_edit 应部分更新（保留 diagramType）
-[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=a79ca608-bd7f-4f41-b31a-d3b6a9ca8da4, 当前 1 个客户端
+[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=6ab11391-486b-4626-9d69-361defff87ab, 当前 1 个客户端
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_edit 消息处理[2m > [22m[2m图结构类型 canvas_edit 应部分更新（保留 diagramType）
-[22m[39m[WS] 收到消息: canvas_edit (clientId=a79ca608-bd7f-4f41-b31a-d3b6a9ca8da4)
+[22m[39m[WS] 收到消息: canvas_edit (clientId=6ab11391-486b-4626-9d69-361defff87ab)
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_edit 消息处理[2m > [22m[2m数据图表类型 canvas_edit 应全量替换
 [22m[39m[WS] 客户端断开, 当前 0 个客户端
-[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=95f89a7b-9ea7-4a42-9da6-cfe26cbef1a2, 当前 1 个客户端
+[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=8587bbb9-9c42-4c1d-96e1-66b5f64df029, 当前 1 个客户端
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_edit 消息处理[2m > [22m[2m数据图表类型 canvas_edit 应全量替换
-[22m[39m[WS] 收到消息: canvas_edit (clientId=95f89a7b-9ea7-4a42-9da6-cfe26cbef1a2)
+[22m[39m[WS] 收到消息: canvas_edit (clientId=8587bbb9-9c42-4c1d-96e1-66b5f64df029)
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_edit 消息处理[2m > [22m[2mcanvas_edit 应重置 consumed 状态
 [22m[39m[WS] 客户端断开, 当前 0 个客户端
+[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=7fe8ce34-89d7-48c4-a978-066d608feef1, 当前 1 个客户端
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_edit 消息处理[2m > [22m[2mcanvas_edit 应重置 consumed 状态
-[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=735cdce3-08c9-468d-8458-7e9aca29ad3c, 当前 1 个客户端
-[WS] 收到消息: canvas_edit (clientId=735cdce3-08c9-468d-8458-7e9aca29ad3c)
+[22m[39m[WS] 收到消息: canvas_edit (clientId=7fe8ce34-89d7-48c4-a978-066d608feef1)
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2mcanvas_edit 应广播给其他客户端（不回传发送方）
 [22m[39m[WS] 客户端断开, 当前 0 个客户端
-[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=b210aa82-aced-43f0-b3da-c9345e167cfc, 当前 1 个客户端
+[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=ae5aa87c-1933-4658-aa13-a888efcf8db5, 当前 1 个客户端
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2mcanvas_edit 应广播给其他客户端（不回传发送方）
-[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=9917b7f1-5d0c-48c1-ad62-091b189c249a, 当前 2 个客户端
-[WS] 收到消息: canvas_edit (clientId=b210aa82-aced-43f0-b3da-c9345e167cfc)
+[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=fd03f571-b52c-4d99-a839-c61052575c6f, 当前 2 个客户端
+
+[90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2mcanvas_edit 应广播给其他客户端（不回传发送方）
+[22m[39m[WS] 收到消息: canvas_edit (clientId=ae5aa87c-1933-4658-aa13-a888efcf8db5)
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2m多客户端编辑应遵循 Last Write Wins
 [22m[39m[WS] 客户端断开, 当前 1 个客户端
 [WS] 客户端断开, 当前 0 个客户端
-[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=02228130-0bfd-453b-b251-e83982259542, 当前 1 个客户端
+[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=361e9f59-6623-4d90-a6d0-1e7821dd2fdc, 当前 1 个客户端
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2m多客户端编辑应遵循 Last Write Wins
-[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=a36ab1eb-7323-4108-816b-4a22dd9fc536, 当前 2 个客户端
+[22m[39m[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=cdc34587-2cb5-4d0d-98d1-5bef93f41e96, 当前 2 个客户端
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2m多客户端编辑应遵循 Last Write Wins
-[22m[39m[WS] 收到消息: canvas_edit (clientId=02228130-0bfd-453b-b251-e83982259542)
-[WS] 收到消息: canvas_edit (clientId=a36ab1eb-7323-4108-816b-4a22dd9fc536)
+[22m[39m[WS] 收到消息: canvas_edit (clientId=361e9f59-6623-4d90-a6d0-1e7821dd2fdc)
+
+[90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mcanvas_update 消息广播[2m > [22m[2m多客户端编辑应遵循 Last Write Wins
+[22m[39m[WS] 收到消息: canvas_edit (clientId=cdc34587-2cb5-4d0d-98d1-5bef93f41e96)
 
 [90mstdout[2m | test/integration/websocket-sync.test.ts[2m > [22m[2mM13 WebSocket 同步集成测试[2m > [22m[2mreconnect_sync 全量同步[2m > [22m[2m新连接客户端应收到 reconnect_sync 消息
 [22m[39m[WS] 客户端断开, 当前 1 个客户端
 [WS] 客户端断开, 当前 0 个客户端
-[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-jIm8GG, clientId=6855288d-0e79-4322-a7c4-c6d3766498b7, 当前 1 个客户端
+[WS] 客户端连接 workspace=C:\Users\super\AppData\Local\Temp\m13-ws-test-1ophzp, clientId=b2c1ad99-6ba8-44f7-a60c-226fd31ace90, 当前 1 个客户端
 
  [32m✓[39m test/integration/websocket-sync.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 113[2mms[22m[39m
 [90mstdout[2m | test/integration/websocket-sync.test.ts
@@ -58,6 +62,6 @@
 
 [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
 [2m      Tests [22m [1m[32m36 passed[39m[22m[90m (36)[39m
-[2m   Start at [22m 02:07:58
-[2m   Duration [22m 2.98s[2m (transform 987ms, setup 0ms, collect 1.51s, tests 126ms, environment 1ms, prepare 567ms)[22m
+[2m   Start at [22m 03:33:35
+[2m   Duration [22m 3.07s[2m (transform 756ms, setup 0ms, collect 1.24s, tests 129ms, environment 0ms, prepare 813ms)[22m
 

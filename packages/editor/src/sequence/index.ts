@@ -35,3 +35,6 @@ export {
 export { SequenceBackground } from './background.js';
 export { SequenceMiniMap } from './minimap.js';
 export type { SequenceMiniMapProps, SequenceMiniMapRect } from './minimap.js';
+
+// 画布左下角帮助面板（B4.4 UI 帮助说明扩展）
+export { CanvasHelpPanel } from './canvas-help-panel.js';

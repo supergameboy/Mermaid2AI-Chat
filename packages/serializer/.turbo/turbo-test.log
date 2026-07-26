@@ -3,47 +3,47 @@
 > vitest run
 
 
-[1m[7m[36m RUN [39m[27m[22m [36mv2.1.5 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/serializer[39m
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/serializer[39m
 
+ [32m✓[39m test/assembler/class-assembler.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m test/assembler/base-assembler.test.ts [2m([22m[2m22 tests[22m[2m)[22m[90m 20[2mms[22m[39m
  [32m✓[39m test/sequence/sequence-ast-mapper.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 15[2mms[22m[39m
- [32m✓[39m test/assembler/base-assembler.test.ts [2m([22m[2m22 tests[22m[2m)[22m[90m 10[2mms[22m[39m
- [32m✓[39m test/assembler/class-assembler.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 11[2mms[22m[39m
- [32m✓[39m test/sequence/sequence-serializer.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 11[2mms[22m[39m
- [32m✓[39m test/sequence/round-trip/basic.test.ts [2m([22m[2m24 tests[22m[2m)[22m[90m 33[2mms[22m[39m
  [32m✓[39m test/architecture/architecture-behavior.test.ts [2m([22m[2m47 tests[22m[2m)[22m[90m 22[2mms[22m[39m
  [32m✓[39m test/state/state-behavior.test.ts [2m([22m[2m28 tests[22m[2m)[22m[90m 39[2mms[22m[39m
- [32m✓[39m test/gantt/gantt-behavior.test.ts [2m([22m[2m51 tests[22m[2m)[22m[90m 46[2mms[22m[39m
- [32m✓[39m test/mindmap/mindmap-behavior.test.ts [2m([22m[2m24 tests[22m[2m)[22m[90m 23[2mms[22m[39m
- [32m✓[39m test/assembler/flowchart-assembler.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 10[2mms[22m[39m
- [32m✓[39m test/sequence/sequence-parser.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 28[2mms[22m[39m
- [32m✓[39m test/er/er-recognizer.test.ts [2m([22m[2m41 tests[22m[2m)[22m[90m 35[2mms[22m[39m
+ [32m✓[39m test/sequence/sequence-serializer.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m test/sequence/round-trip/basic.test.ts [2m([22m[2m24 tests[22m[2m)[22m[90m 32[2mms[22m[39m
+ [32m✓[39m test/mindmap/mindmap-behavior.test.ts [2m([22m[2m24 tests[22m[2m)[22m[90m 27[2mms[22m[39m
+ [32m✓[39m test/gantt/gantt-behavior.test.ts [2m([22m[2m51 tests[22m[2m)[22m[90m 49[2mms[22m[39m
+ [32m✓[39m test/assembler/flowchart-assembler.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m test/sequence/sequence-parser.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 26[2mms[22m[39m
+ [32m✓[39m test/er/er-recognizer.test.ts [2m([22m[2m41 tests[22m[2m)[22m[90m 33[2mms[22m[39m
  [32m✓[39m test/sequence/sequence-metadata.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 16[2mms[22m[39m
- [32m✓[39m test/assembler/context-stack.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 8[2mms[22m[39m
- [32m✓[39m test/integration/module-boundary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 4[2mms[22m[39m
  [32m✓[39m src/id-generator.test.ts [2m([22m[2m25 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m test/assembler/context-stack.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m test/integration/module-boundary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 4[2mms[22m[39m
  [32m✓[39m test/sequence/sequence-serializer-central-connection.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 7[2mms[22m[39m
- [32m✓[39m src/error-collector.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/error-collector.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 10[2mms[22m[39m
  [32m✓[39m src/types.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 6[2mms[22m[39m
- [32m✓[39m test/timeline/timeline-behavior.test.ts [2m([22m[2m49 tests[22m[2m)[22m[90m 28[2mms[22m[39m
- [32m✓[39m test/class/class-serializer.test.ts [2m([22m[2m40 tests[22m[2m)[22m[90m 27[2mms[22m[39m
- [32m✓[39m test/quadrant/quadrant-behavior.test.ts [2m([22m[2m74 tests[22m[2m)[22m[90m 43[2mms[22m[39m
- [32m✓[39m test/class/class-parser.test.ts [2m([22m[2m35 tests[22m[2m)[22m[90m 40[2mms[22m[39m
- [32m✓[39m test/integration/cross-module-consistency.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 66[2mms[22m[39m
- [32m✓[39m test/class/class-round-trip.test.ts [2m([22m[2m34 tests[22m[2m)[22m[90m 53[2mms[22m[39m
- [32m✓[39m test/flowchart/flowchart-serializer-fix.test.ts [2m([22m[2m23 tests[22m[2m)[22m[90m 30[2mms[22m[39m
- [32m✓[39m test/flowchart/flowchart-behavior.test.ts [2m([22m[2m51 tests[22m[2m)[22m[90m 77[2mms[22m[39m
- [32m✓[39m test/flowchart/sibling-subgraph-bug.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 20[2mms[22m[39m
- [32m✓[39m test/pie/pie-behavior.test.ts [2m([22m[2m41 tests[22m[2m)[22m[90m 24[2mms[22m[39m
- [32m✓[39m test/xychart/xychart-behavior.test.ts [2m([22m[2m85 tests[22m[2m)[22m[90m 62[2mms[22m[39m
- [32m✓[39m test/er/er-round-trip.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 73[2mms[22m[39m
- [32m✓[39m test/flowchart/node-attribution.test.ts [2m([22m[2m28 tests[22m[2m)[22m[90m 88[2mms[22m[39m
- [32m✓[39m test/flowchart/flowchart-round-trip-fix.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 97[2mms[22m[39m
- [32m✓[39m test/integration/official-examples.test.ts [2m([22m[2m53 tests[22m[2m)[22m[90m 136[2mms[22m[39m
- [32m✓[39m test/integration/round-trip.test.ts [2m([22m[2m39 tests[22m[2m)[22m[90m 173[2mms[22m[39m
- [32m✓[39m test/flowchart/flowchart-serializer.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m test/flowchart/sibling-subgraph-bug.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 19[2mms[22m[39m
+ [32m✓[39m test/quadrant/quadrant-behavior.test.ts [2m([22m[2m74 tests[22m[2m)[22m[90m 46[2mms[22m[39m
+ [32m✓[39m test/timeline/timeline-behavior.test.ts [2m([22m[2m49 tests[22m[2m)[22m[90m 44[2mms[22m[39m
+ [32m✓[39m test/pie/pie-behavior.test.ts [2m([22m[2m41 tests[22m[2m)[22m[90m 37[2mms[22m[39m
+ [32m✓[39m test/class/class-round-trip.test.ts [2m([22m[2m34 tests[22m[2m)[22m[90m 43[2mms[22m[39m
+ [32m✓[39m test/class/class-parser.test.ts [2m([22m[2m35 tests[22m[2m)[22m[90m 34[2mms[22m[39m
+ [32m✓[39m test/class/class-serializer.test.ts [2m([22m[2m40 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [32m✓[39m test/flowchart/flowchart-serializer-fix.test.ts [2m([22m[2m23 tests[22m[2m)[22m[90m 43[2mms[22m[39m
+ [32m✓[39m test/flowchart/flowchart-behavior.test.ts [2m([22m[2m51 tests[22m[2m)[22m[90m 73[2mms[22m[39m
+ [32m✓[39m test/integration/cross-module-consistency.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 82[2mms[22m[39m
+ [32m✓[39m test/er/er-round-trip.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 66[2mms[22m[39m
+ [32m✓[39m test/xychart/xychart-behavior.test.ts [2m([22m[2m85 tests[22m[2m)[22m[90m 93[2mms[22m[39m
+ [32m✓[39m test/flowchart/flowchart-round-trip-fix.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 111[2mms[22m[39m
+ [32m✓[39m test/flowchart/node-attribution.test.ts [2m([22m[2m28 tests[22m[2m)[22m[90m 96[2mms[22m[39m
+ [32m✓[39m test/integration/official-examples.test.ts [2m([22m[2m53 tests[22m[2m)[22m[90m 122[2mms[22m[39m
+ [32m✓[39m test/integration/round-trip.test.ts [2m([22m[2m39 tests[22m[2m)[22m[90m 137[2mms[22m[39m
+ [32m✓[39m test/flowchart/flowchart-serializer.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 15[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m36 passed[39m[22m[90m (36)[39m
 [2m      Tests [22m [1m[32m1063 passed[39m[22m[90m (1063)[39m
-[2m   Start at [22m 02:07:44
-[2m   Duration [22m 9.11s[2m (transform 24.11s, setup 0ms, collect 96.82s, tests 1.41s, environment 9ms, prepare 18.19s)[22m
+[2m   Start at [22m 03:33:21
+[2m   Duration [22m 9.58s[2m (transform 32.71s, setup 0ms, collect 98.50s, tests 1.45s, environment 23ms, prepare 25.22s)[22m
 

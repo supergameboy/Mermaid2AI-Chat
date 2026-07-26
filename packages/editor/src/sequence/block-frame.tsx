@@ -36,6 +36,17 @@ interface BlockFrameProps {
   selected: boolean;
   /** 点击选中回调 */
   onSelect: (blockIndex: number) => void;
+  /** B4.3：右键菜单回调（undefined 时不响应右键） */
+  onContextMenu?: (event: React.MouseEvent) => void;
+  /** B4.4：边缘 resize mousedown 回调（undefined 时不渲染 resize handle） */
+  onResizeStart?: (
+    blockIndex: number,
+    edge: 'top' | 'bottom',
+    originalStart: number,
+    originalEnd: number,
+    clientX: number,
+    clientY: number,
+  ) => void;
 }
 
 /** 块类型 → 颜色映射 */
@@ -48,7 +59,6 @@ const BLOCK_COLORS: Record<SequenceBlockType, { fill: string; stroke: string; la
   critical:   { fill: 'var(--seq-block-critical-fill)',   stroke: 'var(--seq-block-critical-stroke)',   label: 'critical' },
   break:      { fill: 'var(--seq-block-critical-fill)',   stroke: 'var(--seq-block-critical-stroke)',   label: 'break' },
   rect:       { fill: 'var(--seq-block-rect-fill)',       stroke: 'var(--seq-block-rect-stroke)',       label: 'rect' },
-  autonumber: { fill: 'var(--seq-block-autonumber-fill)', stroke: 'var(--seq-block-autonumber-stroke)', label: 'autonumber' },
 };
 
 /** 块结构框组件 */
@@ -59,6 +69,8 @@ export const BlockFrame = memo(function BlockFrame({
   depth,
   selected,
   onSelect,
+  onContextMenu,
+  onResizeStart,
 }: BlockFrameProps) {
   const color = BLOCK_COLORS[block.type] ?? BLOCK_COLORS.alt;
 
@@ -74,7 +86,11 @@ export const BlockFrame = memo(function BlockFrame({
   const x = startX;
   const y = startY - BLOCK_LABEL_HEIGHT;
   const width = stopX - startX;
-  const height = stopY - startY;
+  // 修复：rect 从 y（标签条顶部）开始绘制，需要延伸到 stopY（最后一条消息底部）
+  //   原实现 height = stopY - startY，导致 rect 底部 = y + height = stopY - BLOCK_LABEL_HEIGHT，
+  //   比 stopY 少了 BLOCK_LABEL_HEIGHT（22px），block 框没有完整包围消息区域
+  //   修正：height = stopY - startY + BLOCK_LABEL_HEIGHT，使 rect 底部 = stopY
+  const height = stopY - startY + BLOCK_LABEL_HEIGHT;
 
   // 嵌套缩进
   const indent = depth * 6;
@@ -89,10 +105,33 @@ export const BlockFrame = memo(function BlockFrame({
     onSelect(blockIndex);
   };
 
+  // B4.4：resize handle 位置（顶部边缘和底部边缘各一个）
+  // 顶部 handle 在 y 位置（标签条上沿），底部 handle 在 y + height 位置
+  // handle 宽度同 rectW，高度 6 SVG 单位（足够拖拽但不过分占用空间）
+  const showResizeHandles = onResizeStart !== undefined;
+  const handleHeight = 6;
+  const topHandleY = y;
+  const bottomHandleY = y + height - handleHeight;
+
+  /** B4.4：通用 resize handle mousedown 处理器 */
+  const createResizeMousedown = (edge: 'top' | 'bottom') => (e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止冒泡到父 <g> 的 onClick
+    if (onResizeStart === undefined) return;
+    onResizeStart(
+      blockIndex,
+      edge,
+      block.startMessage,
+      block.endMessage,
+      e.clientX,
+      e.clientY,
+    );
+  };
+
   return (
     <g
       style={{ cursor: 'pointer' }}
       onClick={handleClick}
+      onContextMenu={onContextMenu}
     >
       <rect
         x={rectX}
@@ -169,6 +208,31 @@ export const BlockFrame = memo(function BlockFrame({
           </g>
         );
       })}
+      {/* B4.4：resize handle（顶部 + 底部边缘，仅 onResizeStart 提供时渲染）
+          - 透明矩形作为命中区域，cursor 提示可拖拽方向
+          - mousedown 触发 onResizeStart，传递 edge + 原始 start/end */}
+      {showResizeHandles && (
+        <>
+          <rect
+            x={rectX}
+            y={topHandleY}
+            width={rectW}
+            height={handleHeight}
+            fill="transparent"
+            style={{ cursor: 'ns-resize' }}
+            onMouseDown={createResizeMousedown('top')}
+          />
+          <rect
+            x={rectX}
+            y={bottomHandleY}
+            width={rectW}
+            height={handleHeight}
+            fill="transparent"
+            style={{ cursor: 'ns-resize' }}
+            onMouseDown={createResizeMousedown('bottom')}
+          />
+        </>
+      )}
     </g>
   );
 });

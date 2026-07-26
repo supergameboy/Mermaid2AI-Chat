@@ -1,13 +1,21 @@
 /**
  * MessageEditor — 时序图消息属性编辑面板
  *
- * 单一职责：编辑消息的 from/to/文本/箭头类型/激活/停用
+ * 单一职责：编辑消息的 from/to/文本/箭头类型/激活/停用/create/destroy
  *
- * SequenceCanvasState 解耦：
+ * B4.2 补全：
+ *   - 新增 create/destroy checkbox（互斥约束：不能同时为 true）
+ *     * 单一数据源 = SequenceMessage.create/destroy
+ *     * 语义：此消息触发 target 参与者的创建/销毁
+ *     * 序列化：create 前缀 `create `，destroy 前缀 `destroy `
+ *   - activate/deactivate 互斥约束（勾选一个自动取消另一个）
+ *
+ * SequenceCanvasState 解耦（B2 修订）：
  *   - props 从 MermaidEdge 改为 SequenceMessage（单一数据源）
  *   - 字段映射：data.label→label、data.messageType→messageType、data.activate→activate、
- *     data.deactivate→deactivate、data.sequence→sequence、source→from、target→to
- *   - participants 参数类型从 SequenceParticipantInfo[] 改为 SequenceParticipant[]
+ *     data.deactivate→deactivate、data.create→create、data.destroy→destroy、
+ *     data.sequence→sequence、source→from、target→to
+ *   - participants 参数类型为 SequenceParticipant[]
  */
 import { memo } from 'react';
 import type {
@@ -29,7 +37,7 @@ export interface MessageEditorProps {
   onUpdateTarget: (target: string) => void;
 }
 
-/** 箭头类型选项（对齐 SequenceArrowType，30 项完整版） */
+/** 箭头类型选项（对齐 SequenceArrowType，29 项完整版） */
 const ARROW_TYPE_OPTIONS: { value: SequenceArrowType; label: string }[] = [
   { value: 'solid-arrow', label: '实线箭头 (->>)' },
   { value: 'dotted-arrow', label: '虚线箭头 (-->>) ' },
@@ -57,9 +65,9 @@ const ARROW_TYPE_OPTIONS: { value: SequenceArrowType; label: string }[] = [
   { value: 'solid-arrow-bottom-reverse-dotted', label: '反向底部实心点线 (\\|--)' },
   { value: 'stick-arrow-top-reverse-dotted', label: '反向顶部细线点线 (/\\--)' },
   { value: 'stick-arrow-bottom-reverse-dotted', label: '反向底部细线点线 (\\\\--)' },
-  { value: 'central-connection', label: '中心连接 (--)' },
-  { value: 'central-connection-reverse', label: '中心反向连接 (--)' },
-  { value: 'central-connection-dual', label: '中心双向连接 (--)' },
+  { value: 'central-connection', label: '中心连接 (-->())' },
+  { value: 'central-connection-reverse', label: '中心反向连接 (()<--)' },
+  { value: 'central-connection-dual', label: '中心双向连接 (()<-->())' },
 ];
 
 /** 消息编辑面板组件 */
@@ -70,6 +78,24 @@ export const MessageEditor = memo(function MessageEditor({
   onUpdateSource,
   onUpdateTarget,
 }: MessageEditorProps) {
+  /** activate/deactivate 互斥：勾选一个自动取消另一个 */
+  const handleActivateChange = (checked: boolean) => {
+    onUpdate(checked ? { activate: true, deactivate: false } : { activate: false });
+  };
+
+  const handleDeactivateChange = (checked: boolean) => {
+    onUpdate(checked ? { deactivate: true, activate: false } : { deactivate: false });
+  };
+
+  /** create/destroy 互斥：勾选一个自动取消另一个（语义上不能同时创建并销毁） */
+  const handleCreateChange = (checked: boolean) => {
+    onUpdate(checked ? { create: true, destroy: false } : { create: false });
+  };
+
+  const handleDestroyChange = (checked: boolean) => {
+    onUpdate(checked ? { destroy: true, create: false } : { destroy: false });
+  };
+
   return (
     <div className="panel-content">
       {/* From */}
@@ -112,7 +138,7 @@ export const MessageEditor = memo(function MessageEditor({
         />
       </label>
 
-      {/* 箭头类型 */}
+      {/* 箭头类型（29 种，含 central-connection 三种） */}
       <label className="panel-label">
         箭头类型
         <select
@@ -128,24 +154,44 @@ export const MessageEditor = memo(function MessageEditor({
         </select>
       </label>
 
-      {/* 激活 */}
+      {/* 激活（+ 后缀） */}
       <label className="panel-label panel-checkbox-row">
         <input
           type="checkbox"
           checked={message.activate === true}
-          onChange={(e) => onUpdate({ activate: e.target.checked })}
+          onChange={(e) => handleActivateChange(e.target.checked)}
         />
         激活目标 (+)
       </label>
 
-      {/* 停用 */}
+      {/* 停用（- 后缀） */}
       <label className="panel-label panel-checkbox-row">
         <input
           type="checkbox"
           checked={message.deactivate === true}
-          onChange={(e) => onUpdate({ deactivate: e.target.checked })}
+          onChange={(e) => handleDeactivateChange(e.target.checked)}
         />
         停用目标 (-)
+      </label>
+
+      {/* 创建参与者（create 前缀；与 destroy 互斥） */}
+      <label className="panel-label panel-checkbox-row">
+        <input
+          type="checkbox"
+          checked={message.create === true}
+          onChange={(e) => handleCreateChange(e.target.checked)}
+        />
+        创建目标参与者 (create)
+      </label>
+
+      {/* 销毁参与者（destroy 前缀；与 create 互斥） */}
+      <label className="panel-label panel-checkbox-row">
+        <input
+          type="checkbox"
+          checked={message.destroy === true}
+          onChange={(e) => handleDestroyChange(e.target.checked)}
+        />
+        销毁目标参与者 (destroy)
       </label>
 
       <div className="panel-info">

@@ -55,6 +55,8 @@ interface MessageRowProps {
     clientX: number,
     clientY: number,
   ) => void;
+  /** B4.3：右键菜单回调（undefined 时不响应右键） */
+  onContextMenu?: (event: React.MouseEvent) => void;
 }
 
 /** 根据 SequenceArrowType 推导线型 */
@@ -143,6 +145,7 @@ export const MessageRow = memo(function MessageRow({
   onSelect,
   onEdit,
   onReorderStart,
+  onContextMenu,
 }: MessageRowProps) {
   // 单一数据源：messageType 从 layout 取（不再从 edge.data.messageType 读）
   const messageType: SequenceArrowType = layout.messageType;
@@ -200,6 +203,7 @@ export const MessageRow = memo(function MessageRow({
         style={{ cursor: 'pointer' }}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
+        onContextMenu={onContextMenu}
       >
         {renderGripHandle(sourceX, targetX, y, selected, gripHandle)}
         <path
@@ -237,6 +241,7 @@ export const MessageRow = memo(function MessageRow({
       style={{ cursor: 'pointer' }}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
+      onContextMenu={onContextMenu}
     >
       {renderGripHandle(sourceX, targetX, y, selected, gripHandle)}
       <line

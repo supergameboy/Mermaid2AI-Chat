@@ -5,9 +5,8 @@
  *
  * 输出格式:
  *   - "A->>B: message\n"
- *   - "activate A\n" / "deactivate A\n"
- *   - "create participant C\n" + "A->>C: message\n"
- *   - "destroy C\n" + "A->>C: message\n"
+ *   - "create participant C\nA->>C: message\n"（B4.1: create 作为前置独立语句）
+ *   - "destroy C\nA->>C: message\n"（B4.1: destroy 作为前置独立语句）
  *
  * 实现:
  *   - ARROW_SYNTAX 映射表：central-connection 三种类型映射到带 () 标记的正确语法
@@ -15,9 +14,13 @@
  *   - messageType 缺失或未在 ARROW_SYNTAX 中定义时抛错（程序错误不可包容）
  *   - central-connection 三种类型输出含空格分隔（对齐 jison 语法 `actor signaltype '()' actor` token 切分）
  *   - 其他箭头类型保持无空格分隔（不破坏现有测试）
+ *   - B4.1 P2-3: create/destroy 由 message-serializer 统一负责（sequence-serializer 不再独立输出）
+ *     - create/destroy 是独立的 mermaid 语句，不是消息内联修饰符
+ *     - jison 语法: `create participant X` / `destroy X` 是独立 statement
+ *     - 序列化时输出在消息行之前，保证 round-trip 正确
  */
 
-import type { SequenceMessage, SequenceArrowType } from '../../types.js';
+import type { SequenceMessage, SequenceArrowType, SequenceActorType } from '../../types.js';
 
 /**
  * 箭头语法映射表（central-connection 三种类型）
@@ -46,25 +49,29 @@ const ARROW_SYNTAX: Record<SequenceArrowType, string> = {
   // 双向箭头
   'bidirectional-solid': '<<->>',
   'bidirectional-dotted': '<<-->>',
-  // 异步箭头实线
+  // 异步箭头实线（对齐 jison 语法：\\=\ 一个反斜杠，//=\ 一个斜杠）
+  //   jison 规则: \-\\\\  matches `-\` (single backslash) → STICK_ARROW_TOP
+  //   jison 规则: \-\/\/  matches `-/` (single slash) → STICK_ARROW_BOTTOM
+  //   注: jison 中 \\\\ 是双重转义 = 一个反斜杠字面量, \/ 是一个斜杠字面量
+  //   对齐官方 Mermaid 源码 sequenceDiagram.jison 第 104-110 行
   'solid-top': '-|\\',
   'solid-bottom': '-|/',
   'stick-top': '-\\\\',
-  'stick-bottom': '-/\\',
+  'stick-bottom': '-//',
   // 异步箭头点线
   'solid-top-dotted': '--|\\',
   'solid-bottom-dotted': '--|/',
   'stick-top-dotted': '--\\\\',
-  'stick-bottom-dotted': '--/\\',
+  'stick-bottom-dotted': '--//',
   // 反向异步箭头实线
   'solid-arrow-top-reverse': '/|-',
   'solid-arrow-bottom-reverse': '\\|-',
-  'stick-arrow-top-reverse': '/\\-',
+  'stick-arrow-top-reverse': '//-',
   'stick-arrow-bottom-reverse': '\\\\-',
   // 反向异步箭头点线
   'solid-arrow-top-reverse-dotted': '/|--',
   'solid-arrow-bottom-reverse-dotted': '\\|--',
-  'stick-arrow-top-reverse-dotted': '/\\--',
+  'stick-arrow-top-reverse-dotted': '//--',
   'stick-arrow-bottom-reverse-dotted': '\\\\--',
   // 中心连接（三种类型各自映射到带 () 标记的正确语法，v5 修正：正向 -->）
   'central-connection': '-->()',
@@ -85,6 +92,23 @@ function isCentralConnection(arrowType: SequenceArrowType): boolean {
 }
 
 /**
+ * 参与者类型 → 关键字（SequenceActorType 字面量与关键字一致，create 语句使用）
+ *
+ * jison 语法: `create participant X` / `create actor X` / `create boundary X` 等
+ * create 后必须跟一个 participant_statement，其中包含类型关键字
+ */
+const PARTICIPANT_KEYWORD: Record<SequenceActorType, string> = {
+  'participant': 'participant',
+  'actor': 'actor',
+  'boundary': 'boundary',
+  'collections': 'collections',
+  'control': 'control',
+  'database': 'database',
+  'entity': 'entity',
+  'queue': 'queue',
+};
+
+/**
  * 序列化单条消息
  *
  * 实现:
@@ -92,12 +116,22 @@ function isCentralConnection(arrowType: SequenceArrowType): boolean {
  *   - messageType 必须在 ARROW_SYNTAX 中定义，否则抛错（移除 fallback，程序错误不可包容）
  *   - central-connection 三种类型输出含空格分隔（对齐 jison 语法 token 切分）
  *   - 其他箭头类型保持无空格分隔（保持现有输出格式）
+ *   - B4.1 P2-3: create/destroy 作为前置独立语句输出（不是内联修饰符）
+ *     - create=true: 输出 `create <keyword> <target>` 行 + 消息行
+ *     - destroy=true: 输出 `destroy <target>` 行 + 消息行
+ *     - create/destroy 的目标是 message.to（被创建/销毁的参与者）
  *
  * @param message - 消息（messageType 必须为合法 SequenceArrowType，否则抛错）
  * @param indent - 缩进（用于块内消息）
- * @returns 序列化后的代码行（string[]，与现有代码一致）
+ * @param targetActorType - create 时目标参与者的类型关键字（从 canvas.participants 查找）；
+ *   create=true 时必填，destroy=true 或无 create/destroy 时可不填
+ * @returns 序列化后的代码行（string[]，create/destroy 时返回多行）
  */
-export function serializeMessage(message: SequenceMessage, indent = ''): string[] {
+export function serializeMessage(
+  message: SequenceMessage,
+  indent = '',
+  targetActorType?: SequenceActorType,
+): string[] {
   const arrowType = message.messageType;
 
   // messageType 缺失抛错（程序错误不可包容，移除 fallback）
@@ -128,24 +162,45 @@ export function serializeMessage(message: SequenceMessage, indent = ''): string[
     suffix = '-';
   }
 
-  // central-connection 三种类型需要含空格分隔（对齐 jison 语法 `actor signaltype '()' actor` token 切分）
-  if (isCentralConnection(arrowType)) {
-    return [`${indent}${message.from} ${arrow}${suffix} ${message.to}: ${messageText}`];
+  // B4.1 P2-3: create/destroy 前置独立语句
+  //   - jison 语法: `create participant X` / `destroy X` 是独立 statement
+  //   - create 需要目标参与者的类型关键字（participant/actor/boundary/...）
+  //   - destroy 不需要类型关键字（jison: `destroy actor` → destroyParticipant）
+  //   - create/destroy 的目标是 message.to（被创建/销毁的参与者）
+  const lines: string[] = [];
+  if (message.create === true) {
+    if (!targetActorType) {
+      throw new Error(
+        `serializeMessage: create=true but targetActorType is undefined for message.to="${message.to}"`,
+      );
+    }
+    const keyword = PARTICIPANT_KEYWORD[targetActorType];
+    lines.push(`${indent}create ${keyword} ${message.to}`);
+  }
+  if (message.destroy === true) {
+    lines.push(`${indent}destroy ${message.to}`);
   }
 
-  // 普通箭头和双向箭头：无空格分隔（保持现有输出格式）
-  return [`${indent}${message.from}${arrow}${suffix}${message.to}: ${messageText}`];
-}
+  // central-connection 三种类型需要含空格分隔（对齐 jison 语法 `actor signaltype '()' actor` token 切分）
+  if (isCentralConnection(arrowType)) {
+    lines.push(`${indent}${message.from} ${arrow}${suffix} ${message.to}: ${messageText}`);
+  } else {
+    // 普通箭头和双向箭头：无空格分隔（保持现有输出格式）
+    lines.push(`${indent}${message.from}${arrow}${suffix}${message.to}: ${messageText}`);
+  }
 
-/**
- * 序列化 activate/deactivate 语句
- * 当使用 +/- 后缀时，不再输出独立 activate/deactivate 语句
- * 仅当消息未使用后缀但需要显式 activate/deactivate 时才输出（保留兼容）
- */
-export function serializeActivate(message: SequenceMessage, indent = ''): string[] {
-  // 使用 +/- 后缀后，不再需要独立 activate/deactivate 语句
-  // 保留此函数为空实现，避免破坏调用方接口
-  void message;
-  void indent;
-  return [];
+  // 独立 activate 语句（跟在消息行之后，对齐 mermaid `activate X` 语法）
+  if (message.activateActors) {
+    for (const actor of message.activateActors) {
+      lines.push(`${indent}activate ${actor}`);
+    }
+  }
+  // 独立 deactivate 语句（跟在消息行之后，对齐 mermaid `deactivate X` 语法）
+  if (message.deactivateActors) {
+    for (const actor of message.deactivateActors) {
+      lines.push(`${indent}deactivate ${actor}`);
+    }
+  }
+
+  return lines;
 }

@@ -32,6 +32,7 @@ import {
   type SequenceMessage,
   type SequenceActorType,
   type SequenceBlockInfo,
+  type SequenceBlockType,
   type SequenceBoxInfo,
   type SequenceNoteInfo,
   type DiagramType,
@@ -61,6 +62,7 @@ import {
   SequenceBackground,
   SequenceMiniMap,
   type SequenceMiniMapRect,
+  CanvasHelpPanel,
 } from './index.js';
 import {
   calculateLayout,
@@ -71,14 +73,26 @@ import { SEQUENCE_LAYOUT_CONFIG } from './sequence-constants.js';
 import { screenToSvg } from './svg-coords.js';
 import { useSequenceConnect } from './use-sequence-connect.js';
 import { useSequenceReorder } from './use-sequence-reorder.js';
+import { useSequenceParticipantReorder } from './use-sequence-participant-reorder.js';
+import { useSequenceNoteReorder } from './use-sequence-note-reorder.js';
+import { useSequenceBlockResize } from './use-sequence-block-resize.js';
+import { useSequenceBoxAssign } from './use-sequence-box-assign.js';
 import { useSequenceViewport } from './use-sequence-viewport.js';
 import { validateActivationPairing } from './validate-activation-pairing.js';
+// B5.4：编辑操作纯函数（提取自本文件，便于单元测试，对齐 code-standards.md §7.3）
+import {
+  reassignParticipantBox,
+  adjustIndexAfterDeletion,
+  isNestedBlock,
+} from './sequence-edit-utils.js';
 import {
   ParticipantEditor,
   MessageEditor,
   NoteEditor,
   BlockEditor,
   BoxEditor,
+  ContextMenu,
+  type ContextMenuItem,
 } from '../components/sequence/index.js';
 import '../styles.css';
 
@@ -104,6 +118,37 @@ interface Selection {
   type: SelectedType;
   /** participant/message 使用 id，note/block/box 使用数组索引 */
   id: string | number;
+}
+
+/**
+ * B4.3：右键菜单目标（区分空白处 vs 元素）
+ *
+ * - undefined: 空白处右键（弹出新增主菜单）
+ * - { type, id }: 元素右键（弹出"在此之后插入"+ 删除菜单）
+ */
+interface ContextMenuTarget {
+  type: SelectedType;
+  id: string | number;
+}
+
+/** B4.3：右键菜单状态（位置 + 目标） */
+interface ContextMenuState {
+  position: { x: number; y: number };
+  target: ContextMenuTarget | undefined;
+}
+
+/**
+ * B4.3：图表设置编辑面板状态
+ *   - autonumber: 序列号开关
+ *   - accTitle: 标题
+ *   - accDescription: 描述
+ *   - 由 handleOpenChartSettings 打开，由 ChartSettingsPanel 内嵌渲染
+ */
+interface ChartSettingsState {
+  open: boolean;
+  autonumber: boolean;
+  accTitle: string;
+  accDescription: string;
 }
 
 // ============================================================
@@ -147,6 +192,37 @@ function computeBlockDepth(block: SequenceBlockInfo, allBlocks: SequenceBlockInf
   return depth;
 }
 
+// B5.4：reassignParticipantBox / adjustIndexAfterDeletion / isNestedBlock 三个纯函数
+// 已提取到 ./sequence-edit-utils.ts，便于单元测试（对齐 code-standards.md §7.3 纯逻辑与副作用分离）
+
+// ============================================================
+// B4.3 常量：右键菜单选项
+// ============================================================
+
+/** 参与者类型选项（8 种 SequenceActorType，对齐 mermaid 语法） */
+const PARTICIPANT_TYPE_OPTIONS: { value: SequenceActorType; label: string }[] = [
+  { value: 'participant', label: 'Participant' },
+  { value: 'actor', label: 'Actor' },
+  { value: 'boundary', label: 'Boundary' },
+  { value: 'collections', label: 'Collections' },
+  { value: 'control', label: 'Control' },
+  { value: 'database', label: 'Database' },
+  { value: 'entity', label: 'Entity' },
+  { value: 'queue', label: 'Queue' },
+];
+
+/** 块类型选项（8 种，对齐 SequenceBlockType，移除 autonumber） */
+const BLOCK_TYPE_OPTIONS: { value: SequenceBlockType; label: string }[] = [
+  { value: 'alt', label: 'alt (条件分支)' },
+  { value: 'opt', label: 'opt (可选)' },
+  { value: 'loop', label: 'loop (循环)' },
+  { value: 'par', label: 'par (并行)' },
+  { value: 'par-over', label: 'par_over (并行覆盖)' },
+  { value: 'critical', label: 'critical (关键)' },
+  { value: 'break', label: 'break (中断)' },
+  { value: 'rect', label: 'rect (矩形)' },
+];
+
 // ============================================================
 // 主组件
 // ============================================================
@@ -184,6 +260,16 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [connectionMode] = useState<ConnectionMode>('direction');
   const [localDirection] = useState<FlowchartDirection>('TB');
+
+  // B4.3：右键菜单状态（null 表示菜单关闭；target=undefined 表示空白处右键）
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  // B4.3：图表设置编辑面板状态（autonumber/accTitle/accDescription）
+  const [chartSettings, setChartSettings] = useState<ChartSettingsState>({
+    open: false,
+    autonumber: syncCanvas.autonumber,
+    accTitle: syncCanvas.accTitle ?? '',
+    accDescription: syncCanvas.accDescription ?? '',
+  });
 
   // refs 用于回调中读取最新值
   const participantsRef = useRef(participants);
@@ -552,8 +638,42 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     const nextBoxes = boxesRef.current.map((b, i) =>
       i === boxIndex ? { ...b, ...data } : b
     );
+    // B4.2: actorKeys 单一数据源同步——若 actorKeys 变更，从其他 box 移除新增的参与者
+    // （一个参与者只能属于一个 box）
+    if (data.actorKeys !== undefined) {
+      const targetBox = boxesRef.current[boxIndex];
+      if (targetBox) {
+        const oldActorKeys = new Set(targetBox.actorKeys);
+        const addedActors = data.actorKeys.filter((id) => !oldActorKeys.has(id));
+        if (addedActors.length > 0) {
+          const addedSet = new Set(addedActors);
+          for (let i = 0; i < nextBoxes.length; i++) {
+            if (i === boxIndex) continue;
+            const box = nextBoxes[i];
+            if (box.actorKeys.some((id) => addedSet.has(id))) {
+              nextBoxes[i] = {
+                ...box,
+                actorKeys: box.actorKeys.filter((id) => !addedSet.has(id)),
+              };
+            }
+          }
+        }
+      }
+    }
     applySequenceCanvasChange({ boxes: nextBoxes });
   }, [applySequenceCanvasChange]);
+
+  /**
+   * B4.2: 切换参与者所属 Box（属性面板入口）
+   * 委托 reassignParticipantBox 纯函数（与 handleAssignBox 共用，单一数据源：box.actorKeys）
+   */
+  const handleUpdateBoxAssignment = useCallback(
+    (participantId: string, newBoxId: string | null) => {
+      const nextBoxes = reassignParticipantBox(boxesRef.current, participantId, newBoxId);
+      applySequenceCanvasChange({ boxes: nextBoxes });
+    },
+    [applySequenceCanvasChange],
+  );
 
   // ============================================================
   // 添加参与者
@@ -575,7 +695,443 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   }, [applySequenceCanvasChange]);
 
   // ============================================================
-  // 删除选中项
+  // B4.3：5 类新增处理函数 + 图表设置
+  // ============================================================
+
+  /** B4.3：新增指定类型的参与者（可选加入指定 box） */
+  const handleAddParticipantWithType = useCallback(
+    (actorType: SequenceActorType, boxId?: string) => {
+      const newId = idGenerator.generate('seq_part');
+      const newParticipant: SequenceParticipant = {
+        id: newId,
+        label: `参与者${participantsRef.current.length + 1}`,
+        actorType,
+        explicitlyDeclared: true,
+      };
+      const nextParticipants = [...participantsRef.current, newParticipant];
+      // 若指定 box，将参与者加入 box.actorKeys（单一数据源）
+      if (boxId !== undefined) {
+        const nextBoxes = boxesRef.current.map((box) =>
+          box.id === boxId
+            ? { ...box, actorKeys: [...box.actorKeys, newId] }
+            : box,
+        );
+        applySequenceCanvasChange({ participants: nextParticipants, boxes: nextBoxes });
+      } else {
+        applySequenceCanvasChange({ participants: nextParticipants });
+      }
+      // 自动选中并打开编辑
+      setSelection({ type: 'participant', id: newId });
+      setEditingParticipantId(newId);
+    },
+    [applySequenceCanvasChange],
+  );
+
+  /** B4.3：新增消息（在指定消息索引后插入；afterIndex=undefined 表示末尾追加） */
+  const handleAddMessage = useCallback(
+    (afterIndex?: number) => {
+      const sorted = [...messagesRef.current].sort((a, b) => a.sequence - b.sequence);
+      const insertAt = afterIndex === undefined ? sorted.length : afterIndex + 1;
+      // 默认 from/to：取已有消息中的参与者；若空图则使用占位 id（用户后续编辑）
+      const fallbackFrom = sorted[0]?.from ?? 'A';
+      const fallbackTo = sorted[0]?.to ?? 'B';
+      const newMessage: SequenceMessage = {
+        id: idGenerator.generate('seq_msg'),
+        from: fallbackFrom,
+        to: fallbackTo,
+        label: '',
+        messageType: 'solid-arrow',
+        sequence: insertAt,
+      };
+      // 插入到 sorted 的 insertAt 位置，重新分配 sequence = index
+      const newSorted = [
+        ...sorted.slice(0, insertAt),
+        newMessage,
+        ...sorted.slice(insertAt),
+      ];
+      const newMessages = newSorted.map((m, i) => ({ ...m, sequence: i }));
+      if (!validateAndToast(newMessages)) return;
+      applySequenceCanvasChange({ messages: newMessages });
+      // 自动选中并打开编辑
+      setSelection({ type: 'message', id: newMessage.id });
+      setEditingMessageId(newMessage.id);
+    },
+    [validateAndToast, applySequenceCanvasChange],
+  );
+
+  /** B4.3：新增注释（在指定消息索引后插入；afterIndex=undefined 表示末尾） */
+  const handleAddNote = useCallback(
+    (afterIndex?: number) => {
+      const messageIndex = afterIndex === undefined ? messagesRef.current.length : afterIndex + 1;
+      // 默认关联第一个参与者；若空图则使用占位 id（用户后续编辑）
+      const fallbackParticipant = participantsRef.current[0]?.id ?? 'A';
+      const newNote: SequenceNoteInfo = {
+        participantIds: [fallbackParticipant],
+        position: 'over',
+        label: '',
+        messageIndex,
+      };
+      const nextNotes = [...notesRef.current, newNote];
+      applySequenceCanvasChange({ notes: nextNotes });
+      // 自动选中新 note（索引为最后一个）
+      setSelection({ type: 'note', id: nextNotes.length - 1 });
+    },
+    [applySequenceCanvasChange],
+  );
+
+  /** B4.3：新增块（指定类型，覆盖 startMessage..endMessage 范围） */
+  const handleAddBlock = useCallback(
+    (type: SequenceBlockType, startMessage: number, endMessage: number) => {
+      const isRect = type === 'rect';
+      const newBlock: SequenceBlockInfo = {
+        type,
+        label: isRect ? '' : type,
+        ...(isRect ? { color: 'rgb(200,200,200)' } : {}),
+        startMessage,
+        endMessage,
+        midBranches: [],
+      };
+      const nextBlocks = [...blocksRef.current, newBlock];
+      applySequenceCanvasChange({ blocks: nextBlocks });
+      // 自动选中新 block（索引为最后一个）
+      setSelection({ type: 'block', id: nextBlocks.length - 1 });
+    },
+    [applySequenceCanvasChange],
+  );
+
+  /** B4.3：新增 Box（默认 rgba 颜色 + 空参与者列表） */
+  const handleAddBox = useCallback(() => {
+    const newBox: SequenceBoxInfo = {
+      id: idGenerator.generate('seq_box'),
+      name: `Box${boxesRef.current.length + 1}`,
+      color: 'rgba(100,150,200,0.2)',
+      actorKeys: [],
+      wrap: false,
+    };
+    const nextBoxes = [...boxesRef.current, newBox];
+    applySequenceCanvasChange({ boxes: nextBoxes });
+    // 自动选中新 box（索引为最后一个）
+    setSelection({ type: 'box', id: nextBoxes.length - 1 });
+  }, [applySequenceCanvasChange]);
+
+  /** B4.3：打开图表设置面板（autonumber/accTitle/accDescription） */
+  const handleOpenChartSettings = useCallback(() => {
+    setChartSettings({
+      open: true,
+      autonumber: autonumberRef.current,
+      accTitle: accTitleRef.current ?? '',
+      accDescription: accDescriptionRef.current ?? '',
+    });
+  }, []);
+
+  /** B4.3：图表设置面板字段变更（实时同步本地 state，不立即写画布） */
+  const handleChartSettingsChange = useCallback(
+    (data: Partial<ChartSettingsState>) => {
+      setChartSettings((prev) => ({ ...prev, ...data }));
+    },
+    [],
+  );
+
+  /** B4.3：图表设置面板确认（写入画布并关闭面板） */
+  const handleChartSettingsConfirm = useCallback(() => {
+    applySequenceCanvasChange({
+      autonumber: chartSettings.autonumber,
+      accTitle: chartSettings.accTitle,
+      accDescription: chartSettings.accDescription,
+    });
+    setChartSettings((prev) => ({ ...prev, open: false }));
+  }, [chartSettings, applySequenceCanvasChange]);
+
+  /** B4.3：图表设置面板取消（丢弃修改并关闭面板） */
+  const handleChartSettingsCancel = useCallback(() => {
+    setChartSettings((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  /** B4.3：右键事件处理（区分空白处 vs 元素） */
+  const handleContextMenu = useCallback(
+    (event: React.MouseEvent, target?: ContextMenuTarget) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setContextMenu({
+        position: { x: event.clientX, y: event.clientY },
+        target,
+      });
+    },
+    [],
+  );
+
+  /**
+   * B4.3：构造空白处右键菜单（6 项主菜单）
+   * - 新增参与者（子菜单：8 种类型）
+   * - 新增消息
+   * - 新增注释
+   * - 新增块（子菜单：8 种类型）
+   * - 新增 Box
+   * - 分隔线
+   * - 图表设置
+   */
+  const buildCanvasMenu = useCallback((): ContextMenuItem[] => {
+    // 当前消息范围（用于新增块的默认范围）
+    const msgCount = messagesRef.current.length;
+    const startMsg = 0;
+    const endMsg = msgCount;
+    return [
+      {
+        id: 'add-participant',
+        label: '新增参与者',
+        submenu: PARTICIPANT_TYPE_OPTIONS.map((opt) => ({
+          id: `add-participant-${opt.value}`,
+          label: opt.label,
+          onClick: () => handleAddParticipantWithType(opt.value),
+        })),
+      },
+      {
+        id: 'add-message',
+        label: '新增消息',
+        onClick: () => handleAddMessage(),
+      },
+      {
+        id: 'add-note',
+        label: '新增注释',
+        onClick: () => handleAddNote(),
+      },
+      {
+        id: 'add-block',
+        label: '新增块',
+        submenu: BLOCK_TYPE_OPTIONS.map((opt) => ({
+          id: `add-block-${opt.value}`,
+          label: opt.label,
+          onClick: () => handleAddBlock(opt.value, startMsg, endMsg),
+        })),
+      },
+      {
+        id: 'add-box',
+        label: '新增 Box',
+        onClick: () => handleAddBox(),
+      },
+      { id: 'separator-1', label: '', separator: true },
+      {
+        id: 'chart-settings',
+        label: '图表设置',
+        onClick: () => handleOpenChartSettings(),
+      },
+    ];
+  }, [handleAddParticipantWithType, handleAddMessage, handleAddNote, handleAddBlock, handleAddBox, handleOpenChartSettings]);
+
+  // ============================================================
+  // B4.5：统一删除处理（含完整副作用同步）
+  // ============================================================
+  // 被 buildElementMenu 的"删除"菜单项 + Delete 键 useEffect 共用，
+  // 消除两处重复的删除逻辑（code-standards.md §2.4「一个概念只表达一次」）
+  //
+  // 5 类元素的删除副作用：
+  //   - participant: 级联清理 messages + notes + boxes.actorKeys + 重排 sequence + 同步 notes/blocks 索引
+  //   - message: 重排 sequence + 同步 notes.messageIndex + blocks.startMessage/endMessage/midBranches + 清理孤儿
+  //   - note: 简单过滤（无副作用）
+  //   - block: 含嵌套子块连带删除（块删除不影响消息索引，notes/blocks 不需调整）
+  //   - box: 简单过滤（参与者自动解绑，单一数据源 box.actorKeys）
+  //
+  // 索引调整语义（adjustIndexAfterDeletion）:
+  //   - messageIndex / startMessage 等于被删索引 → 标记 -1，外层 filter 清理孤儿
+  //   - endMessage 等于被删索引 → 指向被删索引（变为不含该消息的排他终点，保留合法空块）
+  //   - 其他索引 → 按被删索引数量前移
+  const handleDelete = useCallback(
+    (target: Selection): void => {
+      const changes: Partial<SequenceCanvasState> = {};
+
+      if (target.type === 'participant') {
+        const id = target.id as string;
+        // 1. 过滤 participants
+        const nextParticipants = participantsRef.current.filter((p) => p.id !== id);
+        // 2. 过滤 messages（移除 from === id 或 to === id 的），收集被删 sequence
+        const removedSequences = new Set<number>();
+        const survivingMessages: SequenceMessage[] = [];
+        for (const m of messagesRef.current) {
+          if (m.from === id || m.to === id) {
+            removedSequences.add(m.sequence);
+          } else {
+            survivingMessages.push(m);
+          }
+        }
+        // 3. 按 sequence 排序后重新分配 sequence = index（0..N 连续）
+        const nextMessages = survivingMessages
+          .slice()
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((m, i) => ({ ...m, sequence: i }));
+        // 4. 过滤 notes（移除 participantIds 含 id 的）
+        const filteredNotes = notesRef.current.filter((n) => !n.participantIds.includes(id));
+        // 5. 调整剩余 notes.messageIndex + 清理孤儿（附着消息被删的 Note）
+        const nextNotes = filteredNotes
+          .map((note) => ({
+            ...note,
+            messageIndex: adjustIndexAfterDeletion(note.messageIndex, removedSequences),
+          }))
+          .filter((note) => note.messageIndex >= 0);
+        // 6. 调整 blocks.startMessage/endMessage/midBranches + 清理孤儿块（保留合法空块）
+        const nextBlocks = blocksRef.current
+          .map((block) => ({
+            ...block,
+            startMessage: adjustIndexAfterDeletion(block.startMessage, removedSequences),
+            endMessage: adjustIndexAfterDeletion(block.endMessage, removedSequences, true),
+            midBranches: block.midBranches.map((b) => ({
+              ...b,
+              startMessage: adjustIndexAfterDeletion(b.startMessage, removedSequences),
+              endMessage: adjustIndexAfterDeletion(b.endMessage, removedSequences, true),
+            })),
+          }))
+          .filter((block) => block.startMessage >= 0 && block.endMessage >= block.startMessage);
+        // 7. 清理 boxes.actorKeys（移除 id，单一数据源）
+        const nextBoxes = boxesRef.current.map((box) => ({
+          ...box,
+          actorKeys: box.actorKeys.filter((k) => k !== id),
+        }));
+        // 8. 源头拦截：删除参与者会移除相关 message，可能断裂其他参与者的激活/停用配对
+        if (!validateAndToast(nextMessages)) return;
+        changes.participants = nextParticipants;
+        changes.messages = nextMessages;
+        changes.notes = nextNotes;
+        changes.blocks = nextBlocks;
+        changes.boxes = nextBoxes;
+      } else if (target.type === 'message') {
+        const id = target.id as string;
+        // 1. 找到被删消息的 sequence
+        const removedMsg = messagesRef.current.find((m) => m.id === id);
+        if (removedMsg === undefined) return;
+        const removedSequences = new Set<number>([removedMsg.sequence]);
+        // 2. 过滤 messages + 重新分配 sequence = index
+        const nextMessages = messagesRef.current
+          .filter((m) => m.id !== id)
+          .slice()
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((m, i) => ({ ...m, sequence: i }));
+        // 3. 调整 notes.messageIndex + 清理孤儿
+        const nextNotes = notesRef.current
+          .map((note) => ({
+            ...note,
+            messageIndex: adjustIndexAfterDeletion(note.messageIndex, removedSequences),
+          }))
+          .filter((note) => note.messageIndex >= 0);
+        // 4. 调整 blocks.startMessage/endMessage/midBranches + 清理孤儿块
+        const nextBlocks = blocksRef.current
+          .map((block) => ({
+            ...block,
+            startMessage: adjustIndexAfterDeletion(block.startMessage, removedSequences),
+            endMessage: adjustIndexAfterDeletion(block.endMessage, removedSequences, true),
+            midBranches: block.midBranches.map((b) => ({
+              ...b,
+              startMessage: adjustIndexAfterDeletion(b.startMessage, removedSequences),
+              endMessage: adjustIndexAfterDeletion(b.endMessage, removedSequences, true),
+            })),
+          }))
+          .filter((block) => block.startMessage >= 0 && block.endMessage >= block.startMessage);
+        // 5. 源头拦截：删除带 activate/deactivate 的消息会断裂配对
+        if (!validateAndToast(nextMessages)) return;
+        changes.messages = nextMessages;
+        changes.notes = nextNotes;
+        changes.blocks = nextBlocks;
+      } else if (target.type === 'note') {
+        const idx = target.id as number;
+        changes.notes = notesRef.current.filter((_, i) => i !== idx);
+      } else if (target.type === 'block') {
+        const idx = target.id as number;
+        const parentBlock = blocksRef.current[idx];
+        if (parentBlock === undefined) return;
+        // 连带删除嵌套子块（子块是块结构，非消息）
+        // 块删除不影响消息索引：notes 仍附着原消息，其他块的 start/endMessage 仍指向相同消息
+        const indicesToDelete = new Set<number>([idx]);
+        blocksRef.current.forEach((b, i) => {
+          if (i !== idx && isNestedBlock(b, parentBlock)) {
+            indicesToDelete.add(i);
+          }
+        });
+        changes.blocks = blocksRef.current.filter((_, i) => !indicesToDelete.has(i));
+      } else if (target.type === 'box') {
+        const idx = target.id as number;
+        // Box 删除：参与者自动解绑（单一数据源 box.actorKeys，无需额外清理）
+        changes.boxes = boxesRef.current.filter((_, i) => i !== idx);
+      }
+
+      setSelection(null);
+      setContextMenu(null);
+      applySequenceCanvasChange(changes);
+    },
+    [validateAndToast, applySequenceCanvasChange],
+  );
+
+  /**
+   * B4.3：构造元素右键菜单（"在此之后插入"+ 删除）
+   * - 子菜单：消息 / 注释 / 块（8 种）
+   * - 分隔线
+   * - 删除（调用 B4.5 统一 handleDelete）
+   */
+  const buildElementMenu = useCallback(
+    (target: ContextMenuTarget): ContextMenuItem[] => {
+      // 计算 afterIndex（基于元素索引）
+      let afterIndex: number;
+      if (target.type === 'message') {
+        // message 用 id 查找 sequence
+        const msg = messagesRef.current.find((m) => m.id === (target.id as string));
+        afterIndex = msg ? msg.sequence : messagesRef.current.length - 1;
+      } else if (target.type === 'note' || target.type === 'block' || target.type === 'box') {
+        afterIndex = target.id as number;
+      } else {
+        // participant 不支持"在此之后插入"概念，使用末尾
+        afterIndex = messagesRef.current.length - 1;
+      }
+
+      // 当前消息范围（用于新增块）
+      const msgCount = messagesRef.current.length;
+      const startMsg = afterIndex >= 0 ? afterIndex : 0;
+      const endMsg = msgCount;
+
+      return [
+        {
+          id: 'insert-after',
+          label: '在此之后插入',
+          submenu: [
+            {
+              id: 'insert-message',
+              label: '消息',
+              onClick: () => handleAddMessage(afterIndex),
+            },
+            {
+              id: 'insert-note',
+              label: '注释',
+              onClick: () => handleAddNote(afterIndex),
+            },
+            {
+              id: 'insert-block',
+              label: '块',
+              submenu: BLOCK_TYPE_OPTIONS.map((opt) => ({
+                id: `insert-block-${opt.value}`,
+                label: opt.label,
+                onClick: () => handleAddBlock(opt.value, startMsg, endMsg),
+              })),
+            },
+          ],
+        },
+        { id: 'separator-1', label: '', separator: true },
+        {
+          id: 'delete',
+          label: '删除',
+          onClick: () => handleDelete(target),
+        },
+      ];
+    },
+    [handleAddMessage, handleAddNote, handleAddBlock, handleDelete],
+  );
+
+  /** B4.3：构造当前 contextMenu 的菜单项（基于 target 分发） */
+  const contextMenuItems = useMemo<ContextMenuItem[]>((): ContextMenuItem[] => {
+    if (contextMenu === null) return [];
+    if (contextMenu.target === undefined) {
+      return buildCanvasMenu();
+    }
+    return buildElementMenu(contextMenu.target);
+  }, [contextMenu, buildCanvasMenu, buildElementMenu]);
+
+  // ============================================================
+  // 删除选中项（B4.5：委托统一 handleDelete，消除重复）
   // ============================================================
 
   useEffect(() => {
@@ -587,43 +1143,11 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
       }
       if (!selection) return;
       e.preventDefault();
-
-      const changes: Partial<SequenceCanvasState> = {};
-
-      if (selection.type === 'participant') {
-        const id = selection.id as string;
-        // 源头拦截：删除参与者会移除相关 message，可能断裂其他参与者的激活/停用配对
-        // 构造 nextParticipants/nextMessages/nextNotes → 校验 nextMessages → 通过才原子写入
-        const nextParticipants = participantsRef.current.filter((p) => p.id !== id);
-        const nextMessages = messagesRef.current.filter((m) => m.from !== id && m.to !== id);
-        const nextNotes = notesRef.current.filter((n) => n.participantId !== id);
-        if (!validateAndToast(nextMessages)) return; // 拦截，不删除
-        changes.participants = nextParticipants;
-        changes.messages = nextMessages;
-        changes.notes = nextNotes;
-      } else if (selection.type === 'message') {
-        const id = selection.id as string;
-        // 源头拦截：删除带 activate/deactivate 的消息会断裂配对
-        const nextMessages = messagesRef.current.filter((m) => m.id !== id);
-        if (!validateAndToast(nextMessages)) return; // 拦截，不删除
-        changes.messages = nextMessages;
-      } else if (selection.type === 'note') {
-        const idx = selection.id as number;
-        changes.notes = notesRef.current.filter((_, i) => i !== idx);
-      } else if (selection.type === 'block') {
-        const idx = selection.id as number;
-        changes.blocks = blocksRef.current.filter((_, i) => i !== idx);
-      } else if (selection.type === 'box') {
-        const idx = selection.id as number;
-        changes.boxes = boxesRef.current.filter((_, i) => i !== idx);
-      }
-
-      setSelection(null);
-      applySequenceCanvasChange(changes);
+      handleDelete(selection);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selection, validateAndToast, applySequenceCanvasChange]);
+  }, [selection, handleDelete]);
 
   // ============================================================
   // 当前选中项的数据
@@ -746,17 +1270,70 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   );
 
   // 命中检测：SVG Y 坐标 → dropIndex（消息插入位置 0..N）
+  // 基于 message bounds 顶点 Y（"插入到第 i 条消息之前"语义，用于 message-reorder 排序插入）
+  // 注：layout.messageLayouts 已由 buildMessageLayouts 按 sequence 升序构建，无需重复 sort
   const hitTestDropIndex = useCallback(
     (svgY: number): number => {
-      const sorted = [...layout.messageLayouts].sort((a, b) => a.sequence - b.sequence);
-      for (let i = 0; i < sorted.length; i++) {
-        if (svgY < sorted[i].bounds.y) {
+      for (let i = 0; i < layout.messageLayouts.length; i++) {
+        if (svgY < layout.messageLayouts[i].bounds.y) {
           return i;
         }
       }
-      return sorted.length;
+      return layout.messageLayouts.length;
     },
     [layout.messageLayouts],
+  );
+
+  // B4.4 命中检测：SVG X 坐标 → 参与者 dropIndex（横向插入位置 0..N）
+  // 基于参与者 bounds 中点 X（"插入到第 i 个参与者之前"语义，用于 participant-reorder）
+  const hitTestParticipantDropIndex = useCallback(
+    (svgX: number): number => {
+      for (let i = 0; i < layout.participantLayouts.length; i++) {
+        const bounds = layout.participantLayouts[i].bounds;
+        if (svgX < bounds.x + bounds.width / 2) return i;
+      }
+      return layout.participantLayouts.length;
+    },
+    [layout.participantLayouts],
+  );
+
+  // B4.4 命中检测：SVG Y 坐标 → 消息索引（基于消息中点 Y）
+  // 与 hitTestDropIndex（基于顶点 Y）的差异：
+  //   - hitTestDropIndex: "插入到第 i 条消息之前"（适合排序插入位置）
+  //   - hitTestMessageIndex: "属于第 i 条消息"（适合 note 附着 / block resize 到最近消息边界）
+  // 用于 note-reorder（note 附着到第 N 条消息）和 block-resize（resize 到最近消息边界）
+  const hitTestMessageIndex = useCallback(
+    (svgY: number): number => {
+      for (let i = 0; i < layout.messageLayouts.length; i++) {
+        const bounds = layout.messageLayouts[i].bounds;
+        if (svgY < bounds.y + bounds.height / 2) return i;
+      }
+      return layout.messageLayouts.length;
+    },
+    [layout.messageLayouts],
+  );
+
+  // B4.4 命中检测：SVG 坐标 → box.id（不在任何 box 内返回 null）
+  // 用于 participant-to-box 拖拽命中检测（Alt+拖拽参与者进入/离开 Box）
+  const hitTestBox = useCallback(
+    (svgX: number, svgY: number): string | null => {
+      // B4.4 修复：Box 命中检测只比较 x 坐标，忽略 y 坐标
+      // 原因：Box 的 bounds（layout.boxLayouts）只覆盖顶部 actor 区域（约 50px 高），
+      //   但用户拖拽时鼠标在画布的消息区域（y > actor.height），若比较 y 坐标则永远命中不了 Box。
+      // Box 横向不重叠（单一数据源：box.actorKeys，一个参与者只属于一个 Box），
+      //   所以只比较 x 坐标即可正确命中，且允许用户拖拽到任意高度都能命中 Box。
+      void svgY; // 显式标注 svgY 不参与命中判定
+      for (let i = 0; i < layout.boxLayouts.length; i++) {
+        const boxLayout = layout.boxLayouts[i];
+        const bounds = boxLayout.bounds;
+        if (svgX >= bounds.x && svgX <= bounds.x + bounds.width) {
+          const box = boxesRef.current[boxLayout.boxIndex];
+          return box ? box.id : null;
+        }
+      }
+      return null;
+    },
+    [layout.boxLayouts],
   );
 
   // 创建新消息（拖拽连线完成时调用）
@@ -782,34 +1359,209 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   );
 
   // 重排消息（拖拽排序完成时调用）
+  // B4.4 扩展：同步 notes.messageIndex + blocks.startMessage/endMessage/midBranches
   const handleReorderMessage = useCallback(
     (messageId: string, fromIndex: number, toIndex: number) => {
       // 不可变更新：sort by sequence → splice out → splice in → re-assign sequence 0..N
       const sorted = [...messagesRef.current].sort((a, b) => a.sequence - b.sequence);
       if (fromIndex < 0 || fromIndex >= sorted.length) return;
+      // 拖拽至末尾时 toIndex === sorted.length（合法），splice 自动处理
+      // 拖拽至中间时 toIndex < sorted.length，splice 插入到 toIndex 位置
+      // dropIndex 范围 [0, sorted.length]，fromIndex 范围 [0, sorted.length-1]
+      // 当 fromIndex === toIndex 或 fromIndex === toIndex - 1（向下拖一格）时无变化
       const clampedTo = Math.max(0, Math.min(toIndex, sorted.length));
+      if (fromIndex === clampedTo || fromIndex === clampedTo - 1) return;
       const [moved] = sorted.splice(fromIndex, 1);
-      sorted.splice(clampedTo, 0, moved);
+      // clampedTo > fromIndex 时插入位置需 -1（splice 已移除原元素）
+      const insertAt = clampedTo > fromIndex ? clampedTo - 1 : clampedTo;
+      sorted.splice(insertAt, 0, moved);
       // 重新分配 sequence = index（0..N 连续整数，保证 sortedMessages 索引一致）
       const newMessages = sorted.map((m, i) => ({ ...m, sequence: i }));
       // 源头拦截：重排后 `-` 可能出现在 `+` 之前，校验非法则不写入
       if (!validateAndToast(newMessages)) return;
-      applySequenceCanvasChange({ messages: newMessages });
+
+      // B4.4 副作用：同步 notes.messageIndex 和 blocks.startMessage/endMessage/midBranches
+      // 索引重映射规则：原索引根据拖拽方向调整
+      // - 原索引 === fromIndex → 重映射为 insertAt（被拖动的消息）
+      // - fromIndex < insertAt（向下拖）：(fromIndex, insertAt] 范围内的索引 -1
+      // - fromIndex > insertAt（向上拖）：[insertAt, fromIndex) 范围内的索引 +1
+      const remapIndex = (original: number): number => {
+        if (original === fromIndex) return insertAt;
+        if (fromIndex < insertAt) {
+          if (original > fromIndex && original <= insertAt) return original - 1;
+        } else {
+          if (original >= insertAt && original < fromIndex) return original + 1;
+        }
+        return original;
+      };
+      const newNotes = notesRef.current.map((note) => ({
+        ...note,
+        messageIndex: remapIndex(note.messageIndex),
+      }));
+      const newBlocks = blocksRef.current.map((block) => {
+        const newStart = remapIndex(block.startMessage);
+        const newEnd = remapIndex(block.endMessage);
+        const newMidBranches = block.midBranches.map((b) => ({
+          ...b,
+          startMessage: remapIndex(b.startMessage),
+          endMessage: remapIndex(b.endMessage),
+        }));
+        // midBranches 范围一致性夹紧：跨块拖拽后 midBranches 可能超出父块范围
+        // 夹紧到父块范围内（避免渲染异常）
+        return {
+          ...block,
+          startMessage: newStart,
+          endMessage: newEnd,
+          midBranches: newMidBranches.map((mb) => ({
+            ...mb,
+            startMessage: Math.max(mb.startMessage, newStart),
+            endMessage: Math.min(mb.endMessage, newEnd),
+          })),
+        };
+      });
+      applySequenceCanvasChange({ messages: newMessages, notes: newNotes, blocks: newBlocks });
     },
     [validateAndToast, applySequenceCanvasChange],
   );
 
-  // 连线拖拽 hook
+  // B4.4：重排参与者（横向拖拽完成时调用，同步 box.actorKeys 顺序）
+  const handleReorderParticipant = useCallback(
+    (participantId: string, fromIndex: number, toIndex: number) => {
+      const list = [...participantsRef.current];
+      if (fromIndex < 0 || fromIndex >= list.length) return;
+      const clampedTo = Math.max(0, Math.min(toIndex, list.length));
+      if (fromIndex === clampedTo || fromIndex === clampedTo - 1) return;
+      const [moved] = list.splice(fromIndex, 1);
+      const insertAt = clampedTo > fromIndex ? clampedTo - 1 : clampedTo;
+      list.splice(insertAt, 0, moved);
+      // B4.4 副作用：box.actorKeys 顺序按新 participants 顺序重排
+      // 单一数据源：box.actorKeys 中的顺序应与 participants 数组顺序一致
+      const newOrder = list.map((p) => p.id);
+      const newBoxes = boxesRef.current.map((box) => {
+        // 仅保留 box.actorKeys 中存在的参与者，按新顺序排列
+        const reorderedKeys = newOrder.filter((id) => box.actorKeys.includes(id));
+        return { ...box, actorKeys: reorderedKeys };
+      });
+      applySequenceCanvasChange({ participants: list, boxes: newBoxes });
+    },
+    [applySequenceCanvasChange],
+  );
+
+  // B4.4：重排 Note（更新 note.messageIndex）
+  const handleReorderNote = useCallback(
+    (noteIndex: number, _fromMessageIndex: number, toMessageIndex: number) => {
+      const list = [...notesRef.current];
+      if (noteIndex < 0 || noteIndex >= list.length) return;
+      // toMessageIndex 范围 [0, messageCount]：消息末尾追加合法
+      const msgCount = messagesRef.current.length;
+      const clampedTo = Math.max(0, Math.min(toMessageIndex, msgCount));
+      list[noteIndex] = { ...list[noteIndex], messageIndex: clampedTo };
+      applySequenceCanvasChange({ notes: list });
+    },
+    [applySequenceCanvasChange],
+  );
+
+  // B4.4：Resize Block（调整 startMessage 或 endMessage，含范围夹紧）
+  const handleResizeBlock = useCallback(
+    (
+      blockIndex: number,
+      edge: 'top' | 'bottom',
+      originalStart: number,
+      originalEnd: number,
+      newIndex: number,
+    ) => {
+      const list = [...blocksRef.current];
+      if (blockIndex < 0 || blockIndex >= list.length) return;
+      const msgCount = messagesRef.current.length;
+      // 夹紧到 [0, msgCount] 范围
+      const clampedNew = Math.max(0, Math.min(newIndex, msgCount));
+      const block = list[blockIndex];
+      let newStart = originalStart;
+      let newEnd = originalEnd;
+      if (edge === 'top') {
+        // 上边缘 resize：调整 startMessage，必须 < endMessage（至少留 1 条消息的块体）
+        newStart = Math.min(clampedNew, originalEnd - 1);
+        newStart = Math.max(0, newStart);
+      } else {
+        // 下边缘 resize：调整 endMessage，必须 > startMessage
+        newEnd = Math.max(clampedNew, originalStart + 1);
+        newEnd = Math.min(msgCount, newEnd);
+      }
+      // midBranches 范围夹紧到新 [newStart, newEnd]
+      const newMidBranches = block.midBranches.map((mb) => ({
+        ...mb,
+        startMessage: Math.max(mb.startMessage, newStart),
+        endMessage: Math.min(mb.endMessage, newEnd),
+      }));
+      list[blockIndex] = {
+        ...block,
+        startMessage: newStart,
+        endMessage: newEnd,
+        midBranches: newMidBranches,
+      };
+      applySequenceCanvasChange({ blocks: list });
+    },
+    [applySequenceCanvasChange],
+  );
+
+  // B4.4：拖拽参与者进入/离开 Box（拖拽入口）
+  // 委托 reassignParticipantBox 纯函数（与 handleUpdateBoxAssignment 共用）
+  // 一个参与者只能属于一个 box，新 box 会从旧 box 移除
+  const handleAssignBox = useCallback(
+    (participantId: string, targetBoxId: string | null) => {
+      const newBoxes = reassignParticipantBox(boxesRef.current, participantId, targetBoxId);
+      applySequenceCanvasChange({ boxes: newBoxes });
+    },
+    [applySequenceCanvasChange],
+  );
+
+  // ============================================================
+  // B4.4：拖拽 hook 集成（6 个 hook，各管一种拖拽状态机）
+  // ============================================================
+  // 设计文档：docs/design/fractal-design-20260701-sequence重新设计/fractal-design-20260701-sequence重新设计-B4-L2-子功能细化.md
+  // 6 个 hook 各自独立管理状态机，通过回调通知 Canvas 修改 state
+  // - useSequenceConnect: 拖拽连线（创建新消息）
+  // - useSequenceReorder: 消息纵向排序（B3.4 已实现，B4.4 扩展副作用同步）
+  // - useSequenceParticipantReorder: 参与者横向排序（B4.4 新增）
+  // - useSequenceNoteReorder: Note 纵向排序（B4.4 新增，同步 messageIndex）
+  // - useSequenceBlockResize: Block 上下边缘 resize（B4.4 新增）
+  // - useSequenceBoxAssign: 参与者拖入/拖出 Box（B4.4 新增，Alt+拖拽触发）
+
   const { dragState: connectDragState, startConnectionDrag } = useSequenceConnect({
     onCreateMessage: handleCreateMessage,
     hitTestParticipant,
     toSvgCoords,
   });
 
-  // 排序拖拽 hook
   const { dragState: reorderDragState, startReorderDrag } = useSequenceReorder({
     onReorderMessage: handleReorderMessage,
     hitTestDropIndex,
+    toSvgCoords,
+  });
+
+  const { dragState: participantReorderDragState, startParticipantReorder } =
+    useSequenceParticipantReorder({
+      onReorderParticipant: handleReorderParticipant,
+      hitTestParticipantDropIndex,
+      toSvgCoords,
+    });
+
+  const { dragState: noteReorderDragState, startNoteReorder } = useSequenceNoteReorder({
+    onReorderNote: handleReorderNote,
+    // Note 落点 = messageIndex（基于消息中点 Y），与 block-resize 共用 hitTestMessageIndex
+    hitTestNoteDropIndex: hitTestMessageIndex,
+    toSvgCoords,
+  });
+
+  const { dragState: blockResizeDragState, startBlockResize } = useSequenceBlockResize({
+    onResizeBlock: handleResizeBlock,
+    hitTestMessageIndex,
+    toSvgCoords,
+  });
+
+  const { dragState: boxAssignDragState, startBoxAssign } = useSequenceBoxAssign({
+    onAssignBox: handleAssignBox,
+    hitTestBox,
     toSvgCoords,
   });
 
@@ -835,23 +1587,86 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
     [startPan],
   );
 
-  // drop indicator Y 坐标（拖拽排序时渲染蓝色横线）
-  const dropIndicatorY = useMemo(() => {
-    if (reorderDragState.type !== 'reordering') return 0;
-    const sorted = [...layout.messageLayouts].sort((a, b) => a.sequence - b.sequence);
-    if (sorted.length === 0) return 0;
+  // ============================================================
+  // B4.4：拖拽指示器计算（5 种拖拽类型，各自渲染不同几何形状）
+  // ============================================================
+  // - message-reorder: 水平蓝色虚线（dropIndex 插入位置 Y）
+  // - participant-reorder: 垂直蓝色虚线（dropIndex 插入位置 X）
+  // - note-reorder: 水平橙色虚线（dropMessageIndex 对应消息 Y）
+  // - block-resize: 水平绿色虚线（newIndex 对应消息 Y）
+  // - box-assign: 高亮悬停 box（hoverBoxId 对应 box 的 bounds 描边）
+  //
+  // 设计原则：每种拖拽类型的指示器几何形状不同，便于用户区分当前拖拽模式
+
+  /** message-reorder 指示线 Y 坐标（基于 dropIndex 在 messageLayouts 中的插入位置）
+   *  注：layout.messageLayouts 已由 buildMessageLayouts 按 sequence 升序构建，无需重复 sort */
+  const messageReorderIndicatorY = useMemo(() => {
+    if (reorderDragState.type !== 'reordering') return null;
+    const layouts = layout.messageLayouts;
+    if (layouts.length === 0) return 0;
     if (reorderDragState.dropIndex <= 0) {
-      return sorted[0].bounds.y - SEQUENCE_LAYOUT_CONFIG.messageMargin / 2;
+      return layouts[0].bounds.y - SEQUENCE_LAYOUT_CONFIG.messageMargin / 2;
     }
-    if (reorderDragState.dropIndex >= sorted.length) {
-      return sorted[sorted.length - 1].bounds.y + SEQUENCE_LAYOUT_CONFIG.messageMargin / 2;
+    if (reorderDragState.dropIndex >= layouts.length) {
+      return layouts[layouts.length - 1].bounds.y + SEQUENCE_LAYOUT_CONFIG.messageMargin / 2;
     }
     return (
-      (sorted[reorderDragState.dropIndex - 1].bounds.y +
-        sorted[reorderDragState.dropIndex].bounds.y) /
+      (layouts[reorderDragState.dropIndex - 1].bounds.y +
+        layouts[reorderDragState.dropIndex].bounds.y) /
       2
     );
   }, [reorderDragState, layout.messageLayouts]);
+
+  /** participant-reorder 指示线 X 坐标（基于 dropIndex 在 participantLayouts 中的插入位置） */
+  const participantReorderIndicatorX = useMemo(() => {
+    if (participantReorderDragState.type !== 'reordering') return null;
+    const layouts = layout.participantLayouts;
+    if (layouts.length === 0) return 0;
+    // actorMargin 是参与者间距（SEQUENCE_LAYOUT_CONFIG.actorMargin = 50）
+    const margin = SEQUENCE_LAYOUT_CONFIG.actorMargin / 2;
+    if (participantReorderDragState.dropIndex <= 0) {
+      return layouts[0].bounds.x - margin;
+    }
+    if (participantReorderDragState.dropIndex >= layouts.length) {
+      return layouts[layouts.length - 1].bounds.x + layouts[layouts.length - 1].bounds.width + margin;
+    }
+    return (
+      layouts[participantReorderDragState.dropIndex - 1].bounds.x +
+      layouts[participantReorderDragState.dropIndex - 1].bounds.width +
+      margin
+    );
+  }, [participantReorderDragState, layout.participantLayouts]);
+
+  /** note-reorder 指示线 Y 坐标（基于 dropMessageIndex 对应消息的 Y） */
+  const noteReorderIndicatorY = useMemo(() => {
+    if (noteReorderDragState.type !== 'reordering') return null;
+    const layouts = layout.messageLayouts;
+    if (layouts.length === 0) return 0;
+    const idx = Math.min(noteReorderDragState.dropMessageIndex, layouts.length - 1);
+    return layouts[idx].bounds.y;
+  }, [noteReorderDragState, layout.messageLayouts]);
+
+  /** block-resize 指示线 Y 坐标（基于 newIndex 对应消息的 Y） */
+  const blockResizeIndicatorY = useMemo(() => {
+    if (blockResizeDragState.type !== 'resizing') return null;
+    const layouts = layout.messageLayouts;
+    if (layouts.length === 0) return 0;
+    const idx = Math.min(blockResizeDragState.newIndex, layouts.length - 1);
+    return layouts[idx].bounds.y;
+  }, [blockResizeDragState, layout.messageLayouts]);
+
+  /** box-assign 高亮 box 的 bounds（基于 hoverBoxId 查找 layout.boxLayouts） */
+  const boxAssignHighlightBounds = useMemo(() => {
+    if (boxAssignDragState.type !== 'assigning') return null;
+    if (boxAssignDragState.hoverBoxId === null) return null;
+    for (const boxLayout of layout.boxLayouts) {
+      const box = boxesRef.current[boxLayout.boxIndex];
+      if (box && box.id === boxAssignDragState.hoverBoxId) {
+        return boxLayout.bounds;
+      }
+    }
+    return null;
+  }, [boxAssignDragState, layout.boxLayouts]);
 
   // ============================================================
   // 渲染
@@ -893,6 +1708,18 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
           <svg
             ref={svgRef}
             onMouseDown={handleCanvasMouseDown}
+            onContextMenu={(e) => {
+              // 命中元素时由元素 onContextMenu 冒泡截断（stopPropagation）
+              // 此处仅在空白处（svg 自身或 transform 容器）触发画布菜单
+              // 非空白非元素区域（Lifeline/ActivationBar）也 preventDefault 避免浏览器默认菜单
+              const isEmptyArea =
+                e.target === svgRef.current || e.target === transformGroupRef.current;
+              if (isEmptyArea) {
+                handleContextMenu(e, undefined);
+              } else {
+                e.preventDefault();
+              }
+            }}
             width="100%"
             height="100%"
             viewBox={viewBox}
@@ -935,6 +1762,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                   bottomY={bottomY}
                   selected={selection?.type === 'box' && selection.id === idx}
                   onSelect={handleSelectBox}
+                  onContextMenu={(e) => handleContextMenu(e, { type: 'box', id: idx })}
                 />
               );
             })}
@@ -953,6 +1781,8 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                   depth={depth}
                   selected={selection?.type === 'block' && selection.id === idx}
                   onSelect={handleSelectBlock}
+                  onContextMenu={(e) => handleContextMenu(e, { type: 'block', id: idx })}
+                  onResizeStart={startBlockResize}
                 />
               );
             })}
@@ -999,6 +1829,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                   onSelect={handleSelectMessage}
                   onEdit={handleEditMessage}
                   onReorderStart={startReorderDrag}
+                  onContextMenu={(e) => handleContextMenu(e, { type: 'message', id: message.id })}
                 />
               );
             })}
@@ -1007,7 +1838,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             {notes.map((note, idx) => {
               const layoutItem = layout.noteLayouts[idx];
               if (!layoutItem) return null;
-              const participantLayout = layout.actors.get(note.participantId);
+              const participantLayout = layout.actors.get(note.participantIds[0]);
               if (!participantLayout) return null;
               return (
                 <NoteRow
@@ -1018,12 +1849,14 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                   participantLayout={participantLayout}
                   selected={selection?.type === 'note' && selection.id === idx}
                   onSelect={handleSelectNote}
+                  onContextMenu={(e) => handleContextMenu(e, { type: 'note', id: idx })}
+                  onReorderStart={startNoteReorder}
                 />
               );
             })}
 
             {/* 7. 参与者框（顶层 + 底部镜像，P1-4 + P1-1 修复） */}
-            {layout.participantLayouts.map((p) => {
+            {layout.participantLayouts.map((p, participantIndex) => {
               const actorLayout = layout.actors.get(p.participantId);
               if (!actorLayout) return null;
               const participant = participants.find((pa) => pa.id === p.participantId);
@@ -1038,6 +1871,10 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                   onSelect={handleSelectParticipant}
                   onEdit={handleEditParticipant}
                   onConnectionStart={startConnectionDrag}
+                  onContextMenu={(e) => handleContextMenu(e, { type: 'participant', id: p.participantId })}
+                  onReorderStart={startParticipantReorder}
+                  participantIndex={participantIndex}
+                  onBoxAssignStart={startBoxAssign}
                 />
               );
             })}
@@ -1058,15 +1895,87 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
               />
             )}
 
-            {/* 拖拽排序 drop indicator（位于 <g transform> 内部，使用 SVG 坐标） */}
-            {reorderDragState.type === 'reordering' && (
+            {/* B4.4：5 种拖拽类型的 drop indicator（位于 <g transform> 内部，使用 SVG 坐标）
+                - message-reorder: 水平蓝色虚线（插入位置 Y）
+                - participant-reorder: 垂直蓝色虚线（插入位置 X）
+                - note-reorder: 水平橙色虚线（附着消息 Y）
+                - block-resize: 水平绿色虚线（resize 目标消息 Y）
+                - box-assign: 高亮悬停 box 描边（hoverBoxId 对应 bounds）
+                每种类型几何形状不同，便于用户区分当前拖拽模式 */}
+
+            {/* message-reorder 指示线（水平蓝色虚线，跨整个画布宽度） */}
+            {messageReorderIndicatorY !== null && (
               <line
                 x1={0}
-                y1={dropIndicatorY}
+                y1={messageReorderIndicatorY}
                 x2={canvasWidth}
-                y2={dropIndicatorY}
+                y2={messageReorderIndicatorY}
                 style={{ stroke: 'var(--seq-drag-indicator-stroke)' }}
                 strokeWidth={2}
+                strokeDasharray="4,4"
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* participant-reorder 指示线（垂直蓝色虚线，跨整个画布高度） */}
+            {participantReorderIndicatorX !== null && (
+              <line
+                x1={participantReorderIndicatorX}
+                y1={0}
+                x2={participantReorderIndicatorX}
+                y2={canvasHeight}
+                style={{ stroke: 'var(--seq-drag-indicator-stroke)' }}
+                strokeWidth={2}
+                strokeDasharray="4,4"
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* note-reorder 指示线（水平，橙色，附着消息 Y） */}
+            {noteReorderIndicatorY !== null && (
+              <line
+                x1={0}
+                y1={noteReorderIndicatorY}
+                x2={canvasWidth}
+                y2={noteReorderIndicatorY}
+                style={{ stroke: 'var(--seq-note-stroke)' }}
+                strokeWidth={2}
+                strokeDasharray="6,3"
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* block-resize 指示线（水平，绿色，resize 目标消息 Y） */}
+            {blockResizeIndicatorY !== null && (
+              <line
+                x1={0}
+                y1={blockResizeIndicatorY}
+                x2={canvasWidth}
+                y2={blockResizeIndicatorY}
+                style={{ stroke: 'var(--seq-block-loop-stroke)' }}
+                strokeWidth={2}
+                strokeDasharray="2,4"
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* box-assign 高亮描边（悬停 box 的 bounds） */}
+            {boxAssignHighlightBounds !== null && (
+              <rect
+                x={boxAssignHighlightBounds.x}
+                y={boxAssignHighlightBounds.y}
+                width={boxAssignHighlightBounds.width}
+                height={boxAssignHighlightBounds.height}
+                style={{
+                  fill: 'none',
+                  stroke: 'var(--seq-block-selected-stroke)',
+                }}
+                strokeWidth={3}
+                strokeDasharray="6,3"
                 vectorEffect="non-scaling-stroke"
                 pointerEvents="none"
               />
@@ -1083,6 +1992,12 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             viewBoxSize={{ width: canvasWidth, height: canvasHeight }}
             rects={minimapRects}
           />
+
+          {/* 画布左下角帮助面板（B4.4 UI 帮助说明扩展）
+              - 折叠态：36x36 圆形「?」按钮
+              - 展开态：300px 宽帮助面板，含 B4 全部操作 + 快捷键
+              - 位置：absolute, left/bottom var(--space-3)（与右下角 minimap 对称） */}
+          <CanvasHelpPanel />
 
           {/* 内联编辑器：参与者 */}
           {editingParticipant && (
@@ -1146,6 +2061,78 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
           />
 
           <ConnectionStatus status={connectionStatus} />
+
+          {/* B4.3：右键菜单浮层（contextMenu !== null 时渲染，position 为屏幕坐标） */}
+          {contextMenu !== null && (
+            <ContextMenu
+              items={contextMenuItems}
+              position={contextMenu.position}
+              onClose={() => setContextMenu(null)}
+            />
+          )}
+
+          {/* B4.3：图表设置面板（autonumber / accTitle / accDescription） */}
+          {chartSettings.open && (
+            <div
+              className="inline-editor-overlay"
+              style={{
+                position: 'absolute',
+                top: 80,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 1000,
+                background: 'var(--seq-inline-editor-bg)',
+                padding: '12px',
+                borderRadius: '4px',
+                boxShadow: '0 2px 8px var(--seq-inline-editor-shadow)',
+                width: 320,
+              }}
+            >
+              <h4 style={{ margin: '0 0 8px 0', fontSize: 14 }}>图表设置</h4>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={chartSettings.autonumber}
+                  onChange={(e) => handleChartSettingsChange({ autonumber: e.target.checked })}
+                />
+                <span>显示消息序号 (autonumber)</span>
+              </label>
+              <label style={{ display: 'block', marginBottom: 8 }}>
+                <span style={{ display: 'block', fontSize: 12, marginBottom: 4 }}>标题 (accTitle)</span>
+                <input
+                  type="text"
+                  value={chartSettings.accTitle}
+                  onChange={(e) => handleChartSettingsChange({ accTitle: e.target.value })}
+                  style={{ width: '100%', padding: '4px', boxSizing: 'border-box' }}
+                />
+              </label>
+              <label style={{ display: 'block', marginBottom: 12 }}>
+                <span style={{ display: 'block', fontSize: 12, marginBottom: 4 }}>描述 (accDescription)</span>
+                <textarea
+                  value={chartSettings.accDescription}
+                  onChange={(e) => handleChartSettingsChange({ accDescription: e.target.value })}
+                  rows={3}
+                  style={{ width: '100%', padding: '4px', boxSizing: 'border-box', resize: 'vertical' }}
+                />
+              </label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={handleChartSettingsCancel}
+                  style={{ padding: '4px 12px' }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={handleChartSettingsConfirm}
+                  style={{ padding: '4px 12px' }}
+                >
+                  确定
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="right-panel">
@@ -1166,6 +2153,9 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
                 participant={selectedParticipant}
                 boxes={boxes}
                 onUpdate={(data) => handleUpdateParticipant(selectedParticipant.id, data)}
+                onUpdateBoxAssignment={(boxId) =>
+                  handleUpdateBoxAssignment(selectedParticipant.id, boxId)
+                }
               />
             )}
             {selectedMessage && (
@@ -1181,7 +2171,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
             <NoteEditor
               note={selectedNote}
               participants={participants}
-              noteIndex={selection?.type === 'note' ? selection.id as number : 0}
+              messages={messages}
               onUpdate={(data) => {
                 const idx = selection?.type === 'note' ? selection.id as number : 0;
                 handleUpdateNote(idx, data);
@@ -1191,7 +2181,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
           {selectedBlock && (
             <BlockEditor
               block={selectedBlock}
-              blockIndex={selection?.type === 'block' ? selection.id as number : 0}
+              messages={messages}
               onUpdate={(data) => {
                 const idx = selection?.type === 'block' ? selection.id as number : 0;
                 handleUpdateBlock(idx, data);
@@ -1201,7 +2191,6 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
           {selectedBox && (
             <BoxEditor
               box={selectedBox}
-              boxIndex={selection?.type === 'box' ? selection.id as number : 0}
               participants={participants}
               onUpdate={(data) => {
                 const idx = selection?.type === 'box' ? selection.id as number : 0;

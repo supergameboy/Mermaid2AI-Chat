@@ -47,7 +47,13 @@ export interface Actor {
   explicitlyDeclared?: boolean;
 }
 
-/** Sequence Message（消息/信号） */
+/** Sequence Message（消息/信号）
+ *
+ * B4.1 扩展：
+ *   - 新增 `create?: boolean`：create 修饰符（消息触发 target 参与者创建）
+ *   - 新增 `destroy?: boolean`：destroy 修饰符（消息触发 target 参与者销毁）
+ *   - 新增 `color?: string`：rect 块专用颜色（独立字段，不再复用 message 字段）
+ */
 export interface Message {
   id: number;
   from?: string;
@@ -66,6 +72,16 @@ export interface Message {
   deactivate?: boolean;
   placement?: string;
   centralConnection?: number;
+  /** B4.1 新增：create 修饰符（消息触发 target 参与者创建） */
+  create?: boolean;
+  /** B4.1 新增：destroy 修饰符（消息触发 target 参与者销毁） */
+  destroy?: boolean;
+  /** B4.1 新增：rect 块专用颜色（rectStart 信号时存储，mapBlockToMetadata 派生到 block.color） */
+  color?: string;
+  /** 独立 activate 语句的 actor 列表（`activate X` 语法，从 SequenceMessage.activateActors 映射） */
+  activateActors?: string[];
+  /** 独立 deactivate 语句的 actor 列表（`deactivate X` 语法，从 SequenceMessage.deactivateActors 映射） */
+  deactivateActors?: string[];
 }
 
 /** Sequence addMessage 参数 */
@@ -78,9 +94,16 @@ export interface AddMessageParams {
   activate: boolean;
 }
 
-/** Sequence Note（注释） */
+/** Sequence Note（注释）
+ *
+ * B4.1 P3-4 修复：统一存储到 `participantIds` 数组
+ *   - 无论单参与者还是多参与者，统一存储到 `participantIds` 数组
+ *   - 单参与者时长度为 1，多参与者时长度为 N
+ *   - 不再使用 `actor: { actor: string }` 单参与者字段，消除双数据表示
+ */
 export interface Note {
-  actor: { actor: string };
+  /** 关联参与者 ID 列表（B4.1 P3-4 修复：统一数组存储，单参与者时长度为 1） */
+  participantIds: string[];
   placement: Message['placement'];
   message: string;
   wrap: boolean;

@@ -60,6 +60,7 @@ export function SequenceBackground(): JSX.Element {
         width={COVERAGE}
         height={COVERAGE}
         fill="url(#seq-dot-pattern)"
+        pointerEvents="none"
       />
     </>
   );

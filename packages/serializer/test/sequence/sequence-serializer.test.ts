@@ -158,7 +158,7 @@ describe('SequenceSerializer 行为验证', () => {
         participants: [createParticipant('A'), createParticipant('B')],
         messages: [createMessage('e1', 'A', 'B', 'Hello')],
         notes: [{
-          participantId: 'B',
+          participantIds: ['B'],
           position: 'left',
           label: 'Note text',
           messageIndex: 0,
@@ -174,7 +174,7 @@ describe('SequenceSerializer 行为验证', () => {
         participants: [createParticipant('A'), createParticipant('B')],
         messages: [createMessage('e1', 'A', 'B', 'Hello')],
         notes: [{
-          participantId: 'A',
+          participantIds: ['A'],
           position: 'right',
           label: 'Right note',
           messageIndex: 0,
@@ -190,7 +190,7 @@ describe('SequenceSerializer 行为验证', () => {
         participants: [createParticipant('A'), createParticipant('B')],
         messages: [createMessage('e1', 'A', 'B', 'Hello')],
         notes: [{
-          participantId: 'A',
+          participantIds: ['A'],
           position: 'over',
           label: 'Over note',
           messageIndex: 0,
@@ -215,6 +215,7 @@ describe('SequenceSerializer 行为验证', () => {
           label: 'Yes',
           startMessage: 0,
           endMessage: 2,
+          midBranches: [],
         }],
       });
       const result = serializeSequence(canvas);
@@ -232,6 +233,7 @@ describe('SequenceSerializer 行为验证', () => {
           label: '3 times',
           startMessage: 0,
           endMessage: 1,
+          midBranches: [],
         }],
       });
       const result = serializeSequence(canvas);
@@ -246,9 +248,11 @@ describe('SequenceSerializer 行为验证', () => {
         messages: [createMessage('e1', 'A', 'B', 'Hello', 'solid-arrow', 0)],
         blocks: [{
           type: 'rect',
-          label: 'rgb(255,0,0)',
+          label: '',
+          color: 'rgb(255,0,0)',
           startMessage: 0,
           endMessage: 1,
+          midBranches: [],
         }],
       });
       const result = serializeSequence(canvas);

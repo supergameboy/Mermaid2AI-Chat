@@ -8,8 +8,8 @@ transforming...
 rendering chunks...
 computing gzip size...
 [2mdist/[22m[35mstyle.css  [39m[1m[2m 53.98 kB[22m[1m[22m[2m │ gzip:   8.81 kB[22m
-[2mdist/[22m[36mindex.js   [39m[1m[33m647.65 kB[39m[22m[2m │ gzip: 138.17 kB[22m
-[32m✓ built in 1.19s[39m
+[2mdist/[22m[36mindex.js   [39m[1m[33m647.94 kB[39m[22m[2m │ gzip: 138.14 kB[22m
+[32m✓ built in 991ms[39m
 src/graph-canvas.tsx(139,58): error TS2344: Type 'MermaidEdge' does not satisfy the constraint 'Edge'.
   Type 'MermaidEdge' is not assignable to type 'EdgeBase<Record<string, unknown>, string | undefined>'.
     Types of property 'markerStart' are incompatible.
@@ -117,41 +117,4 @@ src/graph-canvas.tsx(1839,17): error TS2322: Type '(changes: EdgeChange<MermaidE
               Types of property 'data' are incompatible.
                 Type 'Record<string, unknown> | undefined' is not assignable to type 'MermaidEdgeData'.
                   Type 'undefined' is not assignable to type 'MermaidEdgeData'.
-src/nodes/flowchart/flowchart-node.tsx(137,9): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/index.ts(149,3): error TS2322: Type 'MemoExoticComponent<({ data, selected }: ArchServiceNodeProps) => Element>' is not assignable to type 'ComponentType<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
-  Type 'MemoExoticComponent<({ data, selected }: ArchServiceNodeProps) => Element>' is not assignable to type 'FunctionComponent<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
-    Types of parameters 'props' and 'props' are incompatible.
-      Type 'Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }' is not assignable to type 'ArchServiceNodeProps'.
-        Types of property 'selected' are incompatible.
-          Type 'boolean | undefined' is not assignable to type 'boolean'.
-            Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/index.ts(150,3): error TS2322: Type 'MemoExoticComponent<({ data, selected }: ArchJunctionNodeProps) => Element>' is not assignable to type 'ComponentType<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
-  Type 'MemoExoticComponent<({ data, selected }: ArchJunctionNodeProps) => Element>' is not assignable to type 'FunctionComponent<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
-    Types of parameters 'props' and 'props' are incompatible.
-      Type 'Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }' is not assignable to type 'ArchJunctionNodeProps'.
-        Types of property 'selected' are incompatible.
-          Type 'boolean | undefined' is not assignable to type 'boolean'.
-            Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/index.ts(151,3): error TS2322: Type 'MemoExoticComponent<({ data, selected }: ArchGroupNodeProps) => Element>' is not assignable to type 'ComponentType<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
-  Type 'MemoExoticComponent<({ data, selected }: ArchGroupNodeProps) => Element>' is not assignable to type 'FunctionComponent<Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }>'.
-    Types of parameters 'props' and 'props' are incompatible.
-      Type 'Pick<Node<Record<string, unknown>, string>, "selected" | "width" | "height" | "id" | "data" | "parentId" | "sourcePosition" | "targetPosition" | "dragHandle" | "selectable" | "deletable" | "draggable"> & Required<...> & { ...; } & { ...; }' is not assignable to type 'ArchGroupNodeProps'.
-        Types of property 'selected' are incompatible.
-          Type 'boolean | undefined' is not assignable to type 'boolean'.
-            Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(113,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(122,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(131,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(140,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(149,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(158,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
-src/nodes/mindmap-nodes.tsx(167,39): error TS2322: Type 'boolean | undefined' is not assignable to type 'boolean'.
-  Type 'undefined' is not assignable to type 'boolean'.
  ELIFECYCLE  Command failed with exit code 2.

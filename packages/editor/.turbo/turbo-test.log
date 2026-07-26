@@ -3,23 +3,15 @@
 > vitest run
 
 
-[1m[7m[36m RUN [39m[27m[22m [36mv2.1.5 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/editor[39m
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/super/Documents/trae_projects/mermaid反向编辑器/packages/editor[39m
 
- [32m✓[39m test/sequence/b3-cleanup-verify.test.ts [2m([22m[2m46 tests[22m[2m)[22m[90m 11[2mms[22m[39m
- [32m✓[39m test/sequence/validate-activation-pairing.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 7[2mms[22m[39m
- [32m✓[39m test/sequence/svg-coords.test.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 4[2mms[22m[39m
- [32m✓[39m test/sequence/use-sequence-connect.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 29[2mms[22m[39m
- [32m✓[39m test/sequence/use-sequence-reorder.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 35[2mms[22m[39m
- [32m✓[39m test/sequence/bounds-activations.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 4[2mms[22m[39m
-[90mstderr[2m | test/sequence/central-connection-render.test.tsx[2m > [22m[2mCentralConnectionRender[2m > [22m[2mforward 类型（在 toX 位置渲染 1 个圆形）[2m > [22m[2m应在 toX 位置渲染 1 个 circle
-[22m[39mWarning: The tag <circle> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
-    at circle
-    at g
-    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
-Warning: The tag <g> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
-    at g
-    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
-
+ [32m✓[39m test/sequence/b3-cleanup-verify.test.ts [2m([22m[2m46 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m test/sequence/svg-coords.test.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m test/sequence/validate-activation-pairing.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m test/sequence/bounds-activations.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m test/sequence/use-sequence-reorder.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 36[2mms[22m[39m
+ [32m✓[39m test/sequence/use-sequence-connect.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 37[2mms[22m[39m
+ [32m✓[39m test/sequence/sequence-bounds.test.ts [2m([22m[2m33 tests[22m[2m)[22m[90m 18[2mms[22m[39m
 [90mstderr[2m | test/sequence/arrow-markers.test.tsx[2m > [22m[2mSequenceArrowMarkers[2m > [22m[2m应渲染 9 个 marker（5 现有 + 4 新增）
 [22m[39mWarning: The tag <path> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
     at path
@@ -33,68 +25,22 @@ Warning: The tag <circle> is unrecognized in this browser. If you meant to rende
     at marker
     at SequenceArrowMarkers
 
- [32m✓[39m test/sequence/sequence-bounds.test.ts [2m([22m[2m33 tests[22m[2m)[22m[90m 11[2mms[22m[39m
- [32m✓[39m test/sequence/central-connection-render.test.tsx [2m([22m[2m46 tests[22m[2m)[22m[90m 54[2mms[22m[39m
- [32m✓[39m test/sequence/arrow-markers.test.tsx [2m([22m[2m39 tests[22m[2m)[22m[90m 61[2mms[22m[39m
- [32m✓[39m test/sequence/use-sequence-viewport.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 38[2mms[22m[39m
- [32m✓[39m test/sequence/dangling-activate-filter.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 12[2mms[22m[39m
- [32m✓[39m test/sequence/sequence-layout.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 18[2mms[22m[39m
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2msubgraph 携带极端旧 width/height 时，LR 布局输出不应被旧值锁定
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":394,"calcH":220,"dagreW":424,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
+[90mstderr[2m | test/sequence/central-connection-render.test.tsx[2m > [22m[2mCentralConnectionRender[2m > [22m[2mforward 类型（在 toX 位置渲染 1 个圆形）[2m > [22m[2m应在 toX 位置渲染 1 个 circle
+[22m[39mWarning: The tag <circle> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at circle
+    at g
+    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
+Warning: The tag <g> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
+    at g
+    at CentralConnectionRender (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\central-connection-render.tsx:15:36)
 
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2msubgraph 携带极端旧 width/height 时，TB 布局输出不应被旧值锁定
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":412,"dagreW":172,"dagreH":484}]
-[dagre-layout] needsRerun: [33mtrue[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2mTB → LR 方向切换：LR 的 subgraph 高度不应大于 TB 的 subgraph 高度（旧 height 不作为下限）
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":412,"dagreW":172,"dagreH":484}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":394,"calcH":220,"dagreW":424,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2mLR → TB 方向切换：TB 的 subgraph 宽度不应大于 LR 的 subgraph 宽度（旧 width 不作为下限）
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":394,"calcH":220,"dagreW":424,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":412,"dagreW":172,"dagreH":484}]
-[dagre-layout] needsRerun: [33mtrue[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2mTB → LR → TB 往返切换：subgraph 尺寸稳定不增长
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":604,"dagreW":172,"dagreH":676}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":606,"calcH":220,"dagreW":636,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":604,"dagreW":172,"dagreH":676}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":606,"calcH":220,"dagreW":636,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":604,"dagreW":172,"dagreH":676}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":606,"calcH":220,"dagreW":636,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2m空 subgraph 方向切换：使用默认尺寸，不携带旧值
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"empty","calcW":300,"calcH":200,"dagreW":300,"dagreH":200}]
-[dagre-layout] needsRerun: [33mfalse[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2m嵌套 subgraph 方向切换：内层旧尺寸不污染外层布局
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg_inner","calcW":394,"calcH":220,"dagreW":424,"dagreH":152},{"id":"sg_outer","calcW":484,"calcH":368,"dagreW":544,"dagreH":192}]
-[dagre-layout] needsRerun: [33mtrue[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2m无 subgraph 的图方向切换：节点尺寸不受影响（回归保护）
-[22m[39m[dagre-layout] phase 0 size comparison: []
-[dagre-layout] needsRerun: [33mfalse[39m
-[dagre-layout] phase 0 size comparison: []
-[dagre-layout] needsRerun: [33mfalse[39m
-
-[90mstdout[2m | test/layouts/dagre-layout.test.ts[2m > [22m[2mlayoutWithDagre - 方向切换 subgraph 尺寸[2m > [22m[2msubgraph 子节点间距：LR 方向不应因旧 TB 尺寸导致垂直间距过大
-[22m[39m[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":200,"calcH":412,"dagreW":172,"dagreH":484}]
-[dagre-layout] needsRerun: [33mtrue[39m
-[dagre-layout] phase 0 size comparison: [{"id":"sg","calcW":394,"calcH":220,"dagreW":424,"dagreH":152}]
-[dagre-layout] needsRerun: [33mtrue[39m
-
- [32m✓[39m test/layouts/dagre-layout.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 154[2mms[22m[39m
- [32m✓[39m test/helpers/find-start-node.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m test/sequence/arrow-markers.test.tsx [2m([22m[2m39 tests[22m[2m)[22m[90m 69[2mms[22m[39m
+ [32m✓[39m test/sequence/central-connection-render.test.tsx [2m([22m[2m46 tests[22m[2m)[22m[90m 72[2mms[22m[39m
+ [32m✓[39m test/sequence/use-sequence-viewport.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 64[2mms[22m[39m
+ [32m✓[39m test/sequence/dangling-activate-filter.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m test/sequence/sequence-layout.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m test/layouts/dagre-layout.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 211[2mms[22m[39m
+ [32m✓[39m test/helpers/find-start-node.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 6[2mms[22m[39m
 [90mstderr[2m | test/sequence/components.test.tsx[2m > [22m[2mParticipantRow[2m > [22m[2m应接收 layout prop 渲染顶部 actor（transform=translate(layout.x, layout.y)）
 [22m[39mWarning: The tag <rect> is unrecognized in this browser. If you meant to render a React component, start its name with an uppercase letter.
     at rect
@@ -132,12 +78,12 @@ Warning: The tag <g> is unrecognized in this browser. If you meant to render a R
     at g
     at MessageRow2 (C:\Users\super\Documents\trae_projects\mermaid反向编辑器\packages\editor\src\sequence\message-row.tsx:65:3)
 
- [32m✓[39m test/sequence/components.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[90m 56[2mms[22m[39m
- [32m✓[39m test/integration/edit-test.test.tsx [2m([22m[2m79 tests[22m[2m)[22m[90m 201[2mms[22m[39m
- [32m✓[39m test/integration/render-test.test.tsx [2m([22m[2m32 tests[22m[2m)[22m[90m 41[2mms[22m[39m
+ [32m✓[39m test/sequence/components.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[90m 54[2mms[22m[39m
+ [32m✓[39m test/integration/edit-test.test.tsx [2m([22m[2m79 tests[22m[2m)[22m[90m 244[2mms[22m[39m
+ [32m✓[39m test/integration/render-test.test.tsx [2m([22m[2m32 tests[22m[2m)[22m[90m 40[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m17 passed[39m[22m[90m (17)[39m
-[2m      Tests [22m [1m[32m443 passed[39m[22m[90m (443)[39m
-[2m   Start at [22m 02:07:58
-[2m   Duration [22m 7.45s[2m (transform 4.80s, setup 32.94s, collect 11.81s, tests 740ms, environment 27.02s, prepare 5.81s)[22m
+[2m      Tests [22m [1m[32m448 passed[39m[22m[90m (448)[39m
+[2m   Start at [22m 03:33:35
+[2m   Duration [22m 7.58s[2m (transform 4.82s, setup 24.30s, collect 13.03s, tests 921ms, environment 28.79s, prepare 6.84s)[22m
 

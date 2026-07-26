@@ -566,6 +566,43 @@ function processMessages(
       }
       bounds.endActivation({ from, stopy: lastMessage.starty });
     }
+
+    // 独立 activate 语句（`activate X` 语法）— 附加到当前消息的 activateActors
+    //   msg.activateActors 记录被激活的 actor 列表，对齐独立 activate 语句语义
+    //   newActivation 的 actor = activateActors[i]（而非 msg.to，因为独立语句不依附于消息方向）
+    if (msg.activateActors) {
+      const lastMessage = models.lastMessage();
+      if (!lastMessage) {
+        throw new Error(`processMessages: activateActors but no previous message found (message id=${msg.id})`);
+      }
+      for (const actor of msg.activateActors) {
+        bounds.newActivation(
+          {
+            startx: 0, stopx: 0,
+            starty: lastMessage.starty + 1,
+            stopy: 0,
+            message: '', type: 0, wrap: false,
+            width: 0, height: 0, fromBounds: 0, toBounds: 0,
+            from: actor, to: actor,
+            sequenceIndex: 0, sequenceVisible: false,
+            id: String(msg.id),
+          },
+          actorsMap,
+        );
+      }
+    }
+
+    // 独立 deactivate 语句（`deactivate X` 语法）— 附加到当前消息的 deactivateActors
+    //   msg.deactivateActors 记录被停用的 actor 列表，按顺序逐个 endActivation
+    if (msg.deactivateActors) {
+      const lastMessage = models.lastMessage();
+      if (!lastMessage) {
+        throw new Error(`processMessages: deactivateActors but no previous message found (message id=${msg.id})`);
+      }
+      for (const actor of msg.deactivateActors) {
+        bounds.endActivation({ from: actor, stopy: lastMessage.starty });
+      }
+    }
   }
 }
 

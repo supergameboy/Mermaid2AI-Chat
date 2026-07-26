@@ -112,7 +112,7 @@ describe('Sequence Round-trip 等价', () => {
       const notesAfter = reparsed.canvas.notes;
       expect(notesAfter.length).toBeGreaterThan(0);
       expect(notesAfter[0]?.position).toBe('left');
-      expect(notesAfter[0]?.participantId).toBe('Bob');
+      expect(notesAfter[0]?.participantIds[0]).toBe('Bob');
     });
 
     it('activate 应正确 round-trip', () => {
@@ -133,6 +133,59 @@ describe('Sequence Round-trip 等价', () => {
       const hasActivate = reparsed.canvas.messages.some((m) => m.activate === true);
       expect(hasActivate).toBe(true);
     });
+
+    it('独立 activate/deactivate 语句应正确 round-trip', () => {
+      const original = `sequenceDiagram
+    autonumber
+    actor Customer
+    participant Shop as Web Shop
+    participant Pay as Payment Service
+    participant Bank
+
+    Customer->>Shop: Place order
+    activate Shop
+    Shop->>Pay: Create payment request
+    activate Pay
+    Pay->>Bank: Authorize card
+    Bank-->>Pay: Authorization result
+    alt Payment approved
+        Pay-->>Shop: Payment confirmed
+        Shop-->>Customer: Show receipt
+    else Payment declined
+        Pay-->>Shop: Payment failed
+        Shop-->>Customer: Ask for another card
+    end
+    deactivate Pay
+    deactivate Shop`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+
+      // 验证独立 activate/deactivate 附加到正确的消息上
+      const lastMsg = parsed.canvas.messages[parsed.canvas.messages.length - 1];
+      expect(lastMsg.deactivateActors).toEqual(['Pay', 'Shop']);
+
+      // 验证 activate 附加到对应消息
+      const placeOrderMsg = parsed.canvas.messages.find((m) => m.label === 'Place order');
+      expect(placeOrderMsg?.activateActors).toEqual(['Shop']);
+      const createPaymentMsg = parsed.canvas.messages.find((m) => m.label === 'Create payment request');
+      expect(createPaymentMsg?.activateActors).toEqual(['Pay']);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      // 验证独立语句被序列化
+      expect(serialized.mermaid).toContain('activate Shop');
+      expect(serialized.mermaid).toContain('activate Pay');
+      expect(serialized.mermaid).toContain('deactivate Pay');
+      expect(serialized.mermaid).toContain('deactivate Shop');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      // round-trip 后独立 activate/deactivate 仍保留
+      const reLastMsg = reparsed.canvas.messages[reparsed.canvas.messages.length - 1];
+      expect(reLastMsg.deactivateActors).toEqual(['Pay', 'Shop']);
+    });
+
 
     it('autonumber 应正确 round-trip', () => {
       const original = `sequenceDiagram
@@ -173,6 +226,48 @@ describe('Sequence Round-trip 等价', () => {
       const boxesAfter = reparsed.canvas.boxes;
       expect(boxesAfter).toBeDefined();
       expect(boxesAfter?.length).toBe(1);
+    });
+
+    it('box :wrap: 应正确 round-trip（B4.1-G2 修复）', () => {
+      const original = `sequenceDiagram
+    box rgba(0,255,0,0.5) :wrap: Group1
+    participant Alice
+    participant Bob
+    end
+    Alice->>Bob: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+
+      const boxesBefore = parsed.canvas.boxes;
+      expect(boxesBefore?.[0]?.wrap).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      // 验证 :wrap: 标记被序列化输出
+      expect(serialized.mermaid).toContain(':wrap:');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      expect(reparsed.canvas.boxes?.[0]?.wrap).toBe(true);
+    });
+
+    it('box 无 wrap 标记 round-trip 应保持 wrap=false', () => {
+      const original = `sequenceDiagram
+    box rgba(0,255,0,0.5) Group1
+    participant Alice
+    end
+    Alice->>Bob: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.boxes?.[0]?.wrap).toBe(false);
+
+      const serialized = serializeSequence(parsed.canvas);
+      // 验证 wrap=false 时不输出 :wrap: 标记
+      expect(serialized.mermaid).not.toContain(':wrap:');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.boxes?.[0]?.wrap).toBe(false);
     });
   });
 
@@ -403,6 +498,578 @@ describe('Sequence Round-trip 等价', () => {
       expect(serialized.errors).toHaveLength(0);
       expect(serialized.mermaid).toContain('participant Alice');
       expect(serialized.mermaid).not.toContain('participant Bob');
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：8 种参与者类型 round-trip（对齐 SequenceActorType）
+  //
+  // Mermaid 语法约束（对齐官方 sequenceDiagram.jison）:
+  //   - 仅 participant/actor 是有效的声明关键字
+  //   - boundary/collections/control/database/entity/queue 必须通过 YAML 元数据声明：
+  //     `participant X@{type: 'boundary'}`
+  // ============================================================
+  describe('8 种参与者类型 round-trip', () => {
+    it.each([
+      ['participant', 'participant A'],
+      ['actor', 'actor A'],
+      ['boundary', "participant A@{type: 'boundary'}"],
+      ['collections', "participant A@{type: 'collections'}"],
+      ['control', "participant A@{type: 'control'}"],
+      ['database', "participant A@{type: 'database'}"],
+      ['entity', "participant A@{type: 'entity'}"],
+      ['queue', "participant A@{type: 'queue'}"],
+    ])('应 round-trip %s 类型参与者', (expectedType, syntax) => {
+      const original = `sequenceDiagram
+    ${syntax}
+    A->>B: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'A');
+      expect(aliceParticipant?.actorType).toBe(expectedType);
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedA = reparsed.canvas.participants.find((p) => p.id === 'A');
+      expect(reparsedA?.actorType).toBe(expectedType);
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：create/destroy round-trip（B4.1 create/destroy prefix 输出）
+  // ============================================================
+  describe('create/destroy round-trip', () => {
+    it('应 round-trip create participant（B4.1 prefix 输出）', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    create participant Carol
+    Bob->>Carol: Hi`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const carolMsg = parsed.canvas.messages.find((m) => m.to === 'Carol');
+      expect(carolMsg?.create).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      // B4.1: create 作为消息前置独立语句输出
+      expect(serialized.mermaid).toContain('create participant Carol');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedCarolMsg = reparsed.canvas.messages.find((m) => m.to === 'Carol');
+      expect(reparsedCarolMsg?.create).toBe(true);
+    });
+
+    it('应 round-trip destroy（B4.1 prefix 输出）', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    destroy Bob
+    Alice->>Bob: Bye`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      // destroy 后 Bob 仍可被消息引用，但 destroy 标记应保留
+      const destroyedMsg = parsed.canvas.messages.find(
+        (m) => m.from === 'Alice' && m.to === 'Bob' && m.label === 'Bye',
+      );
+      expect(destroyedMsg?.destroy).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('destroy Bob');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedDestroyedMsg = reparsed.canvas.messages.find(
+        (m) => m.from === 'Alice' && m.to === 'Bob' && m.label === 'Bye',
+      );
+      expect(reparsedDestroyedMsg?.destroy).toBe(true);
+    });
+
+    it('应 round-trip create actor（非 participant 关键字）', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    create actor Carol
+    Bob->>Carol: Hi`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const carolMsg = parsed.canvas.messages.find((m) => m.to === 'Carol');
+      expect(carolMsg?.create).toBe(true);
+
+      const carolParticipant = parsed.canvas.participants.find((p) => p.id === 'Carol');
+      expect(carolParticipant?.actorType).toBe('actor');
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('create actor Carol');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedCarol = reparsed.canvas.participants.find((p) => p.id === 'Carol');
+      expect(reparsedCarol?.actorType).toBe('actor');
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：accTitle / accDescription round-trip
+  // ============================================================
+  describe('accTitle / accDescription round-trip', () => {
+    it('应 round-trip accTitle', () => {
+      const original = `sequenceDiagram
+    accTitle: My Sequence Title
+    Alice->>Bob: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.accTitle).toBe('My Sequence Title');
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('accTitle: My Sequence Title');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.accTitle).toBe('My Sequence Title');
+    });
+
+    it('应 round-trip accDescr', () => {
+      const original = `sequenceDiagram
+    accDescr: A sequence diagram description
+    Alice->>Bob: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.accDescription).toBe('A sequence diagram description');
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('accDescr: A sequence diagram description');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.accDescription).toBe('A sequence diagram description');
+    });
+
+    it('应 round-trip accTitle + accDescr 同时存在', () => {
+      const original = `sequenceDiagram
+    accTitle: Combined Title
+    accDescr: Combined Description
+    Alice->>Bob: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.canvas.accTitle).toBe('Combined Title');
+      expect(parsed.canvas.accDescription).toBe('Combined Description');
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.accTitle).toBe('Combined Title');
+      expect(reparsed.canvas.accDescription).toBe('Combined Description');
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：yaml metadata round-trip（links/properties）
+  //
+  // Mermaid 语法约束（对齐官方 sequenceDiagram.jison）:
+  //   - jison CONFIG 规则 `[^\}]+` 不支持嵌套 {}，metadata 内不能有内层 }
+  //   - links/properties 也可通过独立语句设置（links X: {...} / properties X: {...}）
+  //   - 多行 yaml 需要 , 分隔符（YAML flow mapping 语法）
+  // ============================================================
+  describe('yaml metadata round-trip', () => {
+    it('应 round-trip participant links（独立语句）', () => {
+      const original = `sequenceDiagram
+    participant A
+    links A: {"Example": "https://example.com"}
+    A->>B: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'A');
+      expect(aliceParticipant?.links).toBeDefined();
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedA = reparsed.canvas.participants.find((p) => p.id === 'A');
+      expect(reparsedA?.links).toBeDefined();
+    });
+
+    it('应 round-trip participant properties（独立语句）', () => {
+      const original = `sequenceDiagram
+    participant A
+    properties A: {"age": 30}
+    A->>B: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'A');
+      expect(aliceParticipant?.properties).toBeDefined();
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedA = reparsed.canvas.participants.find((p) => p.id === 'A');
+      expect(reparsedA?.properties).toBeDefined();
+    });
+
+    it('应 round-trip participant type + alias（单行 yaml）', () => {
+      const original = `sequenceDiagram
+    participant A@{type: 'queue', alias: 'My Queue'}
+    A->>B: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const aliceParticipant = parsed.canvas.participants.find((p) => p.id === 'A');
+      expect(aliceParticipant?.actorType).toBe('queue');
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedA = reparsed.canvas.participants.find((p) => p.id === 'A');
+      expect(reparsedA?.actorType).toBe('queue');
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：Note over 多参与者 round-trip
+  // ============================================================
+  describe('Note over 多参与者 round-trip', () => {
+    it('应 round-trip Note over A,B 多参与者', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    Bob->>Carol: Hi
+    Note over Alice,Carol: Span all`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const note = parsed.canvas.notes[0];
+      expect(note).toBeDefined();
+      expect(note?.participantIds).toEqual(['Alice', 'Carol']);
+      expect(note?.position).toBe('over');
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      // 多参与者用逗号连接
+      expect(serialized.mermaid).toContain('Note over Alice,Carol: Span all');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      const reparsedNote = reparsed.canvas.notes[0];
+      expect(reparsedNote?.participantIds).toEqual(['Alice', 'Carol']);
+      expect(reparsedNote?.position).toBe('over');
+    });
+
+    it('应 round-trip Note right of 单参与者', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    Note right of Bob: Bob note`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const note = parsed.canvas.notes[0];
+      expect(note?.position).toBe('right');
+      expect(note?.participantIds).toEqual(['Bob']);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.mermaid).toContain('Note right of Bob: Bob note');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      const reparsedNote = reparsed.canvas.notes[0];
+      expect(reparsedNote?.position).toBe('right');
+      expect(reparsedNote?.participantIds).toEqual(['Bob']);
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：Block 全类型 round-trip（8 种）
+  // ============================================================
+  describe('Block 全类型 round-trip', () => {
+    it.each([
+      ['opt', 'opt', 'Optional'],
+      ['loop', 'loop', '3 times'],
+      ['par', 'par', 'Parallel'],
+      ['critical', 'critical', 'Critical section'],
+      ['break', 'break', 'Break case'],
+    ])('应 round-trip %s 块（无中间分支）', (expectedType, keyword, label) => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    ${keyword} ${label}
+      Bob->>Alice: Hi
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.blocks.some((b) => b.type === expectedType)).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain(`${keyword} ${label}`);
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      expect(reparsed.canvas.blocks.some((b) => b.type === expectedType)).toBe(true);
+    });
+
+    it('应 round-trip par_over 块（par-over 类型）', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    par_over over something
+      Bob->>Alice: Hi
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.blocks.some((b) => b.type === 'par-over')).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('par_over over something');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.blocks.some((b) => b.type === 'par-over')).toBe(true);
+    });
+
+    it('应 round-trip rect 块带颜色（color 字段独立）', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    rect rgb(255,0,0)
+      Bob->>Alice: Hi
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const rectBlock = parsed.canvas.blocks.find((b) => b.type === 'rect');
+      expect(rectBlock).toBeDefined();
+      expect(rectBlock?.color).toBe('rgb(255,0,0)');
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('rect rgb(255,0,0)');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      const reparsedRect = reparsed.canvas.blocks.find((b) => b.type === 'rect');
+      expect(reparsedRect?.color).toBe('rgb(255,0,0)');
+    });
+
+    it('应 round-trip alt 块带 else 中间分支', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    alt Yes
+      Bob->>Alice: Hi
+    else No
+      Bob--xAlice: Bye
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const altBlock = parsed.canvas.blocks.find((b) => b.type === 'alt');
+      expect(altBlock).toBeDefined();
+      expect(altBlock?.midBranches.length).toBeGreaterThan(0);
+      expect(altBlock?.midBranches.some((b) => b.type === 'else')).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('alt Yes');
+      expect(serialized.mermaid).toContain('else No');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      const reparsedAlt = reparsed.canvas.blocks.find((b) => b.type === 'alt');
+      expect(reparsedAlt?.midBranches.some((b) => b.type === 'else')).toBe(true);
+    });
+
+    it('应 round-trip par 块带 and 中间分支', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    par Branch 1
+      Bob->>Alice: Hi
+    and Branch 2
+      Alice->>Bob: Hey
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const parBlock = parsed.canvas.blocks.find((b) => b.type === 'par');
+      expect(parBlock?.midBranches.some((b) => b.type === 'and')).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.mermaid).toContain('par Branch 1');
+      expect(serialized.mermaid).toContain('and Branch 2');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      const reparsedPar = reparsed.canvas.blocks.find((b) => b.type === 'par');
+      expect(reparsedPar?.midBranches.some((b) => b.type === 'and')).toBe(true);
+    });
+
+    it('应 round-trip critical 块带 option 中间分支', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    critical Critical section
+      Bob->>Alice: Hi
+    option Recovery
+      Alice->>Bob: Recover
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      const criticalBlock = parsed.canvas.blocks.find((b) => b.type === 'critical');
+      expect(criticalBlock?.midBranches.some((b) => b.type === 'option')).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.mermaid).toContain('critical Critical section');
+      expect(serialized.mermaid).toContain('option Recovery');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      const reparsedCritical = reparsed.canvas.blocks.find((b) => b.type === 'critical');
+      expect(reparsedCritical?.midBranches.some((b) => b.type === 'option')).toBe(true);
+    });
+
+    it('应 round-trip 嵌套块（alt 内嵌 loop）', () => {
+      const original = `sequenceDiagram
+    Alice->>Bob: Hello
+    alt Yes
+      loop 3 times
+        Bob->>Alice: Hi
+      end
+    end`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      // 嵌套块：alt + loop
+      expect(parsed.canvas.blocks.some((b) => b.type === 'alt')).toBe(true);
+      expect(parsed.canvas.blocks.some((b) => b.type === 'loop')).toBe(true);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('alt Yes');
+      expect(serialized.mermaid).toContain('loop 3 times');
+      expect(serialized.mermaid).toContain('end');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.blocks.some((b) => b.type === 'alt')).toBe(true);
+      expect(reparsed.canvas.blocks.some((b) => b.type === 'loop')).toBe(true);
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：Box 多场景 round-trip
+  // ============================================================
+  describe('Box 多场景 round-trip', () => {
+    it('应 round-trip 多 Box 同时存在', () => {
+      const original = `sequenceDiagram
+    box rgba(255,0,0,0.2) Group1
+    participant Alice
+    participant Bob
+    end
+    box rgba(0,0,255,0.2) Group2
+    participant Carol
+    end
+    Alice->>Bob: Hello
+    Bob->>Carol: Hi`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.boxes).toHaveLength(2);
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.errors).toHaveLength(0);
+      expect(serialized.mermaid).toContain('box rgba(255,0,0,0.2) Group1');
+      expect(serialized.mermaid).toContain('box rgba(0,0,255,0.2) Group2');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.boxes).toHaveLength(2);
+      // 验证 actorKeys 单一数据源
+      const group1 = reparsed.canvas.boxes.find((b) => b.name === 'Group1');
+      expect(group1?.actorKeys).toEqual(expect.arrayContaining(['Alice', 'Bob']));
+      const group2 = reparsed.canvas.boxes.find((b) => b.name === 'Group2');
+      expect(group2?.actorKeys).toEqual(['Carol']);
+    });
+
+    it('应 round-trip Box 颜色为 rgba 格式', () => {
+      const original = `sequenceDiagram
+    box rgba(0,255,0,0.5) Green Group
+    participant Alice
+    end
+    Alice->>Bob: Hello`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.boxes[0]?.color).toBe('rgba(0,255,0,0.5)');
+
+      const serialized = serializeSequence(parsed.canvas);
+      expect(serialized.mermaid).toContain('box rgba(0,255,0,0.5)');
+
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.canvas.boxes[0]?.color).toBe('rgba(0,255,0,0.5)');
+    });
+  });
+
+  // ============================================================
+  // B5.1 扩展：双向箭头 + 异步箭头 round-trip（覆盖剩余 21 种箭头类型）
+  // ============================================================
+  describe('双向箭头 + 异步箭头 round-trip', () => {
+    it.each([
+      ['bidirectional-solid', 'A<<->>B: msg'],
+      ['bidirectional-dotted', 'A<<-->>B: msg'],
+    ])('应 round-trip %s 双向箭头', (expectedType, syntax) => {
+      const original = `sequenceDiagram
+    ${syntax}`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.messages[0]?.messageType).toBe(expectedType);
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      expect(reparsed.canvas.messages[0]?.messageType).toBe(expectedType);
+    });
+
+    it.each([
+      ['solid-top', 'A-|\\B: msg'],
+      ['solid-bottom', 'A-|/B: msg'],
+      ['stick-top', 'A-\\\\B: msg'],
+      ['stick-bottom', 'A-//B: msg'],
+      ['solid-top-dotted', 'A--|\\B: msg'],
+      ['solid-bottom-dotted', 'A--|/B: msg'],
+      ['stick-top-dotted', 'A--\\\\B: msg'],
+      ['stick-bottom-dotted', 'A--//B: msg'],
+    ])('应 round-trip %s 异步箭头', (expectedType, syntax) => {
+      const original = `sequenceDiagram
+    ${syntax}`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.messages[0]?.messageType).toBe(expectedType);
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      expect(reparsed.canvas.messages[0]?.messageType).toBe(expectedType);
+    });
+
+    it.each([
+      ['solid-arrow-top-reverse', 'A/|-B: msg'],
+      ['solid-arrow-bottom-reverse', 'A\\|-B: msg'],
+      ['stick-arrow-top-reverse', 'A//-B: msg'],
+      ['stick-arrow-bottom-reverse', 'A\\\\-B: msg'],
+      ['solid-arrow-top-reverse-dotted', 'A/|--B: msg'],
+      ['solid-arrow-bottom-reverse-dotted', 'A\\|--B: msg'],
+      ['stick-arrow-top-reverse-dotted', 'A//--B: msg'],
+      ['stick-arrow-bottom-reverse-dotted', 'A\\\\--B: msg'],
+    ])('应 round-trip %s 反向异步箭头', (expectedType, syntax) => {
+      const original = `sequenceDiagram
+    ${syntax}`;
+
+      const parsed = parseSequence(original);
+      expect(parsed.success).toBe(true);
+      expect(parsed.canvas.messages[0]?.messageType).toBe(expectedType);
+
+      const serialized = serializeSequence(parsed.canvas);
+      const reparsed = parseSequence(serialized.mermaid);
+      expect(reparsed.success).toBe(true);
+      expect(reparsed.canvas.messages[0]?.messageType).toBe(expectedType);
     });
   });
 });

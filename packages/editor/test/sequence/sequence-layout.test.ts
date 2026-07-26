@@ -71,7 +71,7 @@ function makeNoteMessage(id: number, participantId: string, placement: string): 
 
 /** 构造 Note（ast.notes 元素） */
 function makeNote(participantId: string, placement: string, message: string = 'note'): Note {
-  return { actor: { actor: participantId }, placement, message, wrap: false };
+  return { participantIds: [participantId], placement, message, wrap: false };
 }
 
 /** 构造 Box */

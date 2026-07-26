@@ -13,7 +13,7 @@
  *
  * 字段派生（单一数据源：SequenceCanvasState）:
  *   - actors: canvas.participants → actors Map（按顺序构建 prevActor/nextActor 双向链表）
- *   - messages: canvas.messages + canvas.blocks + canvas.notes → messages[]（事件排序策略）
+ *   - messages: canvas.messages + canvas.blocks + canvas.notes + block.midBranches → messages[]（事件排序策略）
  *   - notes: canvas.notes → notes[]
  *   - boxes: canvas.boxes → boxes[]（同时建立 actor.box 引用）
  *   - createdActors/destroyedActors: 遍历 canvas.messages，从 message.create/destroy 派生
@@ -21,14 +21,26 @@
  *   - accTitle/accDescr: canvas.accTitle/accDescription
  *
  * messages 数组顺序重建（与正向映射等价）:
- *   - 收集所有事件（普通消息、Note、块开始、块结束）
- *   - 按 sequence + priority 排序（块标记=0, Note=1, 普通消息=2）
+ *   - 收集所有事件（普通消息、Note、块开始、块结束、中间分支）
+ *   - 按 sequence + priority 排序:
+ *       priority 0: 块结束（end 最先，确保与下一块 start 不嵌套）
+ *       priority 1: 中间分支（else/and/option，在块开始之前，因为子块可能在 else 分支内开始）
+ *       priority 2: 块开始
+ *       priority 3: Note
+ *       priority 4: 普通消息
  *   - AUTONUMBER 消息插入到 messages 数组开头（如果 canvas.autonumber === true）
  *
- * 限制（B2 范围）:
- *   - 不处理 mid 分支（alt/else, par/and, critical/option）— 归 B4.1（与 midBranches 字段扩展一起）
+ * B4.1 修复:
+ *   - 移除 BLOCK_TYPE_TO_*_LINETYPE 中的 'autonumber'（SequenceBlockType 已移除 'autonumber'）
+ *   - buildNoteMessage/buildNote 使用 participantIds[0]/participantIds（P2-2 修复：移除废弃字段）
+ *   - buildBox 使用 boxInfo.wrap ?? false（B4.1 新增 wrap 字段）
+ *   - buildBlockStartMessage 处理 rect 块的 color 字段（B4.1 独立 color 字段）
+ *   - 新增 buildBlockMidMessage 生成中间分支信号（B4.1 新增 midBranches 字段）
+ *   - 事件构建新增 mid-branch 事件（B4.1 序列化中间分支）
+ *   - 优先级系统扩展：0/1/2 → 0/1/2/3/4 以正确处理 mid-branch 与 block start 的同 seq 排序
+ *
+ * 限制（不在 B4.1 范围）:
  *   - 不重建 ACTIVE_START/ACTIVE_END 消息 — deactivate 信息在 message 中保留
- *   - wrap 字段设置为 false（B2 阶段不处理 wrap）
  */
 import type {
   SequenceCanvasState,
@@ -36,6 +48,7 @@ import type {
   SequenceParticipant,
   SequenceBlockType,
   SequenceBlockInfo,
+  SequenceBlockMidBranch,
   SequenceBoxInfo,
   SequenceNoteInfo,
 } from '../../types.js';
@@ -67,7 +80,7 @@ const ARROW_TYPE_TO_LINETYPE: Readonly<Record<string, number>> = (() => {
 /**
  * SequenceBlockType → 块开始 LINETYPE 映射
  *
- * autonumber 不是真正的块类型，但为了 Record 完整性必须包含（不会被实际使用）
+ * B4.1 修复：移除 'autonumber'（SequenceBlockType 已移除 'autonumber'，autonumber 是 metadata 级开关）
  */
 const BLOCK_TYPE_TO_START_LINETYPE: Readonly<Record<SequenceBlockType, number>> = {
   loop: LINETYPE.LOOP_START,
@@ -78,14 +91,13 @@ const BLOCK_TYPE_TO_START_LINETYPE: Readonly<Record<SequenceBlockType, number>> 
   critical: LINETYPE.CRITICAL_START,
   break: LINETYPE.BREAK_START,
   rect: LINETYPE.RECT_START,
-  autonumber: LINETYPE.AUTONUMBER,
 };
 
 /**
  * SequenceBlockType → 块结束 LINETYPE 映射
  *
  * par-over 的 end 复用 PAR_END（对齐正向映射 LINETYPE_TO_BLOCK_TYPE）
- * autonumber 不是真正的块类型，但为了 Record 完整性必须包含（不会被实际使用）
+ * B4.1 修复：移除 'autonumber'（SequenceBlockType 已移除 'autonumber'）
  */
 const BLOCK_TYPE_TO_END_LINETYPE: Readonly<Record<SequenceBlockType, number>> = {
   loop: LINETYPE.LOOP_END,
@@ -96,7 +108,20 @@ const BLOCK_TYPE_TO_END_LINETYPE: Readonly<Record<SequenceBlockType, number>> = 
   critical: LINETYPE.CRITICAL_END,
   break: LINETYPE.BREAK_END,
   rect: LINETYPE.RECT_END,
-  autonumber: LINETYPE.AUTONUMBER,
+};
+
+/**
+ * SequenceBlockMidBranch.type → 中间分支 LINETYPE 映射
+ *
+ * B4.1 新增：中间分支（else/and/option）信号类型
+ *   - 'else'   → ALT_ELSE（alt 块的中间分支）
+ *   - 'and'    → PAR_AND（par/par-over 块的中间分支）
+ *   - 'option' → CRITICAL_OPTION（critical 块的中间分支）
+ */
+const MID_TYPE_TO_LINETYPE: Readonly<Record<SequenceBlockMidBranch['type'], number>> = {
+  'else': LINETYPE.ALT_ELSE,
+  'and': LINETYPE.PAR_AND,
+  'option': LINETYPE.CRITICAL_OPTION,
 };
 
 /**
@@ -122,13 +147,21 @@ const POSITION_TO_PLACEMENT: Readonly<Record<'left' | 'right' | 'over', string>>
  *
  * 与正向映射 mapAstToCanvasState 的 sequence 语义等价：
  *   - 普通消息（canvas.messages）按 sequence 排序
- *   - Note 按 messageIndex 插入（priority=1，在普通消息之前）
- *   - 块标记按 startMessage/endMessage 插入（priority=0，最前）
+ *   - Note 按 messageIndex 插入
+ *   - 块标记按 startMessage/endMessage 插入
+ *   - 中间分支按 midBranch.startMessage 插入（B4.1 新增）
+ *
+ * B4.1 优先级扩展（0/1/2 → 0/1/2/3/4）:
+ *   - priority 0: 块结束（end 最先，确保与下一块 start 不嵌套）
+ *   - priority 1: 中间分支（else/and/option，在块开始之前，因为子块可能在 else 分支内开始）
+ *   - priority 2: 块开始
+ *   - priority 3: Note
+ *   - priority 4: 普通消息
  */
 interface InsertionEvent {
   /** 消息序号（对应正向映射的 sequence） */
   seq: number;
-  /** 同 seq 时的优先级（0=块标记, 1=Note, 2=普通消息） */
+  /** 同 seq 时的优先级（0=块结束, 1=中间分支, 2=块开始, 3=Note, 4=普通消息） */
   priority: number;
   /** 要插入的 Message */
   message: Message;
@@ -192,6 +225,9 @@ function buildMessageFromSequenceMessage(seqMsg: SequenceMessage, id: number): M
     // `-` 简写停用信号：从 message.deactivate 派生（对齐 `+` activate 派生路径）
     // 官方 jison +/- 语义：`+` 激活 TARGET(msg.to)，`-` 停用 SOURCE(msg.from)
     deactivate: seqMsg.deactivate === true ? true : undefined,
+    // 独立 activate/deactivate 语句的 actor 列表（`activate X` / `deactivate X` 语法）
+    ...(seqMsg.activateActors ? { activateActors: [...seqMsg.activateActors] } : {}),
+    ...(seqMsg.deactivateActors ? { deactivateActors: [...seqMsg.deactivateActors] } : {}),
     // 设计取舍（P2-2，v7 循环验证记录）：centralConnection 字段硬编码为 0
     //   SequenceCanvasState 层面双向映射对称（messageType 完整还原），
     //   仅 AST 层面 msg.type 字段从 signalType 变为 CENTRAL_CONNECTION_*。
@@ -206,13 +242,18 @@ function buildMessageFromSequenceMessage(seqMsg: SequenceMessage, id: number): M
 /**
  * 从 SequenceNoteInfo 构建 Note Message（插入到 messages 数组）
  *
- * Note 消息的 from/to 都是 participantId（对齐正向映射 addNote 的行为）
+ * B4.1 P2-2 修复：使用 participantIds[0] 作为 from/to（移除废弃的 participantId 字段）
+ * Note 消息的 from/to 都是 primary participant（对齐正向映射 addNote 的行为）
  */
 function buildNoteMessage(note: SequenceNoteInfo, id: number): Message {
+  // B4.1 P2-2: 使用 participantIds[0] 作为 primary participant
+  //   - 单参与者时 participantIds[0] 是该参与者
+  //   - 多参与者时 participantIds[0] 是第一个参与者（对齐 sequence-db.ts addNote 的 primaryActorId 逻辑）
+  const primaryParticipant = note.participantIds[0];
   return {
     id,
-    from: note.participantId,
-    to: note.participantId,
+    from: primaryParticipant,
+    to: primaryParticipant,
     message: note.label,
     wrap: false,
     type: LINETYPE.NOTE,
@@ -222,10 +263,13 @@ function buildNoteMessage(note: SequenceNoteInfo, id: number): Message {
 
 /**
  * 从 SequenceNoteInfo 构建 Note（ast.notes 元素）
+ *
+ * B4.1 P3-4 修复：使用 participantIds 数组（移除废弃的 actor: { actor: string } 单参与者字段）
  */
 function buildNote(note: SequenceNoteInfo): Note {
   return {
-    actor: { actor: note.participantId },
+    // B4.1 P3-4: 统一使用 participantIds 数组（无论单/多参与者）
+    participantIds: [...note.participantIds],
     placement: POSITION_TO_PLACEMENT[note.position],
     message: note.label,
     wrap: false,
@@ -236,26 +280,39 @@ function buildNote(note: SequenceNoteInfo): Note {
  * 从 SequenceBoxInfo 构建 Box
  *
  * actorKeys 是单一数据源（不从 ParticipantEditor 派生）
+ * B4.1 修复：使用 boxInfo.wrap ?? false（B4.1 新增 wrap 字段）
  */
 function buildBox(boxInfo: SequenceBoxInfo): Box {
   return {
     name: boxInfo.name,
     fill: boxInfo.color,
-    wrap: false,
+    // B4.1: 使用 boxInfo.wrap ?? false（B4.1 新增 wrap 字段，开发阶段不需要向后兼容）
+    wrap: boxInfo.wrap ?? false,
     actorKeys: [...boxInfo.actorKeys],
   };
 }
 
 /**
  * 从 SequenceBlockInfo 构建块开始 Message
+ *
+ * B4.1 修复：rect 块颜色独立存储到 Message.color 字段（不再复用 message 字段）
+ *   - rect 块的 message 为空字符串（颜色用 color 字段）
+ *   - 其他块类型的 message 为 block.label
  */
 function buildBlockStartMessage(block: SequenceBlockInfo, id: number): Message {
-  return {
+  const type = BLOCK_TYPE_TO_START_LINETYPE[block.type];
+  const baseMessage: Message = {
     id,
-    message: block.label ?? '',
+    // rect 块的 label 为空字符串（颜色用 color 字段），其他块类型使用 block.label
+    message: block.type === 'rect' ? '' : block.label,
     wrap: false,
-    type: BLOCK_TYPE_TO_START_LINETYPE[block.type],
+    type,
   };
+  // B4.1: rect 块颜色独立存储到 Message.color 字段
+  if (block.type === 'rect' && block.color !== undefined) {
+    return { ...baseMessage, color: block.color };
+  }
+  return baseMessage;
 }
 
 /**
@@ -267,6 +324,28 @@ function buildBlockEndMessage(block: SequenceBlockInfo, id: number): Message {
     message: '',
     wrap: false,
     type: BLOCK_TYPE_TO_END_LINETYPE[block.type],
+  };
+}
+
+/**
+ * 从 SequenceBlockMidBranch 构建中间分支 Message
+ *
+ * B4.1 新增：中间分支（else/and/option）信号
+ *   - 'else'   → ALT_ELSE 信号（alt 块的中间分支）
+ *   - 'and'    → PAR_AND 信号（par/par-over 块的中间分支）
+ *   - 'option' → CRITICAL_OPTION 信号（critical 块的中间分支）
+ *
+ * 中间分支信号是对齐正向映射的 mapAstToCanvasState 中 isBlockMid 处理逻辑：
+ *   - 正向映射时，中间分支信号被消费，更新 BlockFrame.currentBranch
+ *   - 反向映射时，从 block.midBranches 重建中间分支信号
+ */
+function buildBlockMidMessage(branch: SequenceBlockMidBranch, id: number): Message {
+  const linetype = MID_TYPE_TO_LINETYPE[branch.type];
+  return {
+    id,
+    message: branch.label,
+    wrap: false,
+    type: linetype,
   };
 }
 
@@ -296,7 +375,7 @@ function buildAutonumberMessage(id: number): Message {
  *
  * 字段派生逻辑（单一数据源：SequenceCanvasState）:
  *   - actors: canvas.participants → actors Map（id → Actor），按顺序构建双向链表
- *   - messages: canvas.messages + canvas.blocks + canvas.notes → messages[]（事件排序策略）
+ *   - messages: canvas.messages + canvas.blocks + canvas.notes + block.midBranches → messages[]（事件排序策略）
  *   - notes: canvas.notes → notes[]
  *   - boxes: canvas.boxes → boxes[]（基于 actorKeys 单一数据源）
  *   - createdActors: 遍历 canvas.messages，对 message.create === true 的，将 message.to 加入 Map（值为 message.sequence）
@@ -345,40 +424,54 @@ export function mapCanvasStateToAst(canvas: SequenceCanvasState): SequenceAST {
 
   // ============================================================
   // 3. 构建 messages[]（事件排序策略）
+  //
+  // B4.1 修复：新增中间分支事件（else/and/option），扩展优先级系统
   // ============================================================
   const events: InsertionEvent[] = [];
 
-  // 3.1 普通消息事件（来自 canvas.messages）
+  // 3.1 普通消息事件（来自 canvas.messages，priority=4）
   for (const seqMsg of canvas.messages) {
     events.push({
       seq: seqMsg.sequence,
-      priority: 2,
+      priority: 4,
       message: buildMessageFromSequenceMessage(seqMsg, 0), // id 后续重新分配
       sequenceMessage: seqMsg,
     });
   }
 
-  // 3.2 Note 事件（来自 canvas.notes）
+  // 3.2 Note 事件（来自 canvas.notes，priority=3）
   for (const note of canvas.notes) {
     events.push({
       seq: note.messageIndex,
-      priority: 1,
+      priority: 3,
       message: buildNoteMessage(note, 0),
     });
   }
 
   // 3.3 块标记事件（来自 canvas.blocks）
+  //   - 块开始：priority=2
+  //   - 块结束：priority=0
+  //   - 中间分支：priority=1（B4.1 新增）
   for (const block of canvas.blocks) {
     events.push({
       seq: block.startMessage,
-      priority: 0,
+      priority: 2,
       message: buildBlockStartMessage(block, 0),
     });
-    if (block.endMessage !== undefined) {
+    events.push({
+      seq: block.endMessage,
+      priority: 0,
+      message: buildBlockEndMessage(block, 0),
+    });
+
+    // B4.1 新增：中间分支事件（else/and/option）
+    //   - 中间分支 seq = midBranch.startMessage（第一条属于该分支的消息 sequence）
+    //   - priority=1（在块开始之前，因为子块可能在 else 分支内开始）
+    for (const branch of block.midBranches) {
       events.push({
-        seq: block.endMessage,
-        priority: 0,
-        message: buildBlockEndMessage(block, 0),
+        seq: branch.startMessage,
+        priority: 1,
+        message: buildBlockMidMessage(branch, 0),
       });
     }
   }

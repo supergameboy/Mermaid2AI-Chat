@@ -1,21 +1,27 @@
 /**
  * NoteEditor — 时序图注释属性编辑面板
  *
- * 单一职责：编辑注释的关联参与者、位置、文本
+ * 单一职责：编辑注释的关联参与者列表、位置、文本、附着消息索引
+ *
+ * B4.2 补全：
+ *   - participantIds 多选下拉（支持 `Note over A,B` 多参与者；原 participantId 单选已废弃）
+ *   - messageIndex 可调下拉（基于 messages 列表选择附着位置）
+ *   - 删除冗余 noteIndex prop（注释索引由父组件管理，编辑器不需要）
  */
 import { memo } from 'react';
 import type {
   SequenceNoteInfo,
   SequenceParticipant,
+  SequenceMessage,
 } from '@mermaid2aichat/serializer';
 
 export interface NoteEditorProps {
   /** 当前编辑的注释信息 */
   note: SequenceNoteInfo;
-  /** 注释在 notes 数组中的索引 */
-  noteIndex: number;
   /** 可用的参与者列表 */
   participants: SequenceParticipant[];
+  /** 全部消息列表（用于 messageIndex 下拉选择） */
+  messages: SequenceMessage[];
   /** 更新回调 */
   onUpdate: (data: Partial<SequenceNoteInfo>) => void;
 }
@@ -30,27 +36,42 @@ const NOTE_POSITION_OPTIONS: { value: 'left' | 'right' | 'over'; label: string }
 /** 注释编辑面板组件 */
 export const NoteEditor = memo(function NoteEditor({
   note,
-  noteIndex,
   participants,
+  messages,
   onUpdate,
 }: NoteEditorProps) {
-  void noteIndex;
+  /** 切换参与者多选 */
+  const handleToggleParticipant = (participantId: string) => {
+    const current = note.participantIds;
+    const next = current.includes(participantId)
+      ? current.filter((id) => id !== participantId)
+      : [...current, participantId];
+    onUpdate({ participantIds: next });
+  };
 
   return (
     <div className="panel-content">
-      {/* 关联参与者 */}
-      <label className="panel-label">
-        参与者
-        <select
-          className="panel-select"
-          value={note.participantId}
-          onChange={(e) => onUpdate({ participantId: e.target.value })}
-        >
+      {/* 关联参与者（多选，支持 Note over A,B） */}
+      <div className="panel-label">
+        关联参与者
+        <div className="panel-checkbox-group" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
           {participants.map((p) => (
-            <option key={p.id} value={p.id}>{p.label}</option>
+            <label key={p.id} className="panel-checkbox-row">
+              <input
+                type="checkbox"
+                checked={note.participantIds.includes(p.id)}
+                onChange={() => handleToggleParticipant(p.id)}
+              />
+              {p.label}
+            </label>
           ))}
-        </select>
-      </label>
+          {participants.length === 0 && (
+            <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}>
+              无可用参与者
+            </span>
+          )}
+        </div>
+      </div>
 
       {/* 位置 */}
       <label className="panel-label">
@@ -77,6 +98,23 @@ export const NoteEditor = memo(function NoteEditor({
           value={note.label}
           onChange={(e) => onUpdate({ label: e.target.value })}
         />
+      </label>
+
+      {/* 附着消息索引（基于 messages 列表下拉选择） */}
+      <label className="panel-label">
+        附着消息位置
+        <select
+          className="panel-select"
+          value={note.messageIndex}
+          onChange={(e) => onUpdate({ messageIndex: Number(e.target.value) })}
+        >
+          <option value={0}>消息之前（开头）</option>
+          {messages.map((msg, index) => (
+            <option key={msg.id} value={index + 1}>
+              第 {index + 1} 条消息后：{msg.from} → {msg.to}{msg.label ? ` (${msg.label})` : ''}
+            </option>
+          ))}
+        </select>
       </label>
 
       <div className="panel-info">

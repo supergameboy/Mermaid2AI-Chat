@@ -1,7 +1,7 @@
 # B5 集成验证闭环 设计文档
 
 ## 状态
-[未执行]
+[已执行]
 
 ## 背景
 
@@ -366,5 +366,126 @@ L2 细化无额外架构决策需求，**B5 无需 L2 划分**，直接进入实
   - 测试文件路径与 vitest 配置对齐：`packages/editor/src/sequence/__tests__/` → `packages/editor/test/sequence/`（与 editor vitest.config.ts:16 `include: ['test/**/*.test.{ts,tsx}']` 一致）
   - 跨包集成测试 `canvas-ast-bounds.test.ts` 从 `packages/serializer/test/sequence/integration/` 移至 `packages/editor/test/sequence/integration/`（遵守模块边界：editor 可引用 serializer，反向违反 code-standards.md 第7章）
   - central-connection 自环边界场景预期行为补全：三层 round-trip 等价 + 渲染层圆形与 actor 重叠（视觉边界场景，不抛错）
+- v4（落地验证 2026-07-26）：状态从 `[未执行]` → `[已执行]`，全部 17 个测试文件落地，637/637 测试通过，四端 typecheck 通过，子 Agent 图论分析独立验证通过
+
+---
+
+## 落地验证记录
+
+**验证时间**：2026-07-26 05:39
+**验证人**：assistant + 独立子 Agent（图论分析验证）
+**验证结论**：✅ 通过，状态标记为 `[已执行]`
+
+### 一、实现效果落地情况（期望效果全部实现）
+
+| 期望效果 | 落地状态 | 证据 |
+|---------|---------|------|
+| round-trip 等价测试 50+ 用例 | ✅ 已落地（实际 84+ 用例） | basic 50+ + central-connection 10+ + edge-cases 12 + composite 12 |
+| 官方示例对照测试 20+ 用例 | ✅ 已落地（实际 20 用例） | basic-syntax 5 + note-syntax 3 + block-syntax 4 + advanced 4 + complex 4 |
+| 编辑操作测试 30+ 用例 | ✅ 已落地（实际 54+ 用例） | add-elements 8 + delete-elements 20 + drag-reorder 15 + property-edit 11 |
+| 边界场景测试 10+ 用例 | ✅ 已落地（实际 12 用例） | edge-cases.test.ts |
+| 三层测试组织（单元/集成/round-trip） | ✅ 已落地 | 文件结构符合设计第 244-264 行 |
+| B1+B2 集成（serializer 包内闭环） | ✅ 已落地 | parser-serializer.test.ts 13 用例 |
+| B2+B3 跨包集成（editor 包内） | ✅ 已落地 | canvas-ast-bounds.test.ts 13 用例 |
+| B3+B4 集成（editor 包内） | ✅ 已落地 | layout-render-edit.test.ts 13 用例 |
+| 单元测试层（B1-B4 模块内部） | ✅ 已落地 | serializer 5 个旧文件 + editor 14 个旧文件 + B5 新增 4 个 editing 测试 |
+| official-examples 对照（5 个文件） | ✅ 已落地 | basic-syntax/note-syntax/block-syntax/advanced/complex 各 1 文件 |
+
+### 二、文件清单落地情况（17/17 全部落地）
+
+| 文件路径 | 操作 | 落地状态 |
+|---------|------|---------|
+| `packages/serializer/test/sequence/round-trip/basic.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/round-trip/central-connection.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/round-trip/edge-cases.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/round-trip/composite.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/official-examples/basic-syntax.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/official-examples/note-syntax.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/official-examples/block-syntax.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/official-examples/advanced.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/official-examples/complex.test.ts` | 新增 | ✅ 已落地 |
+| `packages/serializer/test/sequence/integration/parser-serializer.test.ts` | 新增 | ✅ 已落地 |
+| `packages/editor/test/sequence/editing/add-elements.test.ts` | 新增 | ✅ 已落地 |
+| `packages/editor/test/sequence/editing/delete-elements.test.ts` | 新增 | ✅ 已落地 |
+| `packages/editor/test/sequence/editing/drag-reorder.test.ts` | 新增 | ✅ 已落地 |
+| `packages/editor/test/sequence/editing/property-edit.test.ts` | 新增 | ✅ 已落地 |
+| `packages/editor/test/sequence/integration/canvas-ast-bounds.test.ts` | 新增 | ✅ 已落地 |
+| `packages/editor/test/sequence/integration/layout-render-edit.test.ts` | 新增 | ✅ 已落地 |
+
+### 三、调用路径落地情况（数据流连通）
+
+| 数据流路径 | 落地状态 | 验证文件 |
+|-----------|---------|---------|
+| B1: code → parseSequence → CanvasState | ✅ 已连通 | parser-serializer.test.ts + canvas-ast-bounds.test.ts |
+| B2: CanvasState → mapCanvasStateToAst → code | ✅ 已连通 | parser-serializer.test.ts + canvas-ast-bounds.test.ts |
+| B3: AST → calculateLayout → LayoutResult | ✅ 已连通 | canvas-ast-bounds.test.ts + layout-render-edit.test.ts |
+| B4: 编辑操作 → CanvasState 更新 → 代码 | ✅ 已连通 | editing/*.test.ts + layout-render-edit.test.ts |
+| round-trip: code → CanvasState → code 等价 | ✅ 已连通 | round-trip/*.test.ts |
+
+### 四、模块边界落地情况
+
+| 边界规则 | 落地状态 | 证据 |
+|---------|---------|------|
+| serializer 测试不引用 editor/server/vscode-extension/web-editor | ✅ 符合 | serializer 测试仅引用包内 src 相对路径 |
+| editor 测试不反向引用 server/vscode-extension/web-editor | ✅ 符合 | editor 测试仅引用 `@/`（包内）+ `@mermaid2aichat/serializer` |
+| 跨包集成测试 `canvas-ast-bounds.test.ts` 在 editor 包（非 serializer） | ✅ 符合 | 实际位置 `packages/editor/test/sequence/integration/` |
+
+### 五、单一数据源落地情况
+
+| 单一数据源规则 | 落地状态 | 证据 |
+|--------------|---------|------|
+| 测试代码不重定义生产类型 | ✅ 符合 | 测试仅 import 类型，无 `type/interface` 重定义 |
+| 测试代码通过公共 API 访问 | ✅ 符合 | editor 测试通过 `@mermaid2aichat/serializer` 公共 API |
+| 类型定义在 `packages/serializer/src/types.ts` | ✅ 符合 | 所有 SequenceXxx 类型集中定义 |
+
+### 六、图论分析验证结果（独立子 Agent）
+
+| 验证维度 | 结果 |
+|---------|------|
+| 文件清单落地核对（17 项） | ✅ 17/17 全部落地 |
+| 测试层次数据流验证 | ✅ 单元/集成/round-trip + 官方对照全部覆盖 |
+| 模块边界验证 | ✅ 无反向引用 |
+| 单一数据源验证 | ✅ 无重定义、无绕过 |
+| 数据流连通性验证 | ✅ B1-B4 全覆盖，无断裂 |
+| 关键检查项 | ✅ `SequenceBlockType` 类型注解正确，`bounds.y` 字段访问正确 |
+
+### 七、修复历史
+
+| 问题级别 | 位置 | 描述 | 修复 |
+|---------|------|------|------|
+| P2 | `layout-render-edit.test.ts:59,183` | `MessageLayoutItem.startY/endY` 字段不存在，实际为 `bounds: LayoutRect` | 改为 `bounds.y` + `bounds.height` |
+| P2 | `delete-elements.test.ts:83` | `makeBlock` type 参数注解为字面量 `'alt'`，无法接受其他块类型 | 改为 `SequenceBlockType` |
+| P2 | `canvas-ast-bounds.test.ts:119,120` | 使用 `!` 非空断言访问 `bounds.startx/stopx/starty/stopy` | 改为类型守卫 |
+| P2 | `layout-render-edit.test.ts:173,190` | 使用 `!` 非空断言访问数组相邻元素 | 改为类型守卫 + 局部变量 |
+
+### 八、测试运行结果
+
+| 测试套件 | 通过/总数 | 状态 |
+|---------|----------|------|
+| serializer sequence 测试 | 235/235 | ✅ 通过 |
+| editor sequence 测试 | 402/402 | ✅ 通过 |
+| **合计** | **637/637** | ✅ **全部通过** |
+
+### 九、TypeScript 类型检查结果
+
+| 包 | 状态 |
+|---|------|
+| @mermaid2aichat/serializer | ✅ typecheck 通过 |
+| @mermaid2aichat/editor | ✅ typecheck 通过 |
+| @mermaid2aichat/web-editor | ✅ typecheck 通过 |
+| @mermaid2aichat/vscode-extension | ✅ typecheck 通过 |
+
+### 十、最终结论
+
+B5 设计文档全部落地：
+- 17 个测试文件全部创建并落地
+- 三层测试组织（单元/集成/round-trip）+ 官方示例对照全部实现
+- 4 类验证内容（round-trip/官方对照/编辑操作/边界场景）全部覆盖
+- 实际用例数（170+）超出设计要求（110+）
+- 模块边界、单一数据源、数据流连通性全部符合规范
+- 子 Agent 独立图论分析验证通过
+- 637/637 测试通过，四端 typecheck 通过
+
+**B5（集成验证闭环）已完整落地，sequence 重设计 B1-B5 全部 L1 模块完成。**
 
 **完成标志**：B5 L1 设计完成，B1-B5 全部 L1 模块设计完成，可进入验证流程（子 Agent 独立验证）+ 标准设计文档集生成。

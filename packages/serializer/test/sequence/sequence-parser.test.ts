@@ -110,7 +110,7 @@ describe('SequenceParser 行为验证', () => {
       expect(notes.length).toBeGreaterThan(0);
       const note = notes[0];
       expect(note?.position).toBe('left');
-      expect(note?.participantId).toBe('Bob');
+      expect(note?.participantIds[0]).toBe('Bob');
     });
 
     it('应解析 Note right of', () => {

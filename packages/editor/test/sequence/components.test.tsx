@@ -558,7 +558,7 @@ describe('MessageRow', () => {
 describe('NoteRow', () => {
   it('应接收 layout prop + participantLayout 渲染注释框（无 overParticipantLayout）', () => {
     // P3-3 修复：删除 overParticipantLayout prop
-    const note = makeNote({ participantId: 'actor-1', position: 'left' });
+    const note = makeNote({ participantIds: ['actor-1'], position: 'left' });
     const layout = makeNoteLayout({
       noteIndex: 0,
       bounds: { x: 50, y: 150, width: 80, height: 40 },
@@ -616,8 +616,9 @@ describe('BlockFrame', () => {
     expect(rect).toHaveAttribute('x', '90');
     // width = (stopx ?? 0) - (startx ?? 0) = 410 - 90 = 320
     expect(rect).toHaveAttribute('width', '320');
-    // height = (stopy ?? 0) - starty = 350 - 140 = 210
-    expect(rect).toHaveAttribute('height', '210');
+    // height = (stopy ?? 0) - starty + BLOCK_LABEL_HEIGHT = 350 - 140 + 22 = 232
+    // 修复：rect 从 y=startY-BLOCK_LABEL_HEIGHT 开始，需延伸到 stopY，故 height 含 BLOCK_LABEL_HEIGHT
+    expect(rect).toHaveAttribute('height', '232');
   });
 
   it('loopModel.startx/stopx/stopy 为 undefined 时应用 ?? 0 收敛（不报错）', () => {

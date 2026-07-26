@@ -123,7 +123,14 @@ export const LINETYPE_TO_ARROW_TYPE: Readonly<Record<number, string>> = {
   [LINETYPE.CENTRAL_CONNECTION_DUAL]: 'central-connection-dual',
 };
 
-/** LINETYPE → SequenceBlockType 映射 */
+/**
+ * LINETYPE → SequenceBlockType 映射
+ *
+ * B4.1 P3-8 修复：PAR_OVER_START 映射从 'par' 修正为 'par-over'
+ *   - 对齐 SequenceBlockType 联合类型中的 'par-over' 字面量
+ *   - 消除映射不一致（原代码错误映射为 'par'）
+ *   - 影响：mapAstToCanvasState 将 PAR_OVER_START 信号正确映射为 'par-over' 块类型
+ */
 export const LINETYPE_TO_BLOCK_TYPE: Readonly<Record<number, string>> = {
   [LINETYPE.LOOP_START]: 'loop',
   [LINETYPE.LOOP_END]: 'loop',
@@ -135,7 +142,7 @@ export const LINETYPE_TO_BLOCK_TYPE: Readonly<Record<number, string>> = {
   [LINETYPE.PAR_START]: 'par',
   [LINETYPE.PAR_AND]: 'par',
   [LINETYPE.PAR_END]: 'par',
-  [LINETYPE.PAR_OVER_START]: 'par',
+  [LINETYPE.PAR_OVER_START]: 'par-over',
   [LINETYPE.RECT_START]: 'rect',
   [LINETYPE.RECT_END]: 'rect',
   [LINETYPE.CRITICAL_START]: 'critical',

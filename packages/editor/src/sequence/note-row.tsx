@@ -32,7 +32,26 @@ interface NoteRowProps {
   selected: boolean;
   /** 点击选中回调（传递 noteIndex） */
   onSelect: (noteIndex: number) => void;
+  /** B4.3：右键菜单回调（undefined 时不响应右键） */
+  onContextMenu?: (event: React.MouseEvent) => void;
+  /** B4.4：排序拖拽 mousedown 回调（纵向重排发起，undefined 时不渲染 grip） */
+  onReorderStart?: (
+    noteIndex: number,
+    currentMessageIndex: number,
+    clientX: number,
+    clientY: number,
+  ) => void;
 }
+
+/** B4.4：grip 6 个圆点相对中心的偏移（2 列 × 3 行，与 message-row 一致） */
+const GRIP_DOTS: ReadonlyArray<readonly [number, number]> = [
+  [-3, -4],
+  [-3, 0],
+  [-3, 4],
+  [3, -4],
+  [3, 0],
+  [3, 4],
+];
 
 /** 注释组件 */
 export const NoteRow = memo(function NoteRow({
@@ -42,6 +61,8 @@ export const NoteRow = memo(function NoteRow({
   participantLayout,
   selected,
   onSelect,
+  onContextMenu,
+  onReorderStart,
 }: NoteRowProps) {
   // y 严格按设计文档 v9：y = layout.bounds.y（注释 Y 坐标，来自 layout）
   const y = layout.bounds.y;
@@ -62,10 +83,17 @@ export const NoteRow = memo(function NoteRow({
     onSelect(noteIndex);
   };
 
+  // B4.4：grip 位置 — Note 框中点左侧 12 SVG 单位（与 participant grip 风格一致）
+  const gripX = noteX - 12;
+  const gripY = y + NOTE_HEIGHT / 2;
+  const gripFill = selected ? 'var(--seq-grip-selected-fill)' : 'var(--seq-grip-fill)';
+  const showGrip = onReorderStart !== undefined;
+
   return (
     <g
       style={{ cursor: 'pointer' }}
       onClick={handleClick}
+      onContextMenu={onContextMenu}
     >
       <rect
         x={noteX}
@@ -99,6 +127,23 @@ export const NoteRow = memo(function NoteRow({
       >
         {truncateLabel(note.label, 12)}
       </text>
+      {/* B4.4：排序 grip 手柄（⋮⋮ 图标，仅 onReorderStart 提供时渲染） */}
+      {showGrip && (
+        <g
+          style={{ cursor: 'ns-resize' }}
+          onMouseDown={(e) => {
+            e.stopPropagation(); // 阻止冒泡到父 <g> 的 onClick
+            onReorderStart(noteIndex, note.messageIndex, e.clientX, e.clientY);
+          }}
+        >
+          {/* 不可见命中区域 */}
+          <rect x={gripX - 8} y={gripY - 8} width={16} height={16} fill="transparent" />
+          {/* 可见的 6 个圆点 */}
+          {GRIP_DOTS.map(([dx, dy], i) => (
+            <circle key={i} cx={gripX + dx} cy={gripY + dy} r={1.5} style={{ fill: gripFill }} />
+          ))}
+        </g>
+      )}
     </g>
   );
 });

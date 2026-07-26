@@ -6,11 +6,12 @@
 
 export { serializeSequence } from './sequence-serializer.js';
 export { serializeParticipants } from './participant-serializer.js';
-export { serializeMessage, serializeActivate } from './message-serializer.js';
-export { serializeNotes } from './note-serializer.js';
+export { serializeMessage } from './message-serializer.js';
+export { serializeNotes, serializeNote } from './note-serializer.js';
 export {
   serializeBlockStart,
   serializeBlockEnd,
-  serializeBlockMid,
+  serializeBlockMidBranch,
+  serializeBlockMidBranches,
   hasBlockMid,
 } from './block-serializer.js';

@@ -31,6 +31,8 @@ interface BoxFrameProps {
   selected: boolean;
   /** 点击选中回调 */
   onSelect: (boxIndex: number) => void;
+  /** B4.3：右键菜单回调（undefined 时不响应右键） */
+  onContextMenu?: (event: React.MouseEvent) => void;
 }
 
 /** Box 框组件 */
@@ -41,6 +43,7 @@ export const BoxFrame = memo(function BoxFrame({
   bottomY,
   selected,
   onSelect,
+  onContextMenu,
 }: BoxFrameProps) {
   const x = layout.bounds.x;
   const y = layout.bounds.y - BOX_LABEL_HEIGHT;
@@ -56,6 +59,7 @@ export const BoxFrame = memo(function BoxFrame({
     <g
       style={{ cursor: 'pointer' }}
       onClick={handleClick}
+      onContextMenu={onContextMenu}
     >
       <rect
         x={x}

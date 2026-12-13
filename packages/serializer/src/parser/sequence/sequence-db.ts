@@ -360,6 +360,13 @@ export class SequenceDB {
   /** 添加信号（jison 调用）
    *
    * B4.1 扩展：新增 `color` 参数（rect 块专用颜色，独立字段，不再复用 message 字段）
+   *
+   * 独立 activate/deactivate 修复：新增 `deactivate` 参数
+   *   对称于 `activate` 参数：
+   *     - `+` 简写（jison sequence.jison:333）：addMessage 传 activate=true
+   *     - `-` 简写（jison sequence.jison:337）：addMessage 传 deactivate=true
+   *     - 独立 activate X / 独立 deactivate X：addSignal 不传 activate/deactivate
+   *   parser (sequence-parser.ts ACTIVE_END 处理) 通过 lastMsg.deactivate===true 区分 `-` 简写与独立 deactivate
    */
   public addSignal(
     idFrom?: Message['from'],
@@ -369,6 +376,7 @@ export class SequenceDB {
     activate = false,
     centralConnection?: number,
     color?: string,
+    deactivate = false,
   ): boolean {
     if (messageType === LINETYPE.ACTIVE_END) {
       const cnt = this.activationCount(idFrom ?? '');
@@ -396,6 +404,7 @@ export class SequenceDB {
       wrap: message?.wrap ?? this.autoWrap(),
       type: messageType,
       activate,
+      deactivate,
       centralConnection: centralConnection ?? 0,
       ...(color !== undefined ? { color } : {}),
     });
@@ -844,6 +853,8 @@ export class SequenceDB {
           obj.signalType as number,
           obj.activate as boolean,
           obj.centralConnection as number,
+          undefined,
+          obj.deactivate as boolean,
         );
         break;
       }

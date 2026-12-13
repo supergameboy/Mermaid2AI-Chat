@@ -20,7 +20,7 @@
  *   - 添加 diagramType 属性（类型检测由 CodeEditor 内部基于 localCode 完成）
  */
 import type { ReactNode } from 'react';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import {
   type CanvasSource,
   type CanvasState,
@@ -38,6 +38,7 @@ import {
   type CanvasChangePayload,
 } from '../../services/index.js';
 import { useCanvasServices } from '../../hooks/use-canvas-services.js';
+import { useCompactMode } from '../../hooks/compact-mode.js';
 import { CanvasChangeContext, type HandleCanvasChange } from './specialized-context.js';
 
 interface SpecializedShellProps {
@@ -83,6 +84,10 @@ export function SpecializedShell(props: SpecializedShellProps) {
   // 数据图表不使用方向/连线模式，提供默认值满足 Toolbar 接口
   const [connectionMode] = useState<ConnectionMode>('direction');
   const [localDirection] = useState<FlowchartDirection>('TB');
+
+  // 响应式紧凑模式：容器过窄时隐藏左右侧面板，只保留画布
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { compact, toggleCompact } = useCompactMode(containerRef);
 
   // ============================================================
   // Stage 7：CodeConverter + CanvasEmitter 服务实例（通过 useCanvasServices 统一管理）
@@ -135,7 +140,7 @@ export function SpecializedShell(props: SpecializedShellProps) {
 
   return (
     <CanvasChangeContext.Provider value={handleCanvasChange}>
-      <div className="app-container">
+      <div className="app-container" ref={containerRef} data-compact={compact || undefined}>
         <Toolbar
           diagramType={syncCanvas.diagramType}
           direction={localDirection}
@@ -148,6 +153,8 @@ export function SpecializedShell(props: SpecializedShellProps) {
           onDirectionChange={() => {
             // 数据图表不支持方向切换
           }}
+          compactMode={compact}
+          onCompactModeToggle={toggleCompact}
         />
 
         <div className="main-content">

@@ -10,7 +10,7 @@
  * 节点库（node-library.tsx）从模板注册表读取列表渲染，不再硬编码形状数据
  */
 
-import type { MermaidShapeType, DiagramType } from '@mermaid2aichat/serializer';
+import type { MermaidShapeType, MermaidNodeData, DiagramType } from '@mermaid2aichat/serializer';
 
 // ============================================================
 // 类型
@@ -50,6 +50,19 @@ export interface NodeTemplate {
    * - 'shape-preview': 使用 ShapePreview 渲染真实形状 SVG（当前唯一实现）
    */
   iconMode: 'shape-preview';
+
+  /**
+   * 实际创建的 React Flow 节点类型。
+   * 当模板 type 只是预览形状、但画布节点需要专用 type 时使用（如 state-choice）。
+   * 缺省时使用 type 作为节点 type。
+   */
+  nodeType?: string;
+
+  /**
+   * 创建节点时的默认 data 字段。
+   * 用于设置 stateType/shape/notePosition 等图类型专用字段。
+   */
+  defaultData?: Partial<MermaidNodeData>;
 }
 
 // ============================================================
@@ -66,7 +79,7 @@ export const NODE_TEMPLATES: readonly NodeTemplate[] = [
   { type: 'cylinder', label: '圆柱', order: 60, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
   { type: 'circle', label: '圆形', order: 70, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
   { type: 'doublecircle', label: '双圆', order: 80, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
-  { type: 'diamond', label: '菱形', order: 90, diagramTypes: ['flowchart', 'stateDiagram'], iconMode: 'shape-preview' },
+  { type: 'diamond', label: '菱形', order: 90, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
   { type: 'hexagon', label: '六边形', order: 100, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
   { type: 'odd', label: '奇形', order: 110, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
   { type: 'trapezoid', label: '梯形', order: 120, diagramTypes: ['flowchart'], iconMode: 'shape-preview' },
@@ -104,11 +117,15 @@ export const NODE_TEMPLATES: readonly NodeTemplate[] = [
   { type: 'mindmap-bang', label: '爆炸', order: 60, diagramTypes: ['mindmap'], iconMode: 'shape-preview' },
 
   // === stateDiagram ===
-  { type: 'state-default', label: '状态', order: 10, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview' },
-  { type: 'state-start', label: '起始', order: 20, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview' },
-  { type: 'state-end', label: '结束', order: 30, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview' },
-  // diamond 在 stateDiagram 下排序靠后
-  { type: 'diamond', label: '选择', order: 40, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview' },
+  { type: 'state-default', label: '状态', order: 10, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-default', defaultData: { shape: 'state-default', stateType: 'default' } },
+  { type: 'state-composite', label: '复合状态', order: 15, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-composite', defaultData: { shape: 'state-composite', stateType: 'default' } },
+  { type: 'state-start', label: '起始', order: 20, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-start', defaultData: { shape: 'circle', stateType: 'start' } },
+  { type: 'state-end', label: '结束', order: 30, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-end', defaultData: { shape: 'doublecircle', stateType: 'end' } },
+  { type: 'state-choice', label: '选择', order: 40, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-choice', defaultData: { shape: 'diamond', stateType: 'choice' } },
+  { type: 'state-fork', label: '分叉', order: 50, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-fork', defaultData: { shape: 'fork-join', stateType: 'fork' } },
+  { type: 'state-join', label: '汇合', order: 60, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-join', defaultData: { shape: 'fork-join', stateType: 'join' } },
+  { type: 'state-divider', label: '分隔', order: 70, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-divider', defaultData: { shape: 'state-divider', stateType: 'divider' } },
+  { type: 'state-note', label: '注释', order: 80, diagramTypes: ['stateDiagram'], iconMode: 'shape-preview', nodeType: 'state-note', defaultData: { shape: 'state-note', notePosition: 'right of' } },
 
   // === architecture ===
   { type: 'arch-service', label: '服务', order: 10, diagramTypes: ['architecture'], iconMode: 'shape-preview' },

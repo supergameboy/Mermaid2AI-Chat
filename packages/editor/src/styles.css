@@ -390,6 +390,23 @@ html, body, #root {
   position: relative;
 }
 
+/*
+ * 响应式紧凑模式：容器宽度不足（或手动开启紧凑）时隐藏左右侧面板，只保留画布。
+ * data-compact 由 useCompactMode 挂在 .app-container 上；面板内部状态与折叠状态保持不变。
+ */
+.app-container[data-compact] .left-panel,
+.app-container[data-compact] .right-panel {
+  display: none;
+}
+
+/* 紧凑模式工具栏允许换行：窄视口下所有控件（含紧凑/展开按钮）保持可点，不被裁掉 */
+.app-container[data-compact] .toolbar {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--toolbar-height);
+  row-gap: var(--space-1);
+}
+
 /* 代码编辑器 */
 .code-editor {
   flex: 1;

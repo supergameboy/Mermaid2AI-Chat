@@ -7,7 +7,9 @@ VSCode 插件主进程代码，管理面板、WebSocket 客户端、内嵌 serve
 ## 文件命名规则
 
 - 插件入口：`extension.ts`
-- 面板管理：`panel-manager.ts`（本地状态、转发逻辑）
+- 画布视口：`canvas-view-provider.ts`（右侧视口宿主、本地状态、转发逻辑）
+- 工作区自动配置：`project-config.ts`（项目级 MCP 与 skill）
+- 地址常量：`constants.ts`（端口、健康检查、MCP、WS URL）
 - WebSocket 客户端：`ws-client.ts`
 - 内嵌 server 管理：`server-manager.ts`
 

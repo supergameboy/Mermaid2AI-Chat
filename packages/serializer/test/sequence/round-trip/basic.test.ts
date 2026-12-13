@@ -162,7 +162,11 @@ describe('Sequence Round-trip 等价', () => {
       expect(parsed.success).toBe(true);
 
       // 验证独立 activate/deactivate 附加到正确的消息上
+      // 修复后（jison `-` 简写对称标记 deactivate:true）：
+      //   deactivate Pay / deactivate Shop 都是独立语句，加入 deactivateActors
+      //   不再通过 actor === lastMsg.from 误判 deactivate Shop 为 `-` 简写
       const lastMsg = parsed.canvas.messages[parsed.canvas.messages.length - 1];
+      expect(lastMsg.deactivate).toBeUndefined();
       expect(lastMsg.deactivateActors).toEqual(['Pay', 'Shop']);
 
       // 验证 activate 附加到对应消息
@@ -183,6 +187,7 @@ describe('Sequence Round-trip 等价', () => {
       expect(reparsed.success).toBe(true);
       // round-trip 后独立 activate/deactivate 仍保留
       const reLastMsg = reparsed.canvas.messages[reparsed.canvas.messages.length - 1];
+      expect(reLastMsg.deactivate).toBeUndefined();
       expect(reLastMsg.deactivateActors).toEqual(['Pay', 'Shop']);
     });
 

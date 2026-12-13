@@ -1,18 +1,18 @@
 /**
- * Webview 面板管理器 — 创建面板、桥接 WebSocket ↔ Webview
+ * CanvasViewProvider — 右侧插件视口中的画布宿主
+ *
+ * 职责：
+ * - 在 Mermaid2AIChat 视口内渲染画布 webview（替换原编辑器标签页面板）
+ * - 桥接 WebSocket ↔ Webview
+ * - 缓存最近一次服务端状态，webview 重建后通过 reconnect_sync 恢复
  *
  * 数据流：
- * - 服务端 → WebSocket → onMessage → webview.postMessage → Canvas/TabBar
- * - Canvas/TabBar → webview.postMessage → onDidReceiveMessage → WebSocket send
+ * - 服务端 → WebSocket → onMessage → webview.postMessage
+ * - Webview → onDidReceiveMessage → WebSocket send
  *
- * 多标签页架构：
- * - 转发 views_update / active_view_update / 扩展 reconnect_sync
- * - 转发 switch_view / create_view / close_view / rename_view / reorder_views
- * - WebSocket URL 携带 workspaceRoot 参数
- *
- * 多图表类型：
- * - PanelState.activeCanvas 为唯一真相源（CanvasState 联合类型）
- * - nodes/edges/direction 为图结构类型的派生字段
+ * 生命周期：
+ * - resolveWebviewView：确保服务端运行 → 设置 HTML → 连接 WebSocket
+ * - onDidDispose：注销监听、断开 WebSocket
  */
 import * as vscode from 'vscode';
 import * as path from 'path';
@@ -20,6 +20,8 @@ import * as fs from 'fs';
 import { WsClient, type WsServerMessage, type WsClientMessage, type ConnectionStatus, type ViewportPayload, type ActiveViewPayload, type ViewsUpdatePayload, type ReconnectSyncPayload } from './ws-client.js';
 import type { CanvasState, CanvasSource, FlowchartDirection, MermaidEdge, MermaidNode, Viewport, ViewSummary, ViewsStateUpdatePayload } from '@mermaid2aichat/serializer';
 import { isGraphCanvasState, migrateCanvasState } from '@mermaid2aichat/serializer';
+import { buildWsUrl } from './constants.js';
+import type { ServerManager } from './server-manager.js';
 
 // === Webview ↔ Extension 消息类型 ===
 
@@ -38,9 +40,9 @@ interface ExtensionMessage {
   payload: unknown;
 }
 
-// === 状态（用于面板重新打开时恢复） ===
+// === 状态（用于 webview 重建时恢复） ===
 
-interface PanelState {
+interface ViewState {
   // 视图列表
   views: ViewSummary[];
   activeViewId: string | null;
@@ -78,7 +80,7 @@ function createDefaultCanvas(): CanvasState {
   return { diagramType: 'flowchart', nodes: [], edges: [], direction: 'TB' };
 }
 
-const initialState: PanelState = {
+const initialState: ViewState = {
   views: [],
   activeViewId: null,
   activeCanvas: createDefaultCanvas(),
@@ -93,36 +95,115 @@ const initialState: PanelState = {
   connectionStatus: 'disconnected',
 };
 
-export class PanelManager {
-  private panel: vscode.WebviewPanel | null = null;
-  private wsClient: WsClient;
-  private state: PanelState = { ...initialState };
-  private disposables: vscode.Disposable[] = [];
+export class CanvasViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
+  private view: vscode.WebviewView | null = null;
+  private wsClient: WsClient | null = null;
+  private workspaceRoot: string | null = null;
+  private state: ViewState = { ...initialState };
+  private viewDisposables: vscode.Disposable[] = [];
+  /** 服务端是否已就绪（失败时下次视图可见会重试） */
+  private serverReady = false;
+  /** 防止并发重复启动 */
+  private loading = false;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
-    private readonly workspaceRoot: string
-  ) {
-    // 构建 WebSocket URL（携带 workspaceRoot 参数）
-    const wsUrl = `ws://localhost:14514/ws?workspaceRoot=${encodeURIComponent(workspaceRoot)}`;
-    this.wsClient = new WsClient(wsUrl);
-    this.setupWebSocket();
+    private readonly serverManager: ServerManager
+  ) {}
+
+  async resolveWebviewView(view: vscode.WebviewView): Promise<void> {
+    this.disposeViewListeners();
+    this.view = view;
+
+    view.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview')],
+    };
+
+    this.viewDisposables.push(
+      view.webview.onDidReceiveMessage((msg: WebviewMessage) => {
+        this.handleWebviewMessage(msg);
+      }),
+      view.onDidDispose(() => {
+        this.disposeViewListeners();
+        this.view = null;
+        this.wsClient?.disconnect();
+      }),
+      view.onDidChangeVisibility(() => {
+        if (view.visible && !this.serverReady) {
+          void this.ensureServerAndLoad(view);
+        }
+      })
+    );
+
+    await this.ensureServerAndLoad(view);
   }
 
-  private setupWebSocket(): void {
+  /** 工作区变化时重建连接并重新加载视口 */
+  handleWorkspaceChange(): void {
+    this.wsClient?.disconnect();
+    this.wsClient = null;
+    this.workspaceRoot = null;
+    this.state = { ...initialState };
+    this.serverReady = false;
+    if (this.view) {
+      void this.ensureServerAndLoad(this.view);
+    }
+  }
+
+  /** 确保服务端运行后加载画布；无工作区 / 服务端失败时在视口内显示对应提示页 */
+  private async ensureServerAndLoad(view: vscode.WebviewView): Promise<void> {
+    if (this.loading) return;
+    this.loading = true;
+    try {
+      const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? null;
+      if (!workspaceRoot) {
+        this.serverReady = false;
+        if (this.view === view) {
+          view.webview.html = this.getNoWorkspaceHtml();
+        }
+        return;
+      }
+
+      this.ensureWsClient(workspaceRoot);
+      await this.serverManager.ensureRunning();
+      if (this.view !== view) return;
+      this.serverReady = true;
+      view.webview.html = this.getWebviewHtml(view.webview);
+      if (this.wsClient?.getStatus() === 'disconnected') {
+        this.wsClient.connect();
+      }
+    } catch (e) {
+      if (this.view !== view) return;
+      this.serverReady = false;
+      const message = e instanceof Error ? e.message : String(e);
+      this.serverManager.showOutput();
+      view.webview.html = this.getErrorHtml(message);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  /** 工作区变化时重建 WebSocket 客户端（URL 携带 workspaceRoot） */
+  private ensureWsClient(workspaceRoot: string): void {
+    if (this.wsClient && this.workspaceRoot === workspaceRoot) return;
+    this.wsClient?.disconnect();
+    this.workspaceRoot = workspaceRoot;
+    this.wsClient = new WsClient(buildWsUrl(workspaceRoot));
+    this.setupWebSocket(this.wsClient);
+  }
+
+  private setupWebSocket(client: WsClient): void {
     // 服务端消息 → 转发给 Webview
-    const unsubMessages = this.wsClient.onMessage((msg: WsServerMessage) => {
+    client.onMessage((msg: WsServerMessage) => {
       this.handleServerMessage(msg);
     });
 
     // 连接状态 → 转发给 Webview
-    const unsubStatus = this.wsClient.onStatusChange((status: ConnectionStatus) => {
+    client.onStatusChange((status: ConnectionStatus) => {
       this.state.connectionStatus = status;
       this.postMessage({ type: 'connection_status', payload: status });
     });
-
-    this.disposables.push({ dispose: unsubMessages });
-    this.disposables.push({ dispose: unsubStatus });
   }
 
   private handleServerMessage(msg: WsServerMessage): void {
@@ -174,8 +255,8 @@ export class PanelManager {
         this.state.viewport = payload.viewport;
         this.state.title = payload.title;
         this.postMessage({ type: 'active_view_update', payload });
-        // 自动聚焦面板（AI 创建新视图时）
-        this.panel?.reveal(vscode.ViewColumn.Active);
+        // 自动展开视口（AI 创建新视图时）
+        this.view?.show(true);
         break;
       }
       case 'views_state_update': {
@@ -224,62 +305,9 @@ export class PanelManager {
     }
   }
 
-  openPanel(): void {
-    if (this.panel) {
-      this.panel.reveal(vscode.ViewColumn.Active);
-      return;
-    }
-
-    // 创建面板
-    this.panel = vscode.window.createWebviewPanel(
-      'mermaid2aichat',
-      'Mermaid2AIChat',
-      vscode.ViewColumn.Active,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [
-          vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview'),
-        ],
-      }
-    );
-
-    this.panel.title = 'Mermaid2AIChat';
-    this.panel.webview.html = this.getWebviewHtml(this.panel.webview);
-
-    // 接收 Webview 消息 → 转发给 WebSocket
-    const messageDisposable = this.panel.webview.onDidReceiveMessage(
-      (msg: WebviewMessage) => {
-        this.handleWebviewMessage(msg);
-      },
-      null,
-      this.context.subscriptions
-    );
-
-    // 面板关闭时清理
-    this.panel.onDidDispose(
-      () => {
-        this.panel = null;
-        messageDisposable.dispose();
-        vscode.commands.executeCommand('setContext', 'mermaid2aichat.panelOpen', false);
-      },
-      null,
-      this.context.subscriptions
-    );
-
-    vscode.commands.executeCommand('setContext', 'mermaid2aichat.panelOpen', true);
-
-    // 连接 WebSocket
-    // 注意：sendCurrentState 改为在收到 webview 的 'ready' 消息后调用
-    // 避免在 webview 挂载前发送消息导致丢失
-    if (this.wsClient.getStatus() === 'disconnected') {
-      this.wsClient.connect();
-    }
-  }
-
   private handleWebviewMessage(msg: WebviewMessage): void {
     // webview 挂载完成通知 → 发送初始状态
-    // 解决竞态条件：openPanel 时 webview 还没挂载，消息会丢失
+    // 解决竞态条件：resolve 时 webview 还没挂载，消息会丢失
     if (msg.type === 'ready') {
       this.sendCurrentState();
       return;
@@ -288,7 +316,7 @@ export class PanelManager {
     let wsMsg: WsClientMessage;
     switch (msg.type) {
       case 'canvas_change':
-        // canvas_change 携带完整 CanvasState（图结构类型 + 数据图表类型统一出口，Stage 7 合并）
+        // canvas_change 携带完整 CanvasState（图结构类型 + 数据图表类型统一出口）
         wsMsg = { type: 'canvas_edit', payload: msg.payload as CanvasState };
         break;
       case 'reset_consumed':
@@ -317,12 +345,11 @@ export class PanelManager {
         wsMsg = { type: 'reorder_views', orderedIds: msg.orderedIds! };
         break;
     }
-    this.wsClient.send(wsMsg);
+    this.wsClient?.send(wsMsg);
   }
 
-  /** 发送当前完整状态给 Webview（面板打开时） */
+  /** 发送当前完整状态给 Webview（webview 挂载完成时） */
   private sendCurrentState(): void {
-    // 发送视图列表 + 活动视图完整内容（含 activeCanvas）
     this.postMessage({
       type: 'reconnect_sync',
       payload: {
@@ -348,12 +375,12 @@ export class PanelManager {
   }
 
   private postMessage(msg: ExtensionMessage): void {
-    this.panel?.webview.postMessage(msg);
+    void this.view?.webview.postMessage(msg);
   }
 
-  /** 生成 Webview HTML */
+  /** 生成 Webview HTML（nonce + CSP + 资源 URI 改写） */
   private getWebviewHtml(webview: vscode.Webview): string {
-    const webviewDir = path.join(this.context.extensionPath, 'dist', 'webview');
+    const webviewDir = path.join(this.context.extensionUri.fsPath, 'dist', 'webview');
     const indexHtmlPath = path.join(webviewDir, 'index.html');
 
     if (!fs.existsSync(indexHtmlPath)) {
@@ -362,11 +389,8 @@ export class PanelManager {
 
     let html = fs.readFileSync(indexHtmlPath, 'utf-8');
 
-    // 替换资源路径为 webview URI
     const nonce = this.getNonce();
     const cspSource = webview.cspSource;
-
-    // 注入 CSP
     const csp = [
       `default-src 'none'`,
       `img-src ${cspSource} https: data:`,
@@ -392,13 +416,26 @@ export class PanelManager {
     return html;
   }
 
+  private getNoWorkspaceHtml(): string {
+    return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Mermaid2AIChat</title></head>
+<body style="padding: 20px; font-family: sans-serif; color: #333;">
+<h2>Mermaid2AIChat</h2>
+<p>当前窗口没有打开工作区。</p>
+<p>请在编辑器中打开一个文件夹（工作区）后，画布会自动加载。</p>
+</body>
+</html>`;
+  }
+
   private getErrorHtml(message: string): string {
     return `<!DOCTYPE html>
 <html>
-<head><meta charset="UTF-8"><title>错误</title></head>
+<head><meta charset="UTF-8"><title>Mermaid2AIChat</title></head>
 <body style="padding: 20px; font-family: sans-serif; color: #333;">
 <h2>Mermaid2AIChat</h2>
 <p style="color: #d32f2f;">${message}</p>
+<p>请查看「Mermaid2AIChat Server」输出面板后重试。</p>
 </body>
 </html>`;
   }
@@ -412,10 +449,14 @@ export class PanelManager {
     return text;
   }
 
+  private disposeViewListeners(): void {
+    this.viewDisposables.forEach((d) => d.dispose());
+    this.viewDisposables = [];
+  }
+
   dispose(): void {
-    this.wsClient.disconnect();
-    this.panel?.dispose();
-    this.disposables.forEach(d => d.dispose());
-    this.disposables = [];
+    this.disposeViewListeners();
+    this.wsClient?.disconnect();
+    this.view = null;
   }
 }

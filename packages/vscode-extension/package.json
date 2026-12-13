@@ -8,7 +8,9 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
       {
@@ -29,26 +31,19 @@
     "views": {
       "mermaid2aichat": [
         {
-          "id": "mermaid2aichat.welcome",
-          "name": "Mermaid2AIChat",
-          "when": "!mermaid2aichat.panelOpen"
-        }
-      ]
-    },
-    "menus": {
-      "view/title": [
-        {
-          "command": "mermaid2aichat.openPanel",
-          "when": "view == mermaid2aichat.welcome",
-          "group": "navigation"
+          "id": "mermaid2aichat.canvas",
+          "name": "画布",
+          "type": "webview"
         }
       ]
     }
   },
   "scripts": {
     "build:webview": "vite build --config webview/vite.config.ts",
+    "build:server": "esbuild ../server/src/index.ts --bundle --outfile=dist/server.js --platform=node --format=cjs --target=node18",
+    "build:skills": "node -e \"const fs=require('fs'),p=require('path');const s='../../skills/mermaid2aichat',d='dist/skills/mermaid2aichat';fs.rmSync('dist/skills',{recursive:true,force:true});for(const r of fs.readdirSync(s,{recursive:true})){const a=p.join(s,r),b=p.join(d,r);fs.mkdirSync(p.dirname(b),{recursive:true});if(fs.statSync(a).isDirectory())fs.mkdirSync(b,{recursive:true});else fs.copyFileSync(a,b)}\"",
     "build:extension": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18",
-    "build": "pnpm build:webview && pnpm build:extension",
+    "build": "pnpm build:webview && pnpm build:server && pnpm build:skills && pnpm build:extension",
     "dev:webview": "vite build --config webview/vite.config.ts --watch",
     "dev:extension": "pnpm build:extension --watch",
     "typecheck": "tsc --noEmit",

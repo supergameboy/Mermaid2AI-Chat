@@ -335,14 +335,14 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
         continue;
       }
       if (linetype === LINETYPE.ACTIVE_END) {
-        // `-` 简写：ACTIVE_END.from = lastMessage.from（SOURCE），设置 deactivate=true
-        // 独立 deactivate X：ACTIVE_END.from ≠ lastMessage.from，附加到 deactivateActors
+        // `-` 简写：lastMsg.deactivate===true（jison sequence.jison:337 addMessage 设置 deactivate:true）
+        //   ACTIVE_END 是冗余信号（停用信息已在 lastMsg.deactivate），跳过
+        // 独立 deactivate X：lastMsg.deactivate!==true，附加到 deactivateActors
+        //   对称于 ACTIVE_START 处理（lastMsg.activate===true → 跳过；else → activateActors）
         const actor = msg.from;
         if (actor !== undefined && lastMessageIndex !== undefined && messages[lastMessageIndex]) {
           const lastMsg = messages[lastMessageIndex];
-          if (actor === lastMsg.from && lastMsg.deactivate !== true) {
-            lastMsg.deactivate = true;
-          } else {
+          if (lastMsg.deactivate !== true) {
             if (!lastMsg.deactivateActors) {
               lastMsg.deactivateActors = [];
             }
@@ -386,6 +386,7 @@ function mapAstToCanvasState(ast: SequenceAST): SequenceCanvasState {
         messageType: arrowType,
         sequence: messageSequence,
         ...(msg.activate ? { activate: true } : {}),
+        ...(msg.deactivate ? { deactivate: true } : {}),
       };
 
       messages.push(message);

@@ -54,6 +54,7 @@ import {
   SHAPE_NOTEGROUP,
   NOTE_ID,
 } from './state-constants.js';
+import { parseStylesToNodeStyle } from '../../converter/flowchart/style-converter.js';
 
 // ============================================================
 // jison parser（静态 import，浏览器兼容）
@@ -142,22 +143,29 @@ function mapNode(dbNode: StateDBNode, index: number): MermaidNode | null {
   const label = resolveLabel(dbNode.label);
   const stateDescription = resolveStateDescription(dbNode.description);
 
+  // 合并 classDef 编译样式 + 直接 style 语句，同时保留字符串数组和结构化对象
+  const styleStrings = [
+    ...(dbNode.cssCompiledStyles ?? []),
+    ...(dbNode.cssStyles ?? []),
+  ];
+  const style = parseStylesToNodeStyle(styleStrings);
+  const noteStateId = dbNode.shape === SHAPE_NOTE
+    ? extractStateIdFromNoteId(dbNode.id)
+    : undefined;
+
   // 构建 MermaidNodeData
   const data: MermaidNodeData = {
     label,
     shape,
     ...(type ? { stateType: type } : {}),
     ...(stateDescription ? { stateDescription } : {}),
-    ...(dbNode.cssStyles && dbNode.cssStyles.length > 0
-      ? { styles: [...dbNode.cssStyles] }
-      : {}),
-    ...(dbNode.cssCompiledStyles && dbNode.cssCompiledStyles.length > 0
-      ? { styles: [...(dbNode.cssCompiledStyles ?? []), ...(dbNode.cssStyles ?? [])] }
-      : {}),
+    ...(styleStrings.length > 0 ? { styles: [...styleStrings] } : {}),
+    ...(style ? { style } : {}),
     ...(dbNode.cssClasses
       ? { classNames: dbNode.cssClasses.split(' ').filter((cn) => cn && cn !== 'default') }
       : {}),
     ...(dbNode.dir ? { dir: dbNode.dir } : {}),
+    ...(noteStateId ? { noteStateId } : {}),
   };
 
   // 设置位置（state 图无显式位置，使用默认值）

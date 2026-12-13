@@ -56,6 +56,7 @@ import type { CanvasDispatcherProps } from './canvas.js';
 import type { CanvasProps } from './types.js';
 import { idGenerator, createCodeChangeHandler } from './services/index.js';
 import { useCanvasServices } from './hooks/use-canvas-services.js';
+import { useCompactMode } from './hooks/compact-mode.js';
 import { useSyncedViewport } from './hooks/use-synced-viewport.js';
 import { getNodeTypes, DirectionContext, ConnectionModeContext, type ConnectionMode } from './nodes/index.js';
 import { getEdgeTypes } from './edges/index.js';
@@ -67,6 +68,7 @@ import {
   sortNodesByParentOrder,
   mapNodeTypeForFlowchart,
   normalizeClassDiagramNode,
+  normalizeStateDiagramNode,
   centerNodeAt,
   getViewportCenterFlowPosition,
   isContainerNode,
@@ -160,6 +162,10 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   edgesRef.current = edges;
   directionRef.current = syncDirection;
   metadataRef.current = metadata;
+
+  // 响应式紧凑模式：容器过窄时隐藏左右侧面板，只保留画布
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { compact, toggleCompact } = useCompactMode(containerRef);
 
   // ============================================================
   // Stage 7：CodeConverter + CanvasEmitter 服务实例（通过 useCanvasServices 统一管理）
@@ -345,6 +351,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       newNodes = newNodes.map(mapNodeTypeForFlowchart);
     } else if (diagramType === 'classDiagram') {
       newNodes = newNodes.map(normalizeClassDiagramNode);
+    } else if (diagramType === 'stateDiagram') {
+      newNodes = newNodes.map(normalizeStateDiagramNode);
     }
     // Bug10: parentId 变更后必须保证父节点排在子节点之前，否则 React Flow 无法识别父子关系
     newNodes = sortNodesByParentOrder(newNodes);
@@ -428,6 +436,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       normalized = syncNodes.map(mapNodeTypeForFlowchart);
     } else if (diagramType === 'classDiagram') {
       normalized = syncNodes.map(normalizeClassDiagramNode);
+    } else if (diagramType === 'stateDiagram') {
+      normalized = syncNodes.map(normalizeStateDiagramNode);
     } else {
       normalized = syncNodes;
     }
@@ -672,6 +682,19 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         return;
       }
 
+      // stateDiagram 分支：创建 state-edge 类型边，对齐解析器产物
+      if (diagramType === 'stateDiagram') {
+        const stateEdge: MermaidEdge = {
+          ...connection,
+          id: `state-edge-${Date.now()}`,
+          type: 'state-edge',
+          data: { edgeStyle: 'arrow' },
+        };
+        const newEdges = addEdge(stateEdge, edgesRef.current);
+        applyCanvasChange({ nodes: nodesRef.current, edges: newEdges });
+        return;
+      }
+
       const newEdge: MermaidEdge = {
         ...connection,
         id: `edge_${Date.now()}`,
@@ -798,13 +821,15 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       const viewportCenter = getViewportCenterFlowPosition(reactFlow);
       const position = centerNodeAt(shape, DEFAULT_NODE_LABEL, viewportCenter);
 
+      const template = getTemplate(shape, diagramType);
       const newNode: MermaidNode = {
         id: idGenerator.generate('node'),
-        type: shape,
+        type: template?.nodeType ?? shape,
         position,
         data: {
           label: DEFAULT_NODE_LABEL,
           shape,
+          ...(template?.defaultData ?? {}),
         },
       };
       applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
@@ -837,11 +862,16 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       });
       const position = centerNodeAt(shape, DEFAULT_NODE_LABEL, flowPosition);
 
+      const template = getTemplate(shape, diagramType);
       const newNode: MermaidNode = {
         id: idGenerator.generate('node'),
-        type: shape,
+        type: template?.nodeType ?? shape,
         position,
-        data: { label: DEFAULT_NODE_LABEL, shape },
+        data: {
+          label: DEFAULT_NODE_LABEL,
+          shape,
+          ...(template?.defaultData ?? {}),
+        },
       };
       applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
     },
@@ -899,12 +929,17 @@ function GraphCanvasInner(props: GraphCanvasProps) {
       });
       // 根据图类型选择默认节点形状（取节点库第一个模板，与节点库顺序一致）
       const defaultShape = getTemplatesForDiagramType(diagramType)[0]?.type ?? 'rect';
+      const template = getTemplate(defaultShape, diagramType);
       const position = centerNodeAt(defaultShape, DEFAULT_NODE_LABEL, flowPosition);
       const newNode: MermaidNode = {
         id: idGenerator.generate('node'),
-        type: defaultShape,
+        type: template?.nodeType ?? defaultShape,
         position,
-        data: { label: DEFAULT_NODE_LABEL, shape: defaultShape },
+        data: {
+          label: DEFAULT_NODE_LABEL,
+          shape: defaultShape,
+          ...(template?.defaultData ?? {}),
+        },
       };
       applyCanvasChange({ nodes: [...nodesRef.current, newNode], recalculate: { subgraph: true, edges: true } });
     },
@@ -1609,7 +1644,7 @@ function GraphCanvasInner(props: GraphCanvasProps) {
   // 拖动期间跳过序列化的优化已移除（isDraggingRef 已删除）— 拖动结束统一走 applyCanvasChange。
 
   return (
-    <div className="app-container">
+    <div className="app-container" ref={containerRef} data-compact={compact || undefined}>
       <Toolbar
         diagramType={diagramType}
         direction={localDirection}
@@ -1619,6 +1654,8 @@ function GraphCanvasInner(props: GraphCanvasProps) {
         onDiagramTypeChange={onDiagramTypeChange}
         darkMode={props.darkMode}
         onDarkModeToggle={props.onDarkModeToggle}
+        compactMode={compact}
+        onCompactModeToggle={toggleCompact}
         onDirectionChange={(dir) => {
           setLocalDirection(dir);
           directionRef.current = dir;

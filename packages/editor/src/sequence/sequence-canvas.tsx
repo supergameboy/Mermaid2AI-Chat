@@ -42,6 +42,7 @@ import {
 import type { CanvasProps } from '../types.js';
 import { idGenerator, createCodeChangeHandler } from '../services/index.js';
 import { useCanvasServices } from '../hooks/use-canvas-services.js';
+import { useCompactMode } from '../hooks/compact-mode.js';
 import { Toolbar } from '../components/toolbar.js';
 import { NodeLibrary } from '../components/node-library.js';
 import { ConsumedBadge } from '../components/consumed-badge.js';
@@ -288,6 +289,10 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   autonumberRef.current = autonumber;
   accTitleRef.current = accTitle;
   accDescriptionRef.current = accDescription;
+
+  // 响应式紧凑模式：容器过窄时隐藏左右侧面板，只保留画布
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { compact, toggleCompact } = useCompactMode(containerRef);
 
   // ============================================================
   // Stage 7：CodeConverter + CanvasEmitter 服务实例（通过 useCanvasServices 统一管理）
@@ -1673,7 +1678,7 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
   // ============================================================
 
   return (
-    <div className="app-container">
+    <div className="app-container" ref={containerRef} data-compact={compact || undefined}>
       <Toolbar
         diagramType="sequenceDiagram"
         direction={localDirection}
@@ -1688,6 +1693,8 @@ export function SequenceCanvas(props: SequenceCanvasProps) {
         }}
         darkMode={props.darkMode}
         onDarkModeToggle={props.onDarkModeToggle}
+        compactMode={compact}
+        onCompactModeToggle={toggleCompact}
       />
 
       <div className="main-content">

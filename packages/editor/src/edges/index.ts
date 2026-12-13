@@ -33,10 +33,12 @@ export { ErEdgeComponent, erEdgeTypes } from './er/index.js';
 export function getEdgeTypes(diagramType: GraphDiagramType): EdgeTypes {
   switch (diagramType) {
     case 'flowchart':
-    case 'stateDiagram':
     case 'architecture':
-      // 这三种类型复用 flowchart 边组件 + floating 就近连接模式
+      // 这两种类型复用 flowchart 边组件 + floating 就近连接模式
       return { ...flowchartEdgeTypes, floating: FloatingEdgeComponent };
+    case 'stateDiagram':
+      // stateDiagram 使用专用 state-edge 类型（对齐解析器产物），渲染复用 flowchart 边组件
+      return { ...flowchartEdgeTypes, floating: FloatingEdgeComponent, 'state-edge': FlowchartEdgeComponent };
     case 'classDiagram':
       return classEdgeTypes;
     case 'erDiagram':

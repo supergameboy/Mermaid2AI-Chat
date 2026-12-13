@@ -1,19 +1,23 @@
 /**
- * ServerManager — 管理 MCP 服务端子进程生命周期
+ * ServerManager — 管理内置 MCP 服务端进程生命周期
  *
  * 职责：
  * - 检查服务端是否已运行（健康检查），复用现有实例
- * - 未运行时启动子进程（pnpm --filter @mermaid2aichat/server start）
+ * - 未运行时从插件安装目录启动内置服务端（dist/server.js）
  * - 等待服务端就绪
  * - 插件卸载时终止子进程（仅限由本插件启动的实例）
+ *
+ * 启动方式：process.execPath + ELECTRON_RUN_AS_NODE=1，不依赖 pnpm 或用户工作区
  *
  * 日志输出到 VSCode OutputChannel，便于调试
  */
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
 import * as http from 'http';
+import { HEALTH_URL } from './constants.js';
 
-const HEALTH_URL = 'http://localhost:14514/health';
 const HEALTH_TIMEOUT_MS = 1000;
 const READY_TIMEOUT_MS = 20000;
 const READY_POLL_INTERVAL_MS = 500;
@@ -21,43 +25,67 @@ const READY_POLL_INTERVAL_MS = 500;
 export class ServerManager implements vscode.Disposable {
   private childProcess: cp.ChildProcess | null = null;
   private readonly outputChannel: vscode.OutputChannel;
+  private readonly serverScriptPath: string;
   /** 是否由本插件启动（决定 dispose 时是否终止） */
   private managedByUs = false;
+  /** 并发调用去重：同一时刻只允许一次启动流程 */
+  private ensurePromise: Promise<void> | null = null;
+  /** 外部实例复用日志只记一次，避免每次 ensureRunning 重复刷屏 */
+  private reuseLogged = false;
 
-  constructor(private readonly workspaceRoot: string) {
+  constructor(private readonly extensionPath: string) {
+    this.serverScriptPath = path.join(extensionPath, 'dist', 'server.js');
     this.outputChannel = vscode.window.createOutputChannel('Mermaid2AIChat Server');
   }
 
   /**
-   * 确保服务端正在运行
+   * 确保服务端正在运行（并发调用共享同一次启动流程）
    * - 已运行（外部或之前启动）→ 复用，不管理生命周期
-   * - 未运行 → 启动子进程并等待就绪
+   * - 未运行 → 启动内置服务端并等待就绪
    */
-  async ensureRunning(): Promise<void> {
+  ensureRunning(): Promise<void> {
+    if (!this.ensurePromise) {
+      this.ensurePromise = this.doEnsureRunning().finally(() => {
+        this.ensurePromise = null;
+      });
+    }
+    return this.ensurePromise;
+  }
+
+  private async doEnsureRunning(): Promise<void> {
     // 1. 检查是否已运行
     const running = await this.checkHealth();
     if (running) {
       this.managedByUs = false;
-      this.outputChannel.appendLine('[Server] 服务端已在运行（外部启动），复用现有实例');
+      if (!this.reuseLogged) {
+        this.outputChannel.appendLine('[Server] 服务端已在运行（外部启动），复用现有实例');
+        this.reuseLogged = true;
+      }
       return;
     }
 
-    // 2. 启动子进程
-    this.outputChannel.appendLine('[Server] 启动服务端子进程...');
+    // 2. 校验内置服务端产物
+    if (!fs.existsSync(this.serverScriptPath)) {
+      throw new Error(
+        `内置服务端缺失: ${this.serverScriptPath}，请重新构建插件（pnpm --filter @mermaid2aichat/vscode-extension build）`
+      );
+    }
+
+    // 3. 启动子进程并等待就绪
+    this.outputChannel.appendLine('[Server] 启动内置服务端子进程...');
     this.outputChannel.show(true);
     this.managedByUs = true;
     this.startProcess();
-
-    // 3. 等待就绪
     await this.waitForReady();
   }
 
   private startProcess(): void {
-    // Windows 需要 shell:true 来找到 pnpm.cmd
-    this.childProcess = cp.spawn('pnpm', ['--filter', '@mermaid2aichat/server', 'start'], {
-      cwd: this.workspaceRoot,
-      shell: true,
-      env: { ...process.env, FORCE_COLOR: '0' },
+    // 扩展宿主进程即 TRAE CN 可执行文件，ELECTRON_RUN_AS_NODE 使其以纯 Node 运行服务端脚本
+    this.childProcess = cp.spawn(process.execPath, [this.serverScriptPath], {
+      cwd: this.extensionPath,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
     });
 
     this.childProcess.stdout?.on('data', (data: Buffer) => {
@@ -106,7 +134,9 @@ export class ServerManager implements vscode.Disposable {
       }
       await new Promise((r) => setTimeout(r, READY_POLL_INTERVAL_MS));
     }
-    throw new Error(`服务端在 ${READY_TIMEOUT_MS / 1000}s 内未就绪，请查看输出面板`);
+    throw new Error(
+      `服务端在 ${READY_TIMEOUT_MS / 1000}s 内未就绪，请查看"Mermaid2AIChat Server"输出面板`
+    );
   }
 
   /** 显示输出面板（供用户查看日志） */

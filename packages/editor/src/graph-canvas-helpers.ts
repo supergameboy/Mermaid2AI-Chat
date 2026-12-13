@@ -93,7 +93,9 @@ export function isContainerNode(node: MermaidNode): boolean {
   return (
     node.type === 'subgraph' ||
     node.type === 'class-namespace' ||
-    node.data.isSubgraph === true
+    node.type === 'state-composite' ||
+    node.data.isSubgraph === true ||
+    node.data.shape === 'state-composite'
   );
 }
 
@@ -276,6 +278,101 @@ export function normalizeClassDiagramNode(node: MermaidNode): MermaidNode {
     node.data.label ?? node.id,
   );
   return { ...node, width, height };
+}
+
+/**
+ * stateDiagram 节点归一化（与 normalizeClassDiagramNode 对称）
+ *
+ * 统一确保所有 stateDiagram 节点都有正确的 React Flow type、data.shape/stateType 和尺寸：
+ * - 根据 data.stateType 映射到 state-start/state-end/state-choice/state-fork/state-join/state-divider
+ * - state-composite 节点作为容器使用默认尺寸（与 subgraph/namespace 一致）
+ * - state-note-group 作为内部渲染容器使用固定默认尺寸
+ * - 其他状态节点用 computeNodeSize 计算尺寸
+ *
+ * 用于 applyCanvasChange 和 syncNodes effect，保证节点库新建、属性面板改类型、
+ * 代码解析、服务端同步四条路径渲染一致。
+ */
+export function normalizeStateDiagramNode(node: MermaidNode): MermaidNode {
+  // 内部 note 容器：不参与状态类型映射
+  if (node.type === 'state-note-group' || node.data.shape === 'state-note-group') {
+    return {
+      ...node,
+      type: 'state-note-group',
+      data: { ...node.data, shape: 'state-note-group' },
+      width: node.width ?? 160,
+      height: node.height ?? 80,
+    };
+  }
+
+  const isComposite =
+    node.type === 'state-composite' || node.data.shape === 'state-composite';
+  const stateType =
+    node.data.stateType ??
+    (node.type === 'state-start' ? 'start'
+      : node.type === 'state-end' ? 'end'
+      : node.type === 'state-choice' ? 'choice'
+      : node.type === 'state-fork' ? 'fork'
+      : node.type === 'state-join' ? 'join'
+      : node.type === 'state-divider' ? 'divider'
+      : 'default');
+
+  let type = node.type;
+  let shape = node.data.shape;
+  if (isComposite) {
+    type = 'state-composite';
+    shape = 'state-composite';
+  } else if (stateType === 'start') {
+    type = 'state-start';
+    shape = shape ?? 'circle';
+  } else if (stateType === 'end') {
+    type = 'state-end';
+    shape = shape ?? 'doublecircle';
+  } else if (stateType === 'choice') {
+    type = 'state-choice';
+    shape = shape ?? 'diamond';
+  } else if (stateType === 'fork') {
+    type = 'state-fork';
+    shape = shape ?? 'fork-join';
+  } else if (stateType === 'join') {
+    type = 'state-join';
+    shape = shape ?? 'fork-join';
+  } else if (stateType === 'divider') {
+    type = 'state-divider';
+    shape = shape ?? 'state-divider';
+  } else {
+    type = node.type === 'state-note' || node.data.shape === 'state-note'
+      ? 'state-note'
+      : 'state-default';
+    shape = node.type === 'state-note' || node.data.shape === 'state-note'
+      ? 'state-note'
+      : (shape ?? 'rect');
+  }
+
+  let width = node.width;
+  let height = node.height;
+  if (type === 'state-composite') {
+    width = width ?? SUBGRAPH_DEFAULT_WIDTH;
+    height = height ?? SUBGRAPH_DEFAULT_HEIGHT;
+  } else if (type === 'state-divider') {
+    width = width ?? 120;
+    height = height ?? 12;
+  } else if (type === 'state-note') {
+    const size = computeNodeSize('state-note', node.data.label ?? node.id);
+    width = width ?? size.width;
+    height = height ?? size.height;
+  } else {
+    const size = computeNodeSize(shape as MermaidShapeType, node.data.label ?? node.id);
+    width = width ?? size.width;
+    height = height ?? size.height;
+  }
+
+  return {
+    ...node,
+    type,
+    data: { ...node.data, stateType, shape },
+    width,
+    height,
+  };
 }
 
 /**

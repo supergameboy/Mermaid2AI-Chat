@@ -79,6 +79,10 @@ export type MermaidShapeType =
   | 'state-group'             // 状态组
   | 'state-note'              // 便签
   | 'state-note-group'        // 便签组
+  | 'state-choice'            // 选择状态（菱形，节点库/画布节点类型）
+  | 'state-fork'              // 分叉状态（宽扁矩形，节点库/画布节点类型）
+  | 'state-join'              // 汇合状态（宽扁矩形，节点库/画布节点类型）
+  | 'state-composite'         // 复合状态容器（节点库/画布节点类型）
   // === class/er 专用形状（5 种）===
   | 'class-box'               // 类图盒子
   | 'class-note'              // 类图注释（折角矩形，接入 ShapeGeometry）
@@ -912,6 +916,8 @@ export type MermaidNodeData = {
   // === stateDiagram 扩展字段 ===
   /** stateDiagram: Note 位置（'left of' | 'right of'） */
   notePosition?: StateNotePosition;
+  /** stateDiagram: Note 关联的状态 ID（节点编辑模式单一数据源，序列化 note 语句用） */
+  noteStateId?: string;
   // === erDiagram 扩展字段 ===
   /** erDiagram: 实体颜色索引（用于 ER 渲染器分配颜色） */
   colorIndex?: number;

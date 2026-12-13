@@ -83,8 +83,17 @@ export function serializeState(canvas: CanvasState): SerializeResult {
     lines.push('');
   }
 
+  // 3.1 class 应用语句（从节点 data.classNames 读取，单一数据源）
+  const classApplyLines = serializeClassApplications(graphCanvas.nodes);
+  lines.push(...classApplyLines);
+  if (classApplyLines.length > 0) {
+    lines.push('');
+  }
+
   // 4. 复合状态声明（递归处理嵌套）
-  const composites = metadata?.composites ?? [];
+  // 节点是单一数据源：画布上的 state-composite 节点 + parentId 层级直接推导，
+  // 不再依赖 metadata.composites（编辑器新建/拖拽复合状态也能正确序列化）。
+  const composites = deriveComposites(graphCanvas.nodes);
   const compositeChildIds = collectAllCompositeChildIds(composites);
   const compositeEdgeIds = collectCompositeEdgeIds(graphCanvas.edges, composites);
   // 顶层复合状态：stateId 不在任何其他复合状态的 childStateIds 内
@@ -164,7 +173,11 @@ export function serializeState(canvas: CanvasState): SerializeResult {
   }
 
   // 8. note
-  const noteLines = serializeNotes(metadata);
+  // 优先从画布节点推导（note 节点 + noteStateId/notePosition），兼容旧 metadata 数据。
+  const derivedNotes = deriveNotes(graphCanvas.nodes);
+  const noteLines = serializeNotes(
+    derivedNotes.length > 0 ? derivedNotes : (metadata?.stateNotes ?? []),
+  );
   lines.push(...noteLines);
   if (noteLines.length > 0) {
     lines.push('');
@@ -336,13 +349,19 @@ function serializeNotes(metadata: GraphMetadata | undefined): string[] {
 function serializeNodeStyles(nodes: MermaidNode[]): string[] {
   const lines: string[] = [];
   for (const node of nodes) {
+    // 优先使用结构化 style 对象（编辑器改动直接写此对象），
+    // 兼容解析器保留的原始 styles 字符串数组（含任意 CSS 属性）。
     const style = node.data.style;
-    if (!style) {
+    if (style && Object.keys(style).length > 0) {
+      const styleStr = formatNodeStyle(style);
+      if (styleStr) {
+        lines.push(`style ${node.id} ${styleStr}`);
+      }
       continue;
     }
-    const styleStr = formatNodeStyle(style);
-    if (styleStr) {
-      lines.push(`style ${node.id} ${styleStr}`);
+    const styleStrings = node.data.styles;
+    if (styleStrings && styleStrings.length > 0) {
+      lines.push(`style ${node.id} ${styleStrings.join(',')}`);
     }
   }
   return lines;
@@ -420,17 +439,13 @@ function formatStateId(id: string, node: MermaidNode | undefined): string {
  */
 function formatNodeStyle(style: NodeStyle): string {
   const parts: string[] = [];
-  if (style.fill) {
-    parts.push(`fill:${style.fill}`);
-  }
-  if (style.stroke) {
-    parts.push(`stroke:${style.stroke}`);
-  }
-  if (style.strokeWidth !== undefined) {
-    parts.push(`stroke-width:${style.strokeWidth}px`);
-  }
-  if (style.color) {
-    parts.push(`color:${style.color}`);
+  for (const [key, value] of Object.entries(style)) {
+    if (value === undefined) continue;
+    if (key === 'strokeWidth') {
+      parts.push(`stroke-width:${value}px`);
+      continue;
+    }
+    parts.push(`${key}:${value}`);
   }
   return parts.join(',');
 }
@@ -438,6 +453,86 @@ function formatNodeStyle(style: NodeStyle): string {
 // ============================================================
 // 辅助函数
 // ============================================================
+
+/**
+ * 判断节点是否为 stateDiagram 复合状态容器节点
+ *
+ * 单一数据源：type='state-composite' 或 data.shape='state-composite'
+ */
+function isStateCompositeNode(node: MermaidNode): boolean {
+  return node.type === 'state-composite' || node.data.shape === 'state-composite';
+}
+
+/**
+ * 从画布节点推导复合状态信息
+ *
+ * 编辑器新建/拖拽复合状态时 metadata.composites 可能未同步，因此序列化统一从
+ * 节点数组（state-composite 节点 + parentId）推导，保证 UI 操作可立即序列化。
+ *
+ * @param nodes - 画布节点
+ * @returns StateCompositeInfo[]（按节点数组顺序，嵌套关系由 parentId 表达）
+ */
+function deriveComposites(nodes: MermaidNode[]): StateCompositeInfo[] {
+  const composites: StateCompositeInfo[] = [];
+  for (const node of nodes) {
+    if (!isStateCompositeNode(node)) continue;
+    const childStateIds = nodes
+      .filter((n) => n.parentId === node.id)
+      .map((n) => n.id);
+    const dir = node.data.dir;
+    composites.push({
+      stateId: node.id,
+      childStateIds,
+      ...(dir === 'TB' || dir === 'TD' || dir === 'BT' || dir === 'RL' || dir === 'LR'
+        ? { direction: dir }
+        : {}),
+    });
+  }
+  return composites;
+}
+
+/**
+ * 从画布节点推导 Note 信息
+ *
+ * note 节点（type='state-note' 或 data.shape='state-note'）携带 noteStateId/notePosition，
+ * 序列化 note 语句时不再依赖 metadata.stateNotes。
+ *
+ * @param nodes - 画布节点
+ * @returns StateNoteInfo[]
+ */
+function deriveNotes(nodes: MermaidNode[]): StateNoteInfo[] {
+  const notes: StateNoteInfo[] = [];
+  for (const node of nodes) {
+    if (node.type !== 'state-note' && node.data.shape !== 'state-note') continue;
+    const stateId = node.data.noteStateId;
+    if (!stateId) continue;
+    const position = node.data.notePosition ?? 'right of';
+    notes.push({
+      stateId,
+      position,
+      label: node.data.label ?? '',
+    });
+  }
+  return notes;
+}
+
+/**
+ * 序列化 class 应用语句
+ *
+ * 语法: `class State1 red`
+ * 从节点 data.classNames 读取，一个类名输出一行（state 文法不支持一行多个类名）。
+ */
+function serializeClassApplications(nodes: MermaidNode[]): string[] {
+  const lines: string[] = [];
+  for (const node of nodes) {
+    const classNames = node.data.classNames;
+    if (!classNames || classNames.length === 0) continue;
+    for (const className of classNames) {
+      lines.push(`class ${node.id} ${className}`);
+    }
+  }
+  return lines;
+}
 
 /**
  * 收集所有复合状态的子状态 ID

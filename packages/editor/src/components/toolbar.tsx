@@ -27,6 +27,10 @@ interface ToolbarProps {
   darkMode?: boolean;
   /** 切换暗色模式回调 */
   onDarkModeToggle?: () => void;
+  /** 当前是否为紧凑模式（隐藏左右侧面板） */
+  compactMode?: boolean;
+  /** 切换紧凑模式回调 */
+  onCompactModeToggle?: () => void;
 }
 
 const DIRECTIONS: FlowchartDirection[] = ['TB', 'TD', 'BT', 'RL', 'LR'];
@@ -60,6 +64,8 @@ export function Toolbar({
   onDiagramTypeChange,
   darkMode = false,
   onDarkModeToggle,
+  compactMode = false,
+  onCompactModeToggle,
 }: ToolbarProps) {
   // 复制 mermaid 代码到剪贴板
   const handleCopy = async () => {
@@ -134,6 +140,21 @@ export function Toolbar({
 
       {/* 右侧操作区 */}
       <div className="toolbar-section toolbar-actions">
+        {onCompactModeToggle && (
+          <button
+            type="button"
+            className="toolbar-btn"
+            onClick={onCompactModeToggle}
+            title={compactMode ? '展开左右侧面板' : '紧凑模式：隐藏左右侧面板，只显示画布'}
+            aria-label={compactMode ? '展开左右侧面板' : '紧凑模式'}
+          >
+            {compactMode ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6L4 12l5 6"/><path d="M15 6l5 6-5 6"/></svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l5 6-5 6"/><path d="M20 6l-5 6 5 6"/></svg>
+            )}
+          </button>
+        )}
         {onDarkModeToggle && (
           <button type="button" className="toolbar-btn" onClick={onDarkModeToggle} title={darkMode ? '切换到亮色模式' : '切换到暗色模式'}>
             {darkMode ? (
